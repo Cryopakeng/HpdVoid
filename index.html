@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Void Games: play games made by Void.">
+<style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
+<title>Void Games</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=Press+Start+2P&display=swap">
+<style>
+/* Layout: sticky top bar, hero with wordmark, grid of game cards; each game opens as its own page via the hash. */
+:root{
+  color-scheme:dark;
+  --bg:#0a0612; --panel:#150d26; --panel2:#1d1235; --line:#33235a;
+  --fg:#efe8ff; --dim:#a596cc; --accent:#b36bff; --hot:#ff8a3d;
+  --font-d:'Unbounded','Trebuchet MS',sans-serif; --font-b:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font:400 16px/1.6 var(--font-b);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px;
+  background-image:radial-gradient(900px 500px at 80% -10%,#3a1a7055,transparent 70%),radial-gradient(700px 400px at -10% 30%,#1c0f4a66,transparent 70%)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1040px;margin:0 auto;min-width:0}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;background:linear-gradient(var(--bg) 70%,transparent)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.logo{display:flex;align-items:center;gap:10px;font:400 clamp(11px,3.4vw,18px)/1 'Press Start 2P',ui-monospace,monospace;color:#b36bff;text-shadow:0 0 14px #b36bff66}
+.logo i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#000 38%,var(--accent) 42%,#6a2fd0 60%,transparent 64%);box-shadow:0 0 18px #b36bff88}
+.nav{display:flex;align-items:center;gap:10px}
+.navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
+.navlink:hover{background:var(--panel2)}
+.vlist{display:flex;flex-direction:column;gap:12px}
+.vrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px 10px 10px}
+.vrow.mine{border-color:var(--accent)}
+.vrow img{width:64px;height:64px;border-radius:12px;display:block}
+.vname{font:700 15px/1.3 var(--font-d);overflow-wrap:anywhere}
+.vbar{height:8px;border-radius:99px;background:var(--panel2);margin-top:8px;overflow:hidden}
+.vbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.vcount{font:700 20px var(--font-b);min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.btn.vbtn{padding:9px 16px;font-size:14px}
+.btn.vbtn:disabled{opacity:.55;cursor:default;transform:none}
+.btn.vbtn.on{background:transparent;color:var(--fg);border:1px solid var(--accent);opacity:1}
+@media (max-width:560px){.vrow{grid-template-columns:52px minmax(0,1fr) auto;row-gap:10px}.vrow img{width:52px;height:52px}.vrow .vbtn{grid-column:1/-1}}
+.url{font:500 13px var(--font-b);color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+h1{font:700 clamp(36px,9vw,84px)/1 var(--font-d);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 span{color:var(--accent)}
+h2{font:700 clamp(22px,4vw,30px)/1.2 var(--font-d);margin:0;text-wrap:balance}
+.hero{padding:48px 0 40px;display:flex;flex-direction:column;gap:20px;max-width:720px}
+.hero p{margin:0;color:var(--dim);font-size:18px;max-width:52ch}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px var(--font-b);padding:12px 20px;border-radius:12px;background:var(--accent);color:#14052b;border:0;cursor:pointer;transition:transform .12s,background .12s}
+.btn:hover{background:#c68cff;transform:translateY(-1px)}
+.addr{font:700 clamp(20px,5vw,34px)/1.2 var(--font-d);color:var(--fg)!important;word-break:break-all;user-select:all}
+.yt{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--panel2)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:8px 0 20px}
+.sec small{color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:20px}
+.card{display:flex;flex-direction:column;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.card .art{padding:14px 14px 0}
+.art{aspect-ratio:1/1;object-fit:contain;display:block;width:100%;background:var(--panel2)}
+.card .txt{padding:16px 18px 20px;display:flex;flex-direction:column;gap:6px}
+.card h3{margin:0;font:700 17px/1.25 var(--font-d)}
+.card p{margin:0;color:var(--dim);font-size:14px}
+.tag{align-self:flex-start;font:600 11px var(--font-b);letter-spacing:.08em;text-transform:uppercase;color:var(--hot);border:1px solid #ff8a3d55;border-radius:6px;padding:3px 8px}
+/* game page */
+.back{display:inline-flex;gap:8px;color:var(--dim);font-weight:500;padding:6px 0}
+.back:hover{color:var(--fg)}
+.detail{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;padding:16px 0 24px;align-items:start}
+.detail .art{width:100%;max-width:520px;background:none;image-rendering:auto}
+.detail .info{display:flex;flex-direction:column;gap:18px;min-width:0}
+.detail .info p{margin:0;color:var(--dim)}
+.facts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.facts li{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.facts b{color:var(--dim);font-weight:500}
+.note{margin:0;padding:12px 14px;border:1px solid #ff8a3d88;border-left:4px solid var(--hot);border-radius:10px;background:#ff8a3d14;color:var(--fg);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.more{margin-top:32px}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+[data-view]{display:none}
+[data-view].on{display:block}
+@media (max-width:760px){.detail{grid-template-columns:1fr;gap:20px}.facts li{grid-template-columns:90px 1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+  <header class="bar">
+    <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
+    <nav class="nav"><span class="url">hpdvoid.com</span></nav>
+  </header>
+
+  <main id="home" data-view="home" class="on">
+    <section class="hero">
+      <div class="yt"><h2>Links</h2><a class="btn" href="https://www.youtube.com/@HPD_void" target="_blank" rel="noopener">YouTube</a><a class="btn" href="#email">Email</a></div>
+      <div><a class="btn ghost" href="#games">Browse games &darr;</a></div>
+    </section>
+    <div class="sec" id="games"><h2>All games</h2><small id="count"></small></div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <main id="email" data-view="email">
+    <a class="back" href="#home">&larr; All games</a>
+    <section class="hero">
+      <h2>This is my email</h2>
+      <p class="addr" id="addr">hpdvoidd@gmail.com</p>
+      <div class="actions"><button class="btn" id="copyMail" type="button">Copy email</button><a class="btn ghost" href="#home">Back home</a></div>
+      <p id="copyMsg" aria-live="polite" style="min-height:1.6em"></p>
+    </section>
+  </main>
+
+  <main id="game" data-view="game">
+    <a class="back" href="#home">&larr; All games</a>
+    <section class="detail">
+      <div id="gArt"></div>
+      <div class="info">
+        <span class="tag" id="gTag"></span>
+        <h1 id="gName" style="font-size:clamp(28px,6vw,48px)"></h1>
+        <p id="gDesc"></p>
+        <ul class="facts" id="gFacts"></ul>
+        <p class="note" id="gNote" hidden></p>
+        <div class="actions">
+          <a class="btn" id="gPlay" target="_blank" rel="noopener">&#9654; Play now</a>
+          <a class="btn" id="gExtra" target="_blank" rel="noopener" hidden></a>
+          <a class="btn ghost" href="#home">More games</a>
+        </div>
+      </div>
+    </section>
+    <div class="more"><div class="sec"><h2>More from Void Games</h2></div><div class="grid" id="gridMore"></div></div>
+  </main>
+
+  <footer><span>&copy; Void Games</span><span>Made by Void</span></footer>
+</div>
+
+<script>
+(function(){
+  var U='https://claude.ai/artifact/';
+  var GAMES=[
+    {id:'void-adventure',name:"Void's Adventure",tag:'Adventure',url:U+'DzkJq1NG21rMsRck2M1Qfu',
+      short:'Explore, fight and cast powers in a dark purple world.',
+      desc:"Take control of Void and push through a world of shadow. Move with the stick or keyboard, chain your skills, and call on your special attack when the bar fills.",
+      facts:[['Genre','Action adventure'],['Players','1 player, with a second-player option'],['Controls','Keyboard, gamepad or on-screen touch pad'],['Works on','Desktop and phone']],
+      pal:['#1a0b3a','#6a1fd0','#c79bff'],kind:'orb'},
+    {id:'void-brawl-universe-hd',name:'Void Brawl Universe HD',tag:'Fighting',url:U+'NwDAsCBjmEn5ntufRc9idm',
+      short:'The biggest roster, in smooth high-definition art.',
+      desc:'The full brawler with a roster of 23 fighters, each with three skills and a special. Fight the CPU, a friend or both at once, train your combos, and earn costumes and masteries.',
+      facts:[['Genre','Fighting'],['Modes','Tutorial, vs CPU, vs player, co-op, training, online'],['Extras','Costumes, masteries, custom rules'],['Controls','Keyboard, gamepad or touch']],
+      pal:['#2a0f4d','#ff8a3d','#ffd84d'],kind:'duel'},
+    {id:'void-brawl-universe',name:'Void Brawl Universe',tag:'Fighting',url:U+'9zVadaCTteJMTNVKT7R4pX',
+      short:'The full roster in crisp retro pixel art.',
+      desc:'Same huge roster as the HD version, drawn in chunky pixels. Online rooms use a four-letter code, so you can start a match with a friend in seconds.',
+      facts:[['Genre','Fighting'],['Look','Pixel art'],['Online','Room code or manual connect'],['Extras','Costumes, masteries, custom rules']],
+      pal:['#150a2e','#b36bff','#7dff9a'],kind:'pixel'},
+    {id:'void-brawl',name:'Void Brawl',tag:'Fighting',url:U+'RS6HNG7sUHGJ4Pv6Avv1D1',
+      short:'Where it started: ten fighters and pure combat.',
+      desc:'The original Void Brawl. Ten fighters including Void, Flame, Ice and Virus, a tutorial, training mode, and quests that unlock a mastered version of each character.',
+      facts:[['Genre','Fighting'],['Roster','10 fighters'],['Modes','Tutorial, vs CPU, vs player, training'],['Controls','Keyboard, gamepad or touch']],
+      pal:['#0b0618','#4a2f8a','#c79bff'],kind:'rings'},
+    {id:'shadow-warden',name:'Shadow Warden',tag:'Platformer',url:U+'RQbepXxw7gCbNV4Zup86Gy',
+      short:'Run, jump and slash through 100 realms of shadow.',
+      desc:'A 2D platform adventure. Wall-jump, double-jump and dash across a hundred realms, cut down shadow monsters, spend coins in the shop, and take on a boss at the end of each stretch.',
+      facts:[['Genre','Platform adventure'],['Weapons','Swords, spears, bows, axes, daggers and more'],['Progress','Coins, shop, enchantments and boss fights'],['Controls','Keyboard, mouse or on-screen touch buttons']],
+      pal:['#1b1a4a','#5a3f86','#e08a8a'],kind:'orb'},
+    {id:'tokyo-jujutsu-adventure',name:'Tokyo Jujutsu Adventure',tag:'Action',url:U+'ALsAoPCVFDE1qNYNnaxLye',
+      short:'Pick a sorcerer, clear three zones and beat the boss.',
+      desc:'A top-down action game with a big roster of sorcerers. Aim attacks with the mouse, use each fighter\'s cursed technique, dodge, and finish quests to unlock mastered versions and hidden characters.',
+      facts:[['Genre','Top-down action'],['Roster','Dozens of fighters, plus unlockable ones'],['Goal','Clear 3 zones and defeat the final boss'],['Controls','WASD and mouse, or on-screen touch pad']],
+      pal:['#0d0b17','#8a4dff','#ff3b52'],kind:'rings'},
+    {id:'jujutsu-rpg',name:'Jujutsu RPG',tag:'Action RPG',url:U+'Dsns1911CDdmhjtFxWWH24',
+      short:'Roll for cursed techniques in an action RPG with a living world.',
+      desc:'An action RPG hub world. Roll for cursed techniques and traits, fight through zones and bosses, loot gear, build a skill tree, and unlock a Domain Expansion.',
+      facts:[['Genre','Action RPG'],['Progress','Rolls, loot, skill tree, quests, bosses'],['Controls','WASD and mouse, or on-screen touch sticks'],['Multiplayer','Needs a Node.js server (see note)']],
+      note:"Reminder: you can make your own server with Node.js to play with friends. Run node server.js and open http://localhost:3000. Without a server the game runs offline with bots.",
+      pal:['#2a1458','#7a5cff','#ff4d6d'],kind:'rings'},
+    {id:'dodger-2d',name:'Dodger 2D',tag:'Arcade',url:U+'755aDmHSHguH5W9C2ZMYLL',
+      short:'Dodge the red blocks, grab the coins, survive.',
+      desc:'A fast arcade dodger. Slide left and right to avoid falling red blocks and collect gold coins. The pace picks up every level, and you can spend coins to revive.',
+      facts:[['Genre','Arcade dodger'],['Difficulty','Super Easy, Easy, Normal, Hard'],['Extras','Player colors, backgrounds, music, coin revive'],['Controls','A / D or arrow keys, or drag on the screen']],
+      pal:['#14161f','#4dccff','#ffd933'],kind:'rings'},
+    {id:'void-raider',name:'Void Raider',tag:'Shooter',url:U+'CquLPSTqegFkjSuxzeuScX',
+      short:'Fly through the rift, blast waves and beat the Void Eye.',
+      desc:'A vertical space shooter. Pilot your ship through endless waves, grab power-ups, fire a Void Pulse to clear the screen, and beat a boss at the end of each stage. There is also an Arcade mode with a shooting-gallery twist.',
+      facts:[['Genre','Space shooter'],['Modes','Normal (endless) and Arcade'],['Power-ups','Weapon, hull, shield, rapid fire, slow time, wingmen'],['Controls','Arrows / WASD or drag, B or Shift for Void Pulse']],
+      pal:['#12062a','#7a2cff','#ff3fb4'],kind:'rings'},
+    {id:'void-soccer',name:'Void Soccer',tag:'Sports',url:U+'WeHJYE2z3Kimq6bg634GJf',
+      short:'Name your club, pick your lineup and play a five-a-side match.',
+      desc:'A top-down five-a-side soccer game starring the Void characters. Name your team, give every character a position, then play two halves. Charge your shots, pass, tackle, and fill the meter for a super strike.',
+      facts:[['Genre','Soccer'],['Team','Name your club and set positions'],['Match','Two halves against a random opponent'],['Controls','WASD or arrows, Space to shoot, or on-screen touch pad']],
+      pal:['#0b0716','#6a1fd0','#a855f7'],kind:'rings'},
+    {id:'sonic-run',name:'Sonic Run',tag:'Platformer',url:U+'2NdxVUt1MAEW2yMAMQL9NB',
+      short:'Race through a speed course with boost, spin dash and homing attacks.',
+      desc:'A fast side-scrolling platformer. Run the slopes, grab rings, spin dash, boost and lock on to enemies. Find the giant rings to play special stages, win all seven chaos emeralds, and go Super.',
+      facts:[['Genre','Speed platformer'],['Moves','Spin dash, boost, homing attack'],['Goal','Collect rings and all 7 chaos emeralds'],['Controls','Keyboard, fully rebindable in the Controls menu']],
+      pal:['#06125a','#1d5bff','#ffd400'],kind:'rings'},
+    {id:'voidborn',name:'Voidborn',tag:'Platformer',url:U+'NEQJ4UjW6jvdT3ZjdVpYyu',
+      short:'Run and jump across platforms that flicker in and out of the void.',
+      desc:'A precision platformer where nothing is solid for long. Time your jumps as platforms phase in and out, avoid spikes and wisps, reach the portal, and spend void crystals in the shop on double jump, dash, time freeze and more.',
+      facts:[['Genre','Precision platformer'],['Levels','4 levels, unlocked as you clear them'],['Upgrades','Double jump, dash, time freeze, light speed'],['Controls','Arrows or A / D, Space to jump, or on-screen touch buttons']],
+      pal:['#150b24','#b14dff','#ead9ff'],kind:'rings'},
+    {id:'catch',name:'Black Ops Arena',tag:'FPS',url:'https://catch-game.kumodeck.app/',
+      short:'Step into the arena.',
+      desc:'Press Play now to open Black Ops Arena in a new tab.',
+      facts:[['Plays on','Its own website, opens in a new tab']],
+      pal:['#12062a','#7a2cff','#c084ff'],kind:'rings'},
+    {id:'void-city',name:'Void City',tag:'Open world',url:U+'WUGH3WrXk9Trn4o8hB3bPQ',
+      short:'Roam a 3D neon city with eight heroes and their powers.',
+      desc:'A 3D open-world game. Pick one of eight Void characters, each with their own special ability, then explore a big city, talk to people for missions, fly with void power, and fight soldiers and tanks at the military bases.',
+      facts:[['Genre','3D open world'],['Characters','8 heroes, each with a special ability'],['Moves','Sprint, glide, void flight, void bolt'],['Controls','WASD and mouse, best on a desktop with a keyboard']],
+      pal:['#07060f','#a855f7','#5ce1ff'],kind:'rings'},
+    {id:'void-front',name:'Battle Front 2',tag:'Shooter',url:U+'Gv9bQk1ZhzzNnZFS1tof2f',
+      short:'The Void heroes go to war in a 1944 shooter.',
+      desc:'A third-person World War II shooter starring the Void heroes. Pick a hero with their own power, then fight through four missions: take the beach, take the village, break the armor at the river, and blow up the bunker guns. Your squad fights beside you.',
+      facts:[['Genre','Third-person shooter'],['Heroes','9 characters, each with a hero power'],['Missions','4 missions, 3 difficulty levels'],['Controls','WASD and mouse, or on-screen touch controls (landscape)']],
+      pal:['#0d0f0c','#8fa05a','#ffd24a'],kind:'rings'},
+    {id:'void-front-1916',name:'Battle Front 1',tag:'Shooter',url:U+'CH3ivhsxfRUm2trEsgVtxa',
+      short:'The Void heroes fight the Great War across twelve missions.',
+      desc:'A third-person shooter set in 1916. Pick a hero with their own power, then fight twelve missions across the Western Front, from No Man\'s Land to the Iron Kaiser. Build a loadout, buy weapons in the gun shop, and earn ranks by finishing quests. Your squad fights beside you.',
+      facts:[['Genre','Third-person shooter'],['Missions','12 missions, 3 difficulty levels'],['Progress','Ranks and quests, loadouts, gun shop'],['Controls','WASD and mouse, or on-screen touch controls (landscape)']],
+      pal:['#100d09','#b89a5a','#ffd24a'],kind:'rings'},
+    {id:'void-front-3',name:'Battle Front 3',tag:'Shooter',url:U+'TA3cR6cu1zy73BjSRDpFDQ',
+      short:'The Void heroes fight the Cold War across 21 missions.',
+      desc:'A third-person shooter set in the Cold War. Pick a hero with their own power, then fight twenty-one missions from 1948 to 1991: the Berlin Airlift, Korea, the Cuban Missile Crisis, Vietnam, Afghanistan and the fall of the Soviet Union. Earn ranks, buy weapons, and call in airstrikes. Your squad fights beside you.',
+      facts:[['Genre','Third-person shooter'],['Missions','21 missions, 1948 to 1991'],['Progress','Ranks, quests, loadouts, gun shop'],['Controls','WASD and mouse, or on-screen touch controls (landscape)']],
+      pal:['#090d12','#7fb2d6','#ffd24a'],kind:'rings'},
+    {id:'void-front-nuclear-war',name:'Battle Front Nuclear Warfare',tag:'Shooter',url:U+'9wCQFEGa1uJ9npu5RM9xMi',
+      short:'Fight the last war on Earth for the West or the East.',
+      desc:'A third-person shooter about a nuclear war. Choose your side, the Western Alliance or the Eastern Bloc, and fight through 22 missions from the first alert to the last launch. Pick a Void hero, rise through the ranks, call in airstrikes and reinforcements, and manage your medkits. Your squad fights beside you.',
+      facts:[['Genre','Third-person shooter'],['Sides','Western Alliance or Eastern Bloc'],['Missions','22 per side, 3 difficulty levels'],['Controls','WASD and mouse, or on-screen touch controls (landscape)']],
+      pal:['#180a06','#d8641c','#ffd23a'],kind:'rings'},
+    {id:'battle-front-worldwide-warfare',name:'Battle Front Worldwide Warfare',tag:'Strategy',url:U+'QJ2CtzKeYCY3WU5iZwjEW9',
+      short:'Claim a new land and conquer the world, country by country.',
+      desc:'A world-conquest game with a shooter inside it. A volcano raises a brand new land from the sea. Claim it, name your country, pick its color, then set every nation\'s power level and declare war on one country after another. Each war is fought as a third-person shooter battle.',
+      facts:[['Genre','Strategy and shooter'],['Start','Name and color your own country'],['Goal','Conquer the world, country by country'],['Controls','Mouse for the map; WASD and mouse in battle, or touch controls (landscape)']],
+      pal:['#0b1a26','#3a78d8','#ffd24a'],kind:'rings'},
+    {id:'battle-front-story-mode',name:'Battle Front Story Mode',tag:'Story',url:U+'KgPeUwnj3FTL7fhJ9Ez6rj',
+      short:'Play the Battle Front campaign, mission by mission.',
+      desc:'The story mode of Battle Front, made by Void. Follow the campaign from the first mission to the last.',
+      facts:[['Series','Battle Front'],['Mode','Story campaign'],['Made by','Void']],
+      pal:['#16200f','#5f7a3f','#e8c460'],kind:'rings'}
+  ];
+
+  var ORDER=['void-adventure','void-brawl','void-brawl-universe','void-brawl-universe-hd','shadow-warden','tokyo-jujutsu-adventure','jujutsu-rpg','dodger-2d','void-raider','void-soccer','sonic-run','voidborn','catch','void-city','void-front-1916','void-front','void-front-3','void-front-nuclear-war','battle-front-worldwide-warfare','battle-front-story-mode'];
+  GAMES.sort(function(a,b){return ORDER.indexOf(a.id)-ORDER.indexOf(b.id)});
+
+  function art(g){
+    if(g.noIcon)return artOld(g);
+    return '<img class="art" src="img/'+g.id+'.png" alt="'+g.name+' icon" width="512" height="512">';
+  }
+  function artOld(g){
+    var a=g.pal[0],b=g.pal[1],c=g.pal[2],s='';
+    var defs='<defs><radialGradient id="r'+g.id+'" cx="50%" cy="55%" r="75%"><stop offset="0" stop-color="'+b+'" stop-opacity=".55"/><stop offset="1" stop-color="'+a+'"/></radialGradient></defs><rect width="320" height="200" fill="url(#r'+g.id+')"/>';
+    if(g.kind==='orb'){
+      s+='<ellipse cx="160" cy="105" rx="110" ry="34" fill="none" stroke="'+c+'" stroke-opacity=".5" stroke-width="2" transform="rotate(-18 160 105)"/>';
+      s+='<ellipse cx="160" cy="105" rx="80" ry="24" fill="none" stroke="'+c+'" stroke-opacity=".35" stroke-width="2" transform="rotate(22 160 105)"/>';
+      s+='<circle cx="160" cy="100" r="40" fill="#05020c" stroke="'+c+'" stroke-width="3"/><circle cx="147" cy="96" r="5" fill="'+c+'"/><circle cx="173" cy="96" r="5" fill="'+c+'"/>';
+      s+='<circle cx="262" cy="70" r="6" fill="'+c+'"/><circle cx="62" cy="140" r="4" fill="'+c+'"/>';
+    }else if(g.kind==='duel'){
+      s+='<path d="M0 160 H320 V200 H0Z" fill="#05020c" fill-opacity=".55"/>';
+      s+='<rect x="70" y="70" width="46" height="84" rx="22" fill="'+c+'"/><rect x="204" y="70" width="46" height="84" rx="22" fill="#b36bff"/>';
+      s+='<circle cx="105" cy="94" r="4" fill="#05020c"/><circle cx="215" cy="94" r="4" fill="#05020c"/>';
+      s+='<path d="M132 108 L172 100 L168 114 L186 106 L150 128Z" fill="'+b+'"/>';
+      s+='<rect x="24" y="22" width="110" height="9" rx="4" fill="#05020c" fill-opacity=".6"/><rect x="24" y="22" width="84" height="9" rx="4" fill="'+c+'"/>';
+      s+='<rect x="186" y="22" width="110" height="9" rx="4" fill="#05020c" fill-opacity=".6"/><rect x="214" y="22" width="82" height="9" rx="4" fill="#b36bff"/>';
+    }else if(g.kind==='pixel'){
+      s+='<g shape-rendering="crispEdges">';
+      s+='<rect x="0" y="160" width="320" height="40" fill="#05020c" fill-opacity=".6"/>';
+      var px=function(x,y,w,h,f){s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"/>'};
+      px(60,84,16,16,c);px(52,100,32,40,c);px(52,140,12,20,c);px(72,140,12,20,c);px(84,104,16,8,c);px(64,88,4,4,a);
+      px(240,84,16,16,b);px(236,100,32,40,b);px(236,140,12,20,b);px(256,140,12,20,b);px(220,104,16,8,b);px(248,88,4,4,a);
+      px(140,40,8,8,'#ffd84d');px(152,48,8,8,'#ffd84d');px(164,40,8,8,'#ffd84d');
+      px(20,20,60,8,'#05020c');px(20,20,44,8,c);px(240,20,60,8,'#05020c');px(256,20,44,8,b);
+      s+='</g>';
+    }else{
+      for(var i=1;i<=5;i++)s+='<circle cx="160" cy="100" r="'+(i*18)+'" fill="none" stroke="'+c+'" stroke-opacity="'+(0.7-i*.11)+'" stroke-width="2"/>';
+      s+='<circle cx="160" cy="100" r="16" fill="#05020c" stroke="'+c+'" stroke-width="3"/><path d="M90 160 L110 120 L128 150 L150 108 L170 150 L192 112 L214 156 L232 128 L250 160Z" fill="'+c+'" fill-opacity=".25"/>';
+    }
+    return '<svg class="art" viewBox="0 0 320 200" role="img" aria-label="'+g.name+' cover art" preserveAspectRatio="xMidYMid slice">'+defs+s+'</svg>';
+  }
+
+  function cards(el,list){
+    el.innerHTML=list.map(function(g){
+      return '<a class="card" href="#'+g.id+'">'+art(g)+'<div class="txt"><span class="tag">'+g.tag+'</span><h3>'+g.name+'</h3><p>'+g.short+'</p></div></a>';
+    }).join('');
+  }
+  document.getElementById('count').textContent=GAMES.length+' games';
+  cards(document.getElementById('grid'),GAMES);
+
+  function show(){
+    var h=(location.hash||'').replace('#',''),g=GAMES.filter(function(x){return x.id===h})[0];
+    var home=document.getElementById('home'),page=document.getElementById('game'),em=document.getElementById('email');
+    if(h==='email'){home.classList.remove('on');page.classList.remove('on');em.classList.add('on');document.title='Email | Void Games';window.scrollTo(0,0);return}
+    em.classList.remove('on');
+    if(g){
+      home.classList.remove('on');page.classList.add('on');
+      document.title=g.name+' | Void Games';
+      document.getElementById('gArt').innerHTML=art(g);
+      document.getElementById('gName').textContent=g.name;
+      document.getElementById('gTag').textContent=g.tag;
+      document.getElementById('gDesc').textContent=g.desc;
+      document.getElementById('gFacts').innerHTML=g.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('');
+      var nt=document.getElementById('gNote');nt.textContent=g.note||'';nt.hidden=!g.note;
+      var ex=document.getElementById('gExtra');ex.hidden=!g.extra;if(g.extra){ex.textContent=g.extra.label;ex.href=g.extra.url}
+      document.getElementById('gPlay').href=g.url;
+      cards(document.getElementById('gridMore'),GAMES.filter(function(x){return x!==g}));
+      window.scrollTo(0,0);
+    }else{
+      page.classList.remove('on');home.classList.add('on');
+      document.title='Void Games';
+      if(h==='games'){var t=document.getElementById('games');if(t)t.scrollIntoView()}
+    }
+  }
+  document.getElementById('copyMail').addEventListener('click',function(){
+    var t='hpdvoidd@gmail.com',m=document.getElementById('copyMsg');
+    var sel=function(){var r=document.createRange();r.selectNodeContents(document.getElementById('addr'));var s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Press Ctrl+C (or tap Copy) to copy the selected address.'};
+    try{navigator.clipboard.writeText(t).then(function(){m.textContent='Copied.'},sel)}catch(e){sel()}
+  });
+  window.addEventListener('hashchange',show);
+  show();
+})();
+</script>
