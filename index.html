@@ -63,6 +63,7 @@ h2{font:700 clamp(22px,4vw,30px)/1.2 var(--font-d);margin:0;text-wrap:balance}
 .yt{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
 .btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
 .btn.ghost:hover{background:var(--panel2)}
+.finder{display:grid;gap:12px;margin:0 0 20px}.finder input{width:100%;max-width:420px;font:500 15px var(--font-b);color:var(--fg);background:var(--panel);border:1px solid var(--accent);border-radius:999px;padding:10px 18px}.finder input:focus{outline:2px solid var(--accent);outline-offset:2px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{font:600 13px var(--font-b);color:var(--fg);background:transparent;border:1px solid var(--accent);border-radius:999px;padding:6px 14px;cursor:pointer}.chip:hover{background:var(--panel2)}.chip.on{background:var(--accent);color:#0b0618}
 .sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:8px 0 20px}
 .sec small{color:var(--dim)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:20px}
@@ -107,7 +108,9 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       <p id="pwaMsg" aria-live="polite" style="min-height:1.4em;margin:6px 0 0;font-size:14px;opacity:.85"></p>
     </section>
     <div class="sec" id="games"><h2>All games</h2><small id="count"></small></div>
+    <div class="finder"><input id="q" type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off"><div class="chips" id="chips" role="group" aria-label="Filter by type"></div></div>
     <div class="grid" id="grid"></div>
+    <p id="none" hidden style="text-align:center;color:var(--dim);margin:30px 0">No games match. <a href="#games" id="clr" style="text-decoration:underline">Clear filters</a></p>
   </main>
 
   <main id="email" data-view="email">
@@ -295,8 +298,20 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       return '<a class="card" href="#'+g.id+'">'+art(g)+'<div class="txt"><span class="tag">'+g.tag+'</span><h3>'+g.name+'</h3><p>'+g.short+'</p></div></a>';
     }).join('');
   }
-  document.getElementById('count').textContent=GAMES.length+' games';
-  cards(document.getElementById('grid'),GAMES);
+  var qEl=document.getElementById('q'),chipsEl=document.getElementById('chips'),noneEl=document.getElementById('none'),tagSel='All',cnt=document.getElementById('count');
+  var tags=['All'];GAMES.forEach(function(g){if(tags.indexOf(g.tag)<0)tags.push(g.tag)});
+  chipsEl.innerHTML=tags.map(function(t){var n=t==='All'?GAMES.length:GAMES.filter(function(g){return g.tag===t}).length;return '<button type="button" class="chip'+(t==='All'?' on':'')+'" data-t="'+t+'" aria-pressed="'+(t==='All')+'">'+t+' <small>'+n+'</small></button>'}).join('');
+  function filt(){
+    var q=qEl.value.trim().toLowerCase();
+    var list=GAMES.filter(function(g){return (tagSel==='All'||g.tag===tagSel)&&(!q||(g.name+' '+g.tag+' '+g.short+' '+g.desc).toLowerCase().indexOf(q)>-1)});
+    cards(document.getElementById('grid'),list);noneEl.hidden=list.length>0;
+    cnt.textContent=(list.length===GAMES.length?GAMES.length+' games':list.length+' of '+GAMES.length+' games');
+  }
+  function setChip(b){[].forEach.call(chipsEl.children,function(c){var on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})}
+  qEl.addEventListener('input',filt);
+  chipsEl.addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;tagSel=b.dataset.t;setChip(b);filt()});
+  document.getElementById('clr').addEventListener('click',function(e){e.preventDefault();qEl.value='';tagSel='All';setChip(chipsEl.firstChild);filt()});
+  filt();
 
   function show(){
     var h=(location.hash||'').replace('#',''),g=GAMES.filter(function(x){return x.id===h})[0];
