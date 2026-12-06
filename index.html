@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0618">
+<script>(function(){var t=null;try{t=localStorage.getItem('vg_theme')}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f6f2ff':'#0b0618'})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Void Games">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -35,6 +36,14 @@ header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:fl
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .logo{display:flex;align-items:center;gap:10px;font:400 clamp(11px,3.4vw,18px)/1 'Press Start 2P',ui-monospace,monospace;color:#b36bff;text-shadow:0 0 14px #b36bff66}
 .logo i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#000 38%,var(--accent) 42%,#6a2fd0 60%,transparent 64%);box-shadow:0 0 18px #b36bff88}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f2ff;--panel:#ffffff;--panel2:#ece4ff;--line:#d5c6f5;--fg:#1c1233;--dim:#5e4f87;--accent:#7a2fe0;--hot:#b8480a}
+:root[data-theme=light] body{background-image:radial-gradient(900px 500px at 80% -10%,#d9c4ff88,transparent 70%),radial-gradient(700px 400px at -10% 30%,#e6d9ff99,transparent 70%)}
+:root[data-theme=light] .btn,:root[data-theme=light] .chip.on,:root[data-theme=light] .fav:hover,:root[data-theme=light] .fav.on{color:#fff}
+:root[data-theme=light] .btn:hover{background:#6a1fd0}
+:root[data-theme=light] .btn.ghost{color:var(--fg)}
+:root[data-theme=light] .fav{background:rgba(255,255,255,.85)}:root[data-theme=light] .fav.on,:root[data-theme=light] .fav:hover{background:var(--accent)}
+:root[data-theme=light] .logo{text-shadow:none;color:#7a2fe0}
+.themebtn{font:600 14px var(--font-b);color:var(--fg);background:transparent;border:1px solid var(--accent);border-radius:999px;padding:6px 12px;cursor:pointer}.themebtn:hover{background:var(--panel2)}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
 .navlink:hover{background:var(--panel2)}
@@ -99,7 +108,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
   </header>
 
   <main id="home" data-view="home" class="on">
@@ -108,9 +117,9 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       <div><a class="btn ghost" href="#games">Browse games &darr;</a> <button class="btn ghost" id="pwaInstall" type="button" hidden>Install app</button> <button class="btn ghost" id="pwaOff" type="button" hidden>Save games for offline</button></div>
       <p id="pwaMsg" aria-live="polite" style="min-height:1.4em;margin:6px 0 0;font-size:14px;opacity:.85"></p>
     </section>
-    <div class="sec" id="games"><h2>All games</h2><small id="count"></small></div>
     <div id="recentBox" hidden><div class="sec"><h2>Recently played</h2><small><a href="#home" id="clrRecent" style="text-decoration:underline">Clear</a></small></div><div class="grid" id="gridRecent"></div></div>
     <div id="favBox" hidden><div class="sec"><h2>Your favourites</h2></div><div class="grid" id="gridFav"></div></div>
+    <div class="sec" id="games"><h2>All games</h2><small id="count"></small></div>
     <div class="finder"><input id="q" type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off"><div class="chips" id="chips" role="group" aria-label="Filter by type"></div></div>
     <div class="grid" id="grid"></div>
     <p id="none" hidden style="text-align:center;color:var(--dim);margin:30px 0">No games match. <a href="#games" id="clr" style="text-decoration:underline">Clear filters</a></p>
@@ -388,5 +397,14 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     if(d.type==='cache-progress')msg.textContent='Saving games for offline play... '+Math.round(d.done/d.total*100)+'%';
     if(d.type==='cache-done'){off.disabled=false;msg.textContent=d.failed?'Saved most games for offline play ('+d.failed+' files could not be saved; try again online).':'All games saved. They now work without internet (online features like multiplayer rooms still need a connection).'}
     if(d.type==='cache-error'){off.disabled=false;msg.textContent='Could not save for offline right now. Check your connection and try again.'}});
+})();
+
+/* ---- dark / light theme ---- */
+(function(){
+  var b=document.getElementById('themeBtn'),root=document.documentElement;
+  function paint(){var t=root.getAttribute('data-theme');b.textContent=t==='light'?'\u263E Dark':'\u2600 Light';b.setAttribute('aria-label','Switch to '+(t==='light'?'dark':'light')+' theme')}
+  b.onclick=function(){var t=root.getAttribute('data-theme')==='light'?'dark':'light';root.setAttribute('data-theme',t);try{localStorage.setItem('vg_theme',t)}catch(e){}
+    var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f6f2ff':'#0b0618';paint()};
+  paint();
 })();
 </script>
