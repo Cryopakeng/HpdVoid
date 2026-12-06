@@ -42,7 +42,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .vbar{height:8px;border-radius:99px;background:var(--panel2);margin-top:8px;overflow:hidden}
 .vbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
 .vcount{font:700 20px var(--font-b);min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
-.top{margin:0 0 18px;padding:14px 16px;border:1px solid var(--accent);border-radius:14px}.top h3{margin:0 0 8px;font-size:16px}.top ol{margin:0;padding-left:22px;display:grid;gap:4px}.top a{color:var(--fg)}.top span{opacity:.7}
 .btn.vbtn{padding:9px 16px;font-size:14px}
 .btn.vbtn:disabled{opacity:.55;cursor:default;transform:none}
 .btn.vbtn.on{background:transparent;color:var(--fg);border:1px solid var(--accent);opacity:1}
@@ -102,7 +101,6 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       <div><a class="btn ghost" href="#games">Browse games &darr;</a></div>
     </section>
     <div class="sec" id="games"><h2>All games</h2><small id="count"></small></div>
-    <div class="top" id="top" hidden></div>
     <div class="grid" id="grid"></div>
   </main>
 
@@ -129,10 +127,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
         <div class="actions">
           <a class="btn" id="gPlay" target="_blank" rel="noopener">&#9654; Play now</a>
           <a class="btn" id="gExtra" target="_blank" rel="noopener" hidden></a>
-          <button class="btn vbtn" id="gVote" type="button">&#9829; Vote</button>
           <a class="btn ghost" href="#home">More games</a>
         </div>
-        <input type="text" name="website" id="gHp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
       </div>
     </section>
     <div class="more"><div class="sec"><h2>More from Void Games</h2></div><div class="grid" id="gridMore"></div></div>
@@ -249,7 +245,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   ];
 
   var ORDER=['void-adventure','void-brawl','void-brawl-universe','void-brawl-universe-hd','shadow-warden','tokyo-jujutsu-adventure','jujutsu-rpg','dodger-2d','void-raider','void-soccer','sonic-run','voidborn','catch','void-city','void-front-1916','void-front','void-front-3','void-front-nuclear-war','battle-front-worldwide-warfare','battle-front-story-mode'];
-  GAMES.sort(function(a,b){return ORDER.indexOf(a.id)-ORDER.indexOf(b.id)});window.__G=GAMES;
+  GAMES.sort(function(a,b){return ORDER.indexOf(a.id)-ORDER.indexOf(b.id)});
 
   function art(g){
     if(g.noIcon)return artOld(g);
@@ -325,25 +321,5 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   });
   window.addEventListener('hashchange',show);
   show();
-})();
-
-/* ---- online voting ---- */
-(function(){
-  var API='https://api.hpdvoid.com',counts={},mine=[],btn=document.getElementById('gVote'),top=document.getElementById('top');
-  function cur(){return (location.hash||'').replace('#','')}
-  function name(id){var g=(window.__G||[]).filter(function(x){return x.id===id})[0];return g?g.name:null}
-  function paint(){
-    var id=cur(),n=counts[id]||0,done=mine.indexOf(id)>-1;
-    btn.textContent=(done?'\u2665 Voted':'\u2665 Vote')+(n?' ('+n+')':'');btn.disabled=done;btn.classList.toggle('on',done);
-    var list=Object.keys(counts).filter(function(k){return name(k)}).sort(function(a,b){return counts[b]-counts[a]}).slice(0,5);
-    if(!list.length){top.hidden=true;return}
-    top.hidden=false;top.innerHTML='<h3>Top voted games</h3><ol>'+list.map(function(k){return '<li><a href="#'+k+'">'+name(k).replace(/[&<>]/g,'')+'</a> <span>'+counts[k]+' vote'+(counts[k]>1?'s':'')+'</span></li>'}).join('')+'</ol>';
-  }
-  function load(){fetch(API+'/votes').then(function(r){return r.json()}).then(function(d){counts=d.counts||{};mine=d.mine||[];paint()}).catch(function(){})}
-  btn.onclick=function(){var id=cur();if(mine.indexOf(id)>-1)return;btn.disabled=true;
-    fetch(API+'/vote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:id,website:document.getElementById('gHp').value})})
-    .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){mine.push(id);if(d.count)counts[id]=d.count;paint()})
-    .catch(function(){btn.disabled=false;btn.textContent='Vote failed, try again'})};
-  window.addEventListener('hashchange',paint);load();
 })();
 </script>
