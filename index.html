@@ -92,7 +92,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><span id="acct"></span></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span></nav>
   </header>
 
   <main id="home" data-view="home" class="on">
@@ -321,16 +321,5 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   });
   window.addEventListener('hashchange',show);
   show();
-})();
-
-/* ---- GitHub login ---- */
-(function(){
-  var API='https://api.hpdvoid.com',box=document.getElementById('acct');if(!box)return;
-  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function out(){box.innerHTML='<a class="navlink" href="'+API+'/auth/login">Sign in with GitHub</a>'}
-  function inn(u){box.innerHTML='<span class="navlink" style="display:inline-flex;align-items:center;gap:8px"><img src="'+esc(u.avatar)+'" alt="" width="20" height="20" style="border-radius:50%">'+esc(u.login)+' <a href="#" id="lo" style="color:inherit;opacity:.7">Log out</a></span>';
-    document.getElementById('lo').onclick=function(e){e.preventDefault();fetch(API+'/auth/logout',{method:'POST',credentials:'include'}).then(out)}}
-  out();
-  fetch(API+'/auth/me',{credentials:'include'}).then(function(r){return r.json()}).then(function(d){if(d&&d.user)inn(d.user)}).catch(function(){});
 })();
 </script>
