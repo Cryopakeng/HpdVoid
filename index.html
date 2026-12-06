@@ -9,6 +9,10 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0618">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Void Games">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600&family=Press+Start+2P&display=swap">
 <style>
@@ -42,6 +46,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .vbar{height:8px;border-radius:99px;background:var(--panel2);margin-top:8px;overflow:hidden}
 .vbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
 .vcount{font:700 20px var(--font-b);min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.ctl{margin:14px 0;padding:12px 14px;border:1px solid var(--accent);border-radius:14px;max-width:560px}.ctl h3{margin:0 0 8px;font-size:15px}.ctl dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px}.ctl dt{font-weight:700;white-space:nowrap}.ctl dd{margin:0;opacity:.85}
 .btn.vbtn{padding:9px 16px;font-size:14px}
 .btn.vbtn:disabled{opacity:.55;cursor:default;transform:none}
 .btn.vbtn.on{background:transparent;color:var(--fg);border:1px solid var(--accent);opacity:1}
@@ -98,7 +103,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <main id="home" data-view="home" class="on">
     <section class="hero">
       <div class="yt"><h2>Links</h2><a class="btn" href="https://www.youtube.com/@HPD_void" target="_blank" rel="noopener">YouTube</a><a class="btn" href="#email">Email</a></div>
-      <div><a class="btn ghost" href="#games">Browse games &darr;</a></div>
+      <div><a class="btn ghost" href="#games">Browse games &darr;</a> <button class="btn ghost" id="pwaInstall" type="button" hidden>Install app</button> <button class="btn ghost" id="pwaOff" type="button" hidden>Save games for offline</button></div>
+      <p id="pwaMsg" aria-live="polite" style="min-height:1.4em;margin:6px 0 0;font-size:14px;opacity:.85"></p>
     </section>
     <div class="sec" id="games"><h2>All games</h2><small id="count"></small></div>
     <div class="grid" id="grid"></div>
@@ -123,6 +129,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
         <h1 id="gName" style="font-size:clamp(28px,6vw,48px)"></h1>
         <p id="gDesc"></p>
         <ul class="facts" id="gFacts"></ul>
+        <div class="ctl" id="gCtl" hidden></div>
         <p class="note" id="gNote" hidden></p>
         <div class="actions">
           <a class="btn" id="gPlay" target="_blank" rel="noopener">&#9654; Play now</a>
@@ -244,6 +251,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       pal:['#16200f','#5f7a3f','#e8c460'],kind:'rings'}
   ];
 
+  var CONTROLS={"void-adventure": [["W A S D / arrows", "Move"], ["Space", "Jump"], ["J / click", "Punch"], ["K / right-click", "Kick"], ["Q", "Black Hole"], ["E", "White Hole"], ["T", "Swap move pages"], ["Shift", "Special ability (Void: teleport combo)"], ["F / Enter / click", "Continue dialogue"], ["M", "Sound on / off"], ["G", "Visual effects on / off"], ["Phone", "Left pad to move, round buttons on the right"]], "void-brawl": [["P1 move", "A / D, jump W, crouch S"], ["P1 attack", "F punch · G kick"], ["P1 skills", "H, T, R (hold Down for alt skills)"], ["P1 special", "Y"], ["P1 counter", "V"], ["P2 move", "Arrow keys"], ["P2 attack", "K punch · L kick"], ["P2 skills", "; O I (hold Down for alt skills)"], ["P2 special", "U"], ["P2 counter", "/"], ["Block", "Hold Back"], ["Dash", "Tap Forward twice"], ["Pause", "P"], ["Rebind", "Settings → Controls (keyboard, controller)"]], "void-brawl-universe": [["P1 move", "A / D, jump W, crouch S"], ["P1 attack", "F punch · G kick"], ["P1 skills", "H, T, R (hold Down for alt skills)"], ["P1 special", "Y"], ["P1 counter", "V"], ["P2 move", "Arrow keys"], ["P2 attack", "K punch · L kick"], ["P2 skills", "; O I (hold Down for alt skills)"], ["P2 special", "U"], ["P2 counter", "/"], ["Block", "Hold Back"], ["Dash", "Tap Forward twice"], ["Pause", "P"], ["Rebind", "Settings → Controls (keyboard, controller)"]], "void-brawl-universe-hd": [["P1 move", "A / D, jump W, crouch S"], ["P1 attack", "F punch · G kick"], ["P1 skills", "H, T, R (hold Down for alt skills)"], ["P1 special", "Y"], ["P1 counter", "V"], ["P2 move", "Arrow keys"], ["P2 attack", "K punch · L kick"], ["P2 skills", "; O I (hold Down for alt skills)"], ["P2 special", "U"], ["P2 counter", "/"], ["Block", "Hold Back"], ["Dash", "Tap Forward twice"], ["Pause", "P"], ["Rebind", "Settings → Controls (keyboard, controller)"]], "shadow-warden": [["Arrows / A D", "Move"], ["Space / W / Up", "Jump"], ["J / X / Z / click", "Attack"], ["K / Shift / C", "Dash"], ["E", "Next weapon"], ["P", "Pause"], ["Phone", "On-screen buttons"]], "tokyo-jujutsu-adventure": [["W A S D / arrows", "Move"], ["Left click", "Attack toward the cursor"], ["Right click", "Cursed technique"], ["L / Shift", "Dodge roll"], ["E", "Talk / continue"], ["Middle click", "Black Flash (train it first)"], ["Esc", "Pause / resume"]], "jujutsu-rpg": [["W A S D", "Move"], ["Mouse", "Aim"], ["Hold left mouse", "Attack"], ["1 – 4", "Equipped cursed techniques"], ["Space / right mouse", "Dodge"], ["Q", "Reverse technique"]], "dodger-2d": [["A / D or arrows", "Move"], ["Drag", "Move on touch screens"], ["Click / Space", "Start and restart"], ["P / Esc", "Pause"], ["M", "Music on / off"], ["R", "Revive (costs coins)"]], "void-raider": [["Arrows / W A S D", "Move (or drag on touch screens)"], ["Auto-fire", "Hold Space when auto-fire is off"], ["B / Shift", "Pulse bomb"]], "void-soccer": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Shoot (hold to charge)"], ["K", "Pass"], ["L", "Tackle"], ["Q", "Switch player"], ["F", "Super (needs the ball)"], ["Rebind", "Keyboard or controller in settings"]], "sonic-run": [["Arrows / A D", "Move"], ["Space / Z", "Jump"], ["Up / W · Down / S", "Look up · crouch, spin dash"], ["Shift / X", "Boost"], ["E", "Super form"], ["C", "Ability"], ["Rebind", "Pause menu → Controls"]], "voidborn": [["A / D or arrows", "Move"], ["W / Up / Space", "Jump"]], "void-city": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["V", "Void flight (Space up, C down)"], ["Click", "Punch"], ["F", "Ability"], ["E", "Talk / drive car / fly helicopter"], ["I", "Inventory"], ["M", "Map"], ["Mouse / arrows", "Look around (click the game first)"], ["Esc", "Pause"]], "void-front": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "void-front-1916": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "void-front-3": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "void-front-nuclear-war": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "battle-front-worldwide-warfare": [["Map", "Click a country or island to select it · drag to move · scroll to zoom"], ["Right-click", "War options / build menu"], ["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "battle-front-story-mode": [["Story", "Pick a game file, then follow the missions. Each chapter plays like its Battle Front game."], ["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]]};
   var ORDER=['void-adventure','void-brawl','void-brawl-universe','void-brawl-universe-hd','shadow-warden','tokyo-jujutsu-adventure','jujutsu-rpg','dodger-2d','void-raider','void-soccer','sonic-run','voidborn','catch','void-city','void-front-1916','void-front','void-front-3','void-front-nuclear-war','battle-front-worldwide-warfare','battle-front-story-mode'];
   GAMES.sort(function(a,b){return ORDER.indexOf(a.id)-ORDER.indexOf(b.id)});
 
@@ -303,7 +311,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       document.getElementById('gTag').textContent=g.tag;
       document.getElementById('gDesc').textContent=g.desc;
       document.getElementById('gFacts').innerHTML=g.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('');
-      var nt=document.getElementById('gNote');nt.textContent=g.note||'';nt.hidden=!g.note;
+      var nt=document.getElementById('gNote');nt.textContent=g.note||'';nt.hidden=!g.note;var cb=document.getElementById('gCtl'),cl=CONTROLS[g.id];if(cl){cb.hidden=false;cb.innerHTML='<h3>Controls</h3><dl>'+cl.map(function(r){return '<dt>'+r[0].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</dt><dd>'+r[1].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</dd>'}).join('')+'</dl>'}else{cb.hidden=true}
       var ex=document.getElementById('gExtra');ex.hidden=!g.extra;if(g.extra){ex.textContent=g.extra.label;ex.href=g.extra.url}
       var pl=document.getElementById('gPlay');pl.href=g.url;if(/^games\//.test(g.url)){pl.removeAttribute('target')}else{pl.target='_blank'}
       cards(document.getElementById('gridMore'),GAMES.filter(function(x){return x!==g}));
@@ -321,5 +329,23 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   });
   window.addEventListener('hashchange',show);
   show();
+})();
+
+/* ---- installable + offline ---- */
+(function(){
+  var inst=document.getElementById('pwaInstall'),off=document.getElementById('pwaOff'),msg=document.getElementById('pwaMsg'),ev=null;
+  if(!('serviceWorker' in navigator))return;
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  navigator.serviceWorker.register('sw.js').then(function(){off.hidden=false}).catch(function(){});
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;if(!standalone)inst.hidden=false});
+  window.addEventListener('appinstalled',function(){inst.hidden=true;msg.textContent='Installed. Open Void Games from your home screen or desktop.'});
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(ios&&!standalone){inst.hidden=false}
+  inst.onclick=function(){if(ev){ev.prompt();ev=null;inst.hidden=true}else if(ios){msg.textContent='On iPhone/iPad: tap the Share button, then "Add to Home Screen".'}};
+  off.onclick=function(){navigator.serviceWorker.ready.then(function(r){off.disabled=true;msg.textContent='Saving games for offline play...';(r.active||navigator.serviceWorker.controller).postMessage({type:'cache-all'})})};
+  navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};
+    if(d.type==='cache-progress')msg.textContent='Saving games for offline play... '+Math.round(d.done/d.total*100)+'%';
+    if(d.type==='cache-done'){off.disabled=false;msg.textContent=d.failed?'Saved most games for offline play ('+d.failed+' files could not be saved; try again online).':'All games saved. They now work without internet (online features like multiplayer rooms still need a connection).'}
+    if(d.type==='cache-error'){off.disabled=false;msg.textContent='Could not save for offline right now. Check your connection and try again.'}});
 })();
 </script>
