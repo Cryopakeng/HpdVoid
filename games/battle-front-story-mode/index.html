@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Battle Front Story Mode</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root { --bg:#0b0f0c; --ink:#e8e4d4; --dim:#9a9886; --acc:#c8a24a; --acc2:#7a8a4a; --red:#b0382a; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif; overflow:hidden; -webkit-user-select:none; user-select:none; }
+.scr { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; }
+.scr[hidden] { display:none; }
+#title { background:radial-gradient(ellipse at 50% 30%, #2a3320 0%, #0b0f0c 70%); text-align:center; }
+#title .sub { letter-spacing:.5em; font-size:clamp(11px,2vw,15px); color:var(--acc); margin-bottom:10px; }
+#title h1 { margin:0; font-size:clamp(34px,8vw,88px); letter-spacing:.12em; line-height:1; font-weight:800; text-shadow:0 4px 0 #000, 0 0 40px rgba(200,162,74,.25); }
+#title h1 small { display:block; font-size:.34em; letter-spacing:.5em; color:var(--acc); margin-top:12px; }
+#title .eras { margin:26px 0 30px; display:flex; flex-wrap:wrap; gap:8px 18px; justify-content:center; color:var(--dim); font-size:clamp(11px,1.8vw,14px); letter-spacing:.2em; max-width:760px; }
+#title .eras span:not(:last-child)::after { content:'›'; margin-left:18px; color:#555; }
+.btn { background:#1a2014; color:var(--ink); border:1px solid #4a5a34; border-radius:6px; padding:12px 26px; font:inherit; font-size:clamp(14px,2.2vw,18px); letter-spacing:.25em; cursor:pointer; }
+.btn:hover { background:#27321c; border-color:var(--acc); } .btn.big { padding:16px 54px; font-size:clamp(18px,3vw,26px); background:#3a4a24; border-color:var(--acc); }
+.btn.sm { padding:6px 12px; font-size:12px; letter-spacing:.15em; }
+#slots { background:radial-gradient(ellipse at 50% 20%, #1f281a 0%, #0b0f0c 75%); }
+#slots h2 { margin:0 0 4px; letter-spacing:.3em; font-size:clamp(20px,4vw,34px); } #slots p { margin:0 0 18px; color:var(--dim); letter-spacing:.12em; font-size:13px; text-align:center; }
+#slotlist { width:min(760px,100%); display:flex; flex-direction:column; gap:10px; max-height:calc(100vh - 170px); overflow:auto; }
+.slot { display:flex; align-items:center; gap:14px; background:#141a10; border:1px solid #38452a; border-radius:8px; padding:12px 16px; cursor:pointer; text-align:left; }
+.slot:hover { border-color:var(--acc); background:#1b2314; }
+.slot .n { font-size:30px; font-weight:800; color:var(--acc); width:44px; text-align:center; }
+.slot .mid { flex:1; min-width:0; } .slot .t { font-size:clamp(14px,2.4vw,18px); letter-spacing:.14em; font-weight:700; } .slot .d { font-size:12px; color:var(--dim); letter-spacing:.08em; margin-top:3px; }
+.slot .bar { height:5px; background:#222; border-radius:3px; margin-top:7px; overflow:hidden; } .slot .bar i { display:block; height:100%; background:linear-gradient(90deg,#7a8a4a,#c8a24a); }
+.slot.empty .t { color:var(--dim); font-weight:500; }
+.slot .del { background:none; border:1px solid #553; color:#a88; border-radius:4px; padding:5px 9px; cursor:pointer; font-size:12px; letter-spacing:.1em; } .slot .del:hover { border-color:var(--red); color:#e88; }
+#game { background:#000; padding:0; display:block; } #game[hidden] { display:none; }
+#gf { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
+#menutab { position:absolute; top:0; left:50%; transform:translateX(-50%); z-index:5; background:rgba(10,14,8,.78); color:#cfc9b0; border:1px solid #4a5a34; border-top:0; border-radius:0 0 8px 8px; padding:3px 14px; font-size:11px; letter-spacing:.2em; cursor:pointer; opacity:.55; }
+#menutab:hover { opacity:1; }
+#cut { background:#000; padding:0; display:block; } #cut[hidden] { display:none; }
+#cv2 { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#fade { position:absolute; inset:0; background:#000; opacity:1; pointer-events:none; }
+#cap { position:absolute; left:50%; bottom:9%; transform:translateX(-50%); width:min(900px,92vw); text-align:center; font-size:clamp(17px,3.2vw,30px); letter-spacing:.1em; line-height:1.4; text-shadow:0 0 14px #000, 0 2px 4px #000; pointer-events:none; }
+#capsub { font-size:.55em; color:var(--acc); letter-spacing:.3em; margin-bottom:4px; }
+#skip { position:absolute; right:14px; bottom:14px; z-index:3; opacity:.7; }
+#confirm { position:fixed; inset:0; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; z-index:20; } #confirm[hidden] { display:none; }
+#confirm .box { background:#141a10; border:1px solid var(--acc); border-radius:10px; padding:22px 26px; max-width:min(420px,92vw); text-align:center; } #confirm p { margin:0 0 16px; line-height:1.5; } #confirm .row { display:flex; gap:10px; justify-content:center; }
+</style></head><body>
+<div id="title" class="scr">
+  <div class="sub">THE COMPLETE WAR SAGA</div>
+  <h1>BATTLE FRONT<small>STORY MODE</small></h1>
+  <div class="eras"><span>1916 · BATTLE FRONT 1</span><span>1939 · BATTLE FRONT 2</span><span>COLD WAR · BATTLE FRONT 3</span><span>NUCLEAR WAR</span><span>WORLDWIDE WARFARE</span></div>
+  <button class="btn big" id="play">PLAY</button>
+</div>
+
+<div id="slots" class="scr" hidden>
+  <h2>CHOOSE A GAME FILE</h2><p>Each file keeps its own story and its own progress.</p>
+  <div id="slotlist"></div>
+  <div style="height:16px"></div><button class="btn sm" id="slotsback">BACK</button>
+</div>
+
+
+<div id="confirm" hidden><div class="box"><p id="cq"></p><div class="row"><button class="btn sm" id="cno">CANCEL</button><button class="btn sm" id="cyes" style="border-color:#b0382a">YES</button></div></div></div>
+
+<script src="steps.js"></script>
+<script>
+const $ = id => document.getElementById(id), STEPS = BF.STEPS, CHAPTERS = STEPS.filter(s => s.k === 'game').length;
+let slots = BF.slots();
+const SCR = ['title', 'slots']; function show(id) { for (const s of SCR) $(s).hidden = s !== id; }
+function ask(q, yes) { $('cq').textContent = q; $('confirm').hidden = false; $('cyes').onclick = () => { $('confirm').hidden = true; yes(); }; $('cno').onclick = () => { $('confirm').hidden = true; }; }
+function fmt(ts) { try { return new Date(ts).toLocaleDateString(undefined, { month:'short', day:'numeric' }) + ' ' + new Date(ts).toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' }); } catch (e) { return ''; } }
+function renderSlots() {
+  const L = $('slotlist'); L.innerHTML = '';
+  slots.forEach((s, i) => {
+    const d = document.createElement('div'); d.className = 'slot' + (s ? '' : ' empty'); d.dataset.slot = i + 1;
+    if (!s) d.innerHTML = '<div class="n">' + (i + 1) + '</div><div class="mid"><div class="t">EMPTY FILE</div><div class="d">Start a new story</div></div>';
+    else { const st = STEPS[Math.min(s.step, STEPS.length - 1)], ch = STEPS.slice(0, s.step + 1).filter(x => x.k === 'game').length; d.innerHTML = '<div class="n">' + (i + 1) + '</div><div class="mid"><div class="t">' + st.name + '</div><div class="d">' + st.era + ' · CHAPTER ' + Math.max(1, Math.min(ch, CHAPTERS)) + ' OF ' + CHAPTERS + ' · ' + fmt(s.updated) + '</div><div class="bar"><i style="width:' + Math.round(s.step/(STEPS.length - 1)*100) + '%"></i></div></div><button class="del" data-del="' + (i + 1) + '">DELETE</button>'; }
+    d.onclick = e => { if (e.target.dataset.del) { e.stopPropagation(); ask('Delete game file ' + (i + 1) + '? Its story and all of its progress will be lost.', () => { BF.wipe(i + 1); slots[i] = null; BF.save(slots); renderSlots(); }); return; } BF.open(i + 1); };
+    L.appendChild(d);
+  });
+}
+$('play').onclick = () => { slots = BF.slots(); renderSlots(); show('slots'); };
+$('slotsback').onclick = () => show('title');
+</script></body></html>
+</body></html>

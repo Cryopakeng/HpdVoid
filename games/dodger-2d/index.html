@@ -1,0 +1,148 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dodger 2D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one centered game canvas, HUD drawn inside it. Single dark look by choice. */
+:root{--bg:#14161f;--panel:#1c1f2b;--fg:#e8eaf2;--muted:#8a90a6;--player:#4dccff;--coin:#ffd933;--hazard:#ff4d4d;--font:"Chakra Petch",system-ui,sans-serif;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+canvas{background:#141725;border:1px solid #2a2e40;max-width:100%;max-height:calc(100% - 40px);aspect-ratio:16/10;touch-action:none;cursor:pointer}
+p{margin:0;color:var(--muted);font-size:14px;text-align:center}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Press+Start+2P&display=swap">
+<canvas id="c" width="800" height="500" tabindex="0"></canvas>
+<p>A / D or arrow keys, or drag on the screen. Click or Space to start and restart.</p>
+<script>
+// Same rules as Assets/Scripts/GameCore.cs and DodgerGame.cs.
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=800,H=500;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const DIFFS=[{n:'Super Easy',lives:7,speed:.65,intv:1.6,coin:.45,revive:10},{n:'Easy',lives:5,speed:.8,intv:1.3,coin:.35,revive:100},{n:'Normal',lives:3,speed:1,intv:1,coin:.25,revive:100},{n:'Hard',lives:2,speed:1.3,intv:.75,coin:.18,revive:100}];
+const PCOL=[['Cyan','#4dccff'],['Green','#66e666'],['Pink','#ff73bf'],['Orange','#ff9933'],['Purple','#a566ff'],['White','#ffffff']];
+const BGS=[['Night','#141725'],['Forest','#0f2a1a'],['Sunset','#40192e'],['Purple','#2e1a4d'],['Slate','#33383f'],['Black','#000000']];
+const opt={d:2,p:0,b:0,m:1,s:1};
+try{const o=JSON.parse(localStorage.getItem('dodgerOpt2'));if(o)Object.assign(opt,o)}catch(e){}
+const saveOpt=()=>{try{localStorage.setItem('dodgerOpt2',JSON.stringify(opt))}catch(e){}};
+const D=()=>DIFFS[opt.d];
+const PX='"Press Start 2P",monospace';
+Promise.race([document.fonts.load('32px "Press Start 2P"'),new Promise(r=>setTimeout(r,2500))]).then(()=>fontReady=true,()=>fontReady=true);
+const PURPLE='#a566ff';
+const bestKey=()=>'dodgerBest'+D().n;
+const core={reset(){this.t=0;this.timer=0;this.score=0;this.coins=0;this.lives=D().lives;this.level=1},
+ interval(){return Math.max(.25,.9-.07*(this.level-1))*D().intv},
+ update(dt){if(this.lives<=0)return null;this.t+=dt;this.level=1+Math.floor(this.t/10);this.timer-=dt;if(this.timer>0)return null;
+  this.timer=this.interval();return{x:Math.random()*2-1,coin:Math.random()<D().coin,speed:(3+.6*(this.level-1)+Math.random()*2)*D().speed}}};
+let ac=null;function beep(f0,f1,dur,type,vol){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+ const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}catch(e){}}
+// Background music: looping Am - F - C - G arpeggio with bass, scheduled ahead with WebAudio.
+const CH=[[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]],PAT=[0,1,2,1,0,1,2,1];
+let mStep=0,mNext=0,mTimer=null,mGain=null;
+function note(hz,t,dur,vol){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(g).connect(mGain);o.start(t);o.stop(t+dur+.05)}
+function musicTick(){const E=60/130/2;if(mNext<ac.currentTime)mNext=ac.currentTime;
+ while(mNext<ac.currentTime+.3){const k=mStep%32,c=CH[Math.floor(k/8)];note(c[PAT[k%8]]*2,mNext,E*2,.2);if(k%4===0)note(c[0]/2,mNext,E*4,.28);mNext+=E;mStep++}}
+function musicStart(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+ if(!mGain){mGain=ac.createGain();mGain.gain.value=.35;mGain.connect(ac.destination)}
+ if(mTimer)return;mNext=ac.currentTime+.05;mTimer=setInterval(musicTick,100)}catch(e){}}
+function musicStop(){clearInterval(mTimer);mTimer=null}
+function toggleMusic(){opt.m=opt.m?0:1;saveOpt();opt.m?musicStart():musicStop()}
+const sfx={coin:()=>opt.s&&beep(660,1320,.15,'sine',.25),hit:()=>opt.s&&beep(180,60,.25,'square',.2),over:()=>opt.s&&beep(440,110,.7,'sine',.25)};
+const U=H/10; // 10 world units tall, like orthographicSize 5
+let px,fall,state='intro',introT=0,fontReady=false,keys={},target=null,last=0,best=0,hover=null;
+let wallet=0;try{wallet=+localStorage.getItem('dodgerCoins')||0}catch(e){}
+const addWallet=n=>{wallet+=n;try{localStorage.setItem('dodgerCoins',wallet)}catch(e){}};
+const RV=()=>D().revive;
+const loadBest=()=>{try{best=+localStorage.getItem(bestKey())||0}catch(e){best=0}};loadBest();
+const BW=300,BH=44,BX=W/2-BW/2;
+const cycle=(k,n)=>{opt[k]=(opt[k]+1)%n;saveOpt();if(k==='d')loadBest()};
+const btns=[
+ {y:140,label:()=>'Play',go:()=>start()},
+ {y:192,label:()=>'Difficulty: '+D().n,go:()=>cycle('d',4)},
+ {y:244,label:()=>'Player: '+PCOL[opt.p][0],go:()=>cycle('p',PCOL.length)},
+ {y:296,label:()=>'Background: '+BGS[opt.b][0],go:()=>cycle('b',BGS.length)},
+ {y:348,x:BX,w:146,label:()=>'Music: '+(opt.m?'On':'Off'),go:()=>toggleMusic()},
+ {y:348,x:BX+154,w:146,label:()=>'Sound: '+(opt.s?'On':'Off'),go:()=>{opt.s=opt.s?0:1;saveOpt();if(opt.s)sfx.coin()}}];
+function revive(){if(wallet<RV())return;addWallet(-RV());core.lives=1;fall=[];state='play';sfx.coin()}
+const overBtns=[
+ {y:190,label:()=>`Revive (${RV()} coins)`,go:()=>revive(),off:()=>wallet<RV()},
+ {y:248,label:()=>'Retry',go:()=>start()},
+ {y:306,label:()=>'Menu',go:()=>{state='ready'}}];
+const pauseBtns=[
+ {y:130,label:()=>'Resume',go:()=>{state='play'}},
+ {y:184,label:()=>'Music: '+(opt.m?'On':'Off'),go:()=>toggleMusic()},
+ {y:238,label:()=>'Sound: '+(opt.s?'On':'Off'),go:()=>{opt.s=opt.s?0:1;saveOpt();if(opt.s)sfx.coin()}},
+ {y:292,label:()=>'Quit to Menu',go:()=>{state='ready'}}];
+const cur=()=>state==='ready'?btns:state==='paused'?pauseBtns:state==='over'?overBtns:[];
+const hit=(x,y)=>cur().find(b=>x>=(b.x??BX)&&x<=(b.x??BX)+(b.w??BW)&&y>=b.y&&y<=b.y+BH);
+const wy=e=>(e.clientY-cv.getBoundingClientRect().top)*H/cv.clientHeight;
+function start(){beep(440,440,.01,'sine',0);core.reset();px=W/2;fall=[];state='play'}
+core.reset();px=W/2;fall=[];
+addEventListener('keydown',e=>{if(opt.m&&!mTimer)musicStart();if(state==='intro'){state='ready';return}if(e.key==='m'||e.key==='M')toggleMusic();keys[e.key.toLowerCase()]=1;if(e.key===' '||e.key==='Enter'){e.preventDefault();if(state==='paused')state='play';else if(state!=='play')start()}
+ if((e.key==='p'||e.key==='P')&&(state==='play'||state==='paused'))state=state==='play'?'paused':'play';
+ if((e.key==='r'||e.key==='R')&&state==='over')revive();
+ if(e.key==='Escape'){if(state==='play')state='paused';else if(state==='paused')state='play';else if(state==='over')state='ready'}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+const wx=e=>(e.clientX-cv.getBoundingClientRect().left)*W/cv.clientWidth;
+cv.addEventListener('pointerdown',e=>{if(opt.m&&!mTimer)musicStart();if(state==='intro'){state='ready';return}if(state==='ready'){const b=hit(wx(e),wy(e));if(b)b.go();return}if(state==='over'||state==='paused'){const b=hit(wx(e),wy(e));if(b&&!(b.off&&b.off()))b.go();return}if(wx(e)>W-110&&wy(e)<44){state='paused';return}target=wx(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(target!==null)target=wx(e);hover=state!=='play'?hit(wx(e),wy(e)):null;cv.style.cursor=hover?'pointer':'default'});
+cv.addEventListener('pointerup',()=>target=null);
+function tick(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ if(state==='intro'&&fontReady){introT+=dt;if(introT>=7)state='ready'}
+ if(state==='play'){
+  let dir=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+  if(target!==null)dir=Math.max(-1,Math.min(1,(target-px)/20));
+  px=Math.max(.6*U,Math.min(W-.6*U,px+dir*9*U*dt));
+  const s=core.update(dt);
+  if(s)fall.push({x:W/2+s.x*(W/2-.6*U),y:-U,v:s.speed*U,coin:s.coin});
+  const py=H-U,hit=[];
+  for(const f of fall){f.y+=f.v*dt;
+   if(Math.abs(f.x-px)<.7*U&&Math.abs(f.y-py)<.45*U){f.dead=1;if(f.coin){core.score+=10*core.level;core.coins++;addWallet(1);sfx.coin()}else{core.lives--;sfx.hit()}}
+   else if(f.y>H+U){f.dead=1;if(!f.coin)core.score++}}
+  fall=fall.filter(f=>!f.dead);
+  if(core.lives<=0){state='over';sfx.over();if(core.score>best){best=core.score;try{localStorage.setItem(bestKey(),best)}catch(e){}}}
+ }
+ draw();requestAnimationFrame(tick)}
+function drawBtn(b,k){const off=b.off&&b.off(),on=hover===b&&!off,primary=k===0&&state==='ready';
+ ctx.globalAlpha=off?.4:1;ctx.fillStyle=primary?(on?'#ffffff':PCOL[opt.p][1]):(on?'#3a4060':'#262b40');const bx=b.x??BX,bw=b.w??BW;ctx.fillRect(bx,b.y,bw,BH);
+ ctx.fillStyle=primary?'#0c1018':css('--fg');ctx.font='700 22px '+css('--font');ctx.textAlign='center';ctx.fillText(b.label(),bx+bw/2,b.y+29);ctx.globalAlpha=1}
+// "VOID GAMES PRESENTS" types in and fades out, then the game name fades in and out.
+function pixelLine(text,full,size,alpha,y,color){ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.font=size+'px '+PX;ctx.textAlign='left';ctx.textBaseline='middle';
+ ctx.fillText(text,(W-full*size)/2,y);ctx.globalAlpha=1;ctx.textBaseline='alphabetic'}
+function drawIntro(){ctx.fillStyle='#141414';ctx.fillRect(0,0,W,H);if(!fontReady)return;
+ const c=x=>Math.max(0,Math.min(1,x));
+ if(introT<3.6){const t='VOID GAMES PRESENTS',n=Math.max(0,Math.min(t.length,Math.ceil((introT-.2)/1.4*t.length)));
+  pixelLine(t.slice(0,n),t.length,32,1-c((introT-3)/.6),H/2,PURPLE)}
+ else if(introT>4){pixelLine("DODGER 2D",8,80,c((introT-4)/.8)*(1-c((introT-6.4)/.6)),H/2,PURPLE)}
+ pixelLine('PRESS ANY KEY TO SKIP',21,10,1,H-30,'#808080')}
+function draw(){if(state==='intro'){drawIntro();return}ctx.fillStyle=BGS[opt.b][1];ctx.fillRect(0,0,W,H);
+ for(const f of fall){ctx.fillStyle=f.coin?css('--coin'):css('--hazard');
+  if(f.coin){ctx.beginPath();ctx.arc(f.x,f.y,.25*U,0,7);ctx.fill()}else ctx.fillRect(f.x-.35*U,f.y-.35*U,.7*U,.7*U)}
+ ctx.fillStyle=PCOL[opt.p][1];ctx.fillRect(px-.6*U,H-U-.25*U,1.2*U,.5*U);
+ ctx.font='700 22px '+css('--font');ctx.fillStyle=css('--fg');ctx.textAlign='left';
+ ctx.fillText(`Score ${core.score}   Lives ${core.lives}   Level ${core.level}   Coins ${wallet}`,14,32);
+ if(state==='play'){ctx.fillStyle='#262b40';ctx.fillRect(W-104,8,92,30);ctx.fillStyle=css('--fg');ctx.font='700 16px '+css('--font');ctx.textAlign='center';ctx.fillText('Pause (P)',W-58,28)}
+ if(state!=='play'){ctx.fillStyle='rgba(10,11,18,.7)';ctx.fillRect(0,0,W,H);ctx.fillStyle=css('--fg');ctx.textAlign='center';
+  if(state==='over'){
+   ctx.font='700 44px '+css('--font');ctx.fillText('GAME OVER',W/2,100);
+   ctx.font='500 22px '+css('--font');ctx.fillText(`Score ${core.score}   Best ${best}   Coins this run ${core.coins}`,W/2,142);
+   overBtns.forEach(drawBtn);
+   ctx.fillStyle=css('--muted');ctx.font='500 17px '+css('--font');
+   ctx.fillText(wallet>=RV()?`You have ${wallet} coins. R revives, Space retries, Esc menu.`:`You have ${wallet} coins. Need ${RV()-wallet} more to revive.`,W/2,386)
+  }else if(state==='paused'){
+   ctx.font='700 48px '+css('--font');ctx.fillText('PAUSED',W/2,90);
+   pauseBtns.forEach(drawBtn);
+   ctx.fillStyle=css('--muted');ctx.font='500 17px '+css('--font');ctx.fillText('P or Esc to resume',W/2,370)
+  }else{
+   ctx.font='700 56px '+css('--font');ctx.fillText('DODGER 2D',W/2,70);
+   ctx.font='500 19px '+css('--font');
+   ctx.fillText('High scores   '+DIFFS.map((d,k)=>{let v=0;try{v=+localStorage.getItem('dodgerBest'+d.n)||0}catch(e){}return d.n+' '+v}).join('   '),W/2,102);
+   ctx.fillText('Coins: '+wallet,W/2,128);
+   btns.forEach(drawBtn);
+   ctx.fillStyle=css('--muted');ctx.font='500 17px '+css('--font');ctx.fillText('A / D or arrows, or drag to move. P or Esc pauses, M toggles music.',W/2,432);
+   ctx.fillText(`${D().lives} lives. Colors and difficulty are saved.`,W/2,458)
+  }}}
+requestAnimationFrame(tick);
+</script>
+
+</body></html>
