@@ -1,0 +1,6 @@
+name = "hpdvoid-auth"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Serves https://api.hpdvoid.com (Cloudflare creates the DNS record for you)
+routes = [{ pattern = "api.hpdvoid.com", custom_domain = true }]
