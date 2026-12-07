@@ -63,9 +63,12 @@ dialog#acct #gBox{margin-bottom:12px;text-align:center}dialog#acct #gBtn{display
 .cmts{margin-top:36px}.cmts textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:16px var(--font-b);resize:vertical}
 .cmts .row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;color:var(--dim);font-size:13px}.cmts .btn{cursor:pointer}
 .cmts .cn{color:var(--dim)}.cmts .ce{color:#ff6b6b;min-height:1.3em;font-size:14px;margin:4px 0}
-#cmtList{list-style:none;margin:0;padding:0;display:grid;gap:10px}#cmtList li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-#cmtList .who{font-weight:700;font-size:14px}#cmtList time{color:var(--dim);font-size:12px;margin-left:8px}#cmtList p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-#cmtList .del{float:right;background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;text-decoration:underline}
+#cmtList{list-style:none;margin:0;padding:0;display:grid;gap:10px}#cmtList li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+#cmtList .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 17px var(--font-b)}
+#cmtList .bx{flex:1;min-width:0}#cmtList .hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#cmtList .who{font-weight:700;font-size:16px}#cmtList .you{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--accent);border-radius:999px;padding:2px 8px}
+#cmtList time{color:var(--dim);font-size:12px}#cmtList p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#cmtList .del{margin-left:auto;background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;text-decoration:underline}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
 .navlink:hover{background:var(--panel2)}
@@ -514,10 +517,15 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     var ul=$('cmtList');ul.textContent='';$('cmtN').textContent=list.length?list.length+(list.length>=50?'+':'')+' comment'+(list.length===1?'':'s'):'';
     if(!list.length){var e=document.createElement('li');e.textContent='No comments yet. Be the first!';e.style.color='var(--dim)';ul.appendChild(e)}
     list.forEach(function(c){
-      var li=document.createElement('li'),w=document.createElement('span'),t=document.createElement('time'),p=document.createElement('p');
-      w.className='who';w.textContent=c.user;t.textContent=ago(c.at);p.textContent=c.text;
-      if(c.mine){var d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete';d.onclick=function(){V.req('DELETE','/comments?id='+c.id).then(load)};li.appendChild(d)}else if(V.signedIn()){var rp=document.createElement('button');rp.type='button';rp.className='del';rp.textContent='Report';rp.onclick=function(){if(!confirm('Report this comment to the moderators?'))return;rp.disabled=true;V.req('POST','/comments/report?id='+c.id).then(function(r){if(r.ok){rp.textContent='Reported'}else{rp.disabled=false;$('cmtErr').textContent=r.body.error||'Could not report.'}})};li.appendChild(rp)}
-      li.appendChild(w);li.appendChild(t);li.appendChild(p);ul.appendChild(li);
+      var li=document.createElement('li'),av=document.createElement('span'),hd=document.createElement('div'),w=document.createElement('span'),t=document.createElement('time'),p=document.createElement('p'),bx=document.createElement('div');
+      var hue=0;for(var i=0;i<c.user.length;i++)hue=(hue*31+c.user.charCodeAt(i))%360;
+      av.className='av';av.textContent=c.user.charAt(0).toUpperCase();av.style.background='hsl('+hue+',55%,42%)';av.setAttribute('aria-hidden','true');
+      w.className='who';w.textContent=c.user;t.textContent=ago(c.at);p.textContent=c.text;hd.className='hd';hd.appendChild(w);
+      if(c.mine){var you=document.createElement('span');you.className='you';you.textContent='You';hd.appendChild(you)}
+      hd.appendChild(t);bx.className='bx';bx.appendChild(hd);bx.appendChild(p);
+      if(c.mine){var d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete';d.onclick=function(){V.req('DELETE','/comments?id='+c.id).then(load)};hd.appendChild(d)}
+      else if(V.signedIn()){var rp=document.createElement('button');rp.type='button';rp.className='del';rp.textContent='Report';rp.onclick=function(){if(!confirm('Report this comment to the moderators?'))return;rp.disabled=true;V.req('POST','/comments/report?id='+c.id).then(function(r){if(r.ok){rp.textContent='Reported'}else{rp.disabled=false;$('cmtErr').textContent=r.body.error||'Could not report.'}})};hd.appendChild(rp)}
+      li.appendChild(av);li.appendChild(bx);ul.appendChild(li);
     });
   }
   function ui(){var on=V.signedIn();$('cmtForm').hidden=!on;$('cmtIn').hidden=on}
