@@ -150,7 +150,10 @@ export default {
       }
       if (req.method === 'DELETE') {
         const id = Number(u.searchParams.get('id'));
-        await env.DB.prepare('DELETE FROM comments WHERE id = ? AND user_id = ?').bind(id, t.id).run();
+        // The author can delete their own comment; any admin, trusted admin or the owner can delete anyone's.
+        if (await rankOf(env, t)) await env.DB.prepare('DELETE FROM comments WHERE id = ?').bind(id).run();
+        else await env.DB.prepare('DELETE FROM comments WHERE id = ? AND user_id = ?').bind(id, t.id).run();
+        await env.DB.prepare('DELETE FROM reports WHERE comment_id = ?').bind(id).run();
         return json({ ok: true });
       }
     }

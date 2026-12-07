@@ -561,6 +561,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       hd.appendChild(t);bx.className='bx';bx.appendChild(hd);bx.appendChild(p);
       if(c.mine){var d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete';d.onclick=function(){V.req('DELETE','/comments?id='+c.id).then(load)};hd.appendChild(d)}
       else if(V.signedIn()){var rp=document.createElement('button');rp.type='button';rp.className='del';rp.textContent='Report';rp.onclick=function(){if(!confirm('Report this comment to the moderators?'))return;rp.disabled=true;V.req('POST','/comments/report?id='+c.id).then(function(r){if(r.ok){rp.textContent='Reported'}else{rp.disabled=false;$('cmtErr').textContent=r.body.error||'Could not report.'}})};hd.appendChild(rp)}
+      if(!c.mine&&window.__ADMIN){var dl=document.createElement('button');dl.type='button';dl.className='del';dl.style.marginLeft=V.signedIn()&&!c.mine?'4px':'auto';dl.textContent='Delete';dl.onclick=function(){if(confirm('Delete this comment by '+c.user+'? This cannot be undone.'))V.req('DELETE','/comments?id='+c.id).then(function(r){if(r.ok)load();else $('cmtErr').textContent=r.body.error||'Could not delete.'})};hd.appendChild(dl)}
       li.appendChild(av);li.appendChild(bx);ul.appendChild(li);
     });
   }
