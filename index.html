@@ -67,6 +67,7 @@ dialog#acct #gBox{margin-bottom:12px;text-align:center}dialog#acct #gBtn{display
 #cmtList .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 17px var(--font-b)}
 #cmtList .bx{flex:1;min-width:0}#cmtList .hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 #cmtList .who{font-weight:700;font-size:16px}#cmtList .you{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--accent);border-radius:999px;padding:2px 8px}
+#cmtList .adm{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--hot);border-radius:999px;padding:2px 8px}
 #cmtList time{color:var(--dim);font-size:12px}#cmtList p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #cmtList .del{margin-left:auto;background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;text-decoration:underline}
 .nav{display:flex;align-items:center;gap:10px}
@@ -521,6 +522,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       var hue=0;for(var i=0;i<c.user.length;i++)hue=(hue*31+c.user.charCodeAt(i))%360;
       av.className='av';av.textContent=c.user.charAt(0).toUpperCase();av.style.background='hsl('+hue+',55%,42%)';av.setAttribute('aria-hidden','true');
       w.className='who';w.textContent=c.user;t.textContent=ago(c.at);p.textContent=c.text;hd.className='hd';hd.appendChild(w);
+      if(c.admin){var ad=document.createElement('span');ad.className='adm';ad.textContent='Admin';hd.appendChild(ad)}
       if(c.mine){var you=document.createElement('span');you.className='you';you.textContent='You';hd.appendChild(you)}
       hd.appendChild(t);bx.className='bx';bx.appendChild(hd);bx.appendChild(p);
       if(c.mine){var d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete';d.onclick=function(){V.req('DELETE','/comments?id='+c.id).then(load)};hd.appendChild(d)}

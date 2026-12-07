@@ -1,6 +1,8 @@
 // Accounts + cloud saves for hpdvoid.com. Cloudflare Worker + D1, served at api.hpdvoid.com
 // Secret: SESSION_SECRET. Var: GOOGLE_CLIENT_ID (public, set in wrangler.toml)
 const SITE = 'https://hpdvoid.com';
+const ADMINS = ['hpd_void']; // usernames are unique (case-insensitive), so only the real owner can hold this name
+const isAdmin = n => ADMINS.includes(String(n).toLowerCase());
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
 const cors = { 'Access-Control-Allow-Origin': SITE, 'Vary': 'Origin' };
@@ -125,7 +127,7 @@ export default {
         if (!/^[a-z0-9-]{1,60}$/.test(game)) return json({ error: 'Bad game.' }, 400);
         const t = await readToken(env, req);
         const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, c.body, c.created FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? AND (SELECT COUNT(*) FROM reports r WHERE r.comment_id = c.id) < 3 ORDER BY c.id DESC LIMIT 50').bind(game).all();
-        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, mine: !!t && t.id === r.user_id })) });
+        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, admin: isAdmin(r.username), mine: !!t && t.id === r.user_id })) });
       }
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to comment.' }, 401);
       if (req.method === 'POST') {
@@ -137,7 +139,7 @@ export default {
         const now = Date.now();
         const r = await env.DB.prepare('INSERT INTO comments (game, user_id, body, created) VALUES (?, ?, ?, ?)').bind(g, t.id, text, now).run();
         await note(env, 'cmt:' + t.id);
-        return json({ id: r.meta.last_row_id, user: t.name, text, at: now, mine: true });
+        return json({ id: r.meta.last_row_id, user: t.name, text, at: now, admin: isAdmin(t.name), mine: true });
       }
       if (req.method === 'DELETE') {
         const id = Number(u.searchParams.get('id'));
