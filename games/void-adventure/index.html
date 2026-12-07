@@ -148,6 +148,15 @@
   #card small { letter-spacing:.5em; color:#8f82a8; text-transform:uppercase; }
   #card h2 { font-size:clamp(30px,6vw,68px); color:#d9c2ff; text-shadow:0 0 30px #9b4dff; margin:10px 0; letter-spacing:.08em; text-transform:uppercase; }
   #card p { color:#a99bc4; max-width:560px; font-style:italic; line-height:1.6; }
+  #olPanel { position:fixed; inset:0; z-index:85; background:rgba(5,2,12,.86); align-items:center; justify-content:center; }
+  #olPanel .pbox { background:rgba(20,8,40,.95); border:1px solid #9b4dff; padding:26px 38px; min-width:300px; max-width:90vw; text-align:center; color:#e9dcff; font-family:Georgia, serif; }
+  #olPanel h2 { margin:0 0 16px; letter-spacing:.2em; text-transform:uppercase; }
+  #olPanel .btn { display:block; width:100%; margin:8px 0; }
+  #olPanel input { display:block; width:100%; box-sizing:border-box; margin:10px 0; background:#1a0a30; color:#e9dcff; border:1px solid #6a1fd0; padding:10px; font:inherit; font-size:28px; letter-spacing:.35em; text-align:center; text-transform:uppercase; }
+  #olCode { font-size:46px; letter-spacing:.3em; color:#ffd24a; margin:10px 0; user-select:text; }
+  #olMsg { min-height:18px; font-size:14px; color:#bfefff; margin:6px 0; }
+  #olHud { position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:60; display:none; font:12px Georgia,serif; letter-spacing:.12em; color:#bfefff; background:rgba(10,30,60,.7); border:1px solid #4ac8ff; padding:4px 12px; }
+  #olHud button { font:inherit; margin-left:10px; background:#3a1030; color:#ffb0b0; border:1px solid #a04060; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -162,6 +171,7 @@
   <button class="btn" id="btnBase">Base</button>
   <button class="btn" id="btnModes">Game Modes</button>
   <button class="btn" id="btn2p">Second Player</button>
+  <button class="btn" id="btnOnline">Online</button>
   <button class="btn" id="btnTouch">Touch Controls</button>
   <button class="btn" id="btnSettings">Settings</button>
   <button class="btn" id="btnHow">How to Play</button>
@@ -347,6 +357,12 @@
 <label>Character<select id="p2Char"><option value="void">Void</option><option value="flame">Flame</option><option value="morph">Dark Morph</option><option value="max">Max</option><option value="bros">Bro (fists and kicks)</option></select></label>
 <div id="p2Status"></div><div style="margin-top:10px;letter-spacing:.15em;text-transform:uppercase;font-size:13px">Keybinds</div><div id="p2Binds"></div><div id="p2Note" style="color:#ffb0b0;font-size:13px;min-height:16px"></div>
 <button class="btn" id="p2Reset">Reset these keybinds</button><button class="btn" id="p2Done">Done</button></div></div>
+<div id="olPanel" style="display:none"><div class="pbox"><h2>Play Online</h2>
+<div id="olHome"><button class="btn" id="olCreate">Create a code</button><button class="btn" id="olJoin">Join a room</button><button class="btn" id="olClose">Back</button></div>
+<div id="olHost" style="display:none"><div>Give this code to your friend</div><div id="olCode"></div><div id="olHostSt">Waiting for your friend...</div><div style="margin-top:8px">Then press Done and pick any chapter. Your friend will start it too.</div><button class="btn" id="olHostDone">Done</button><button class="btn" id="olHostLeave">Close room</button></div>
+<div id="olGuest" style="display:none"><div>Type the room code</div><input id="olInput" maxlength="5" autocomplete="off" spellcheck="false"><button class="btn" id="olGo">Join</button><button class="btn" id="olGuestBack">Back</button></div>
+<div id="olMsg"></div></div></div>
+<div id="olHud"><span id="olHudT"></span><button id="olLeave">Leave</button></div>
 <div id="hurt" class="layer"></div>
 <div id="flash" class="layer"></div>
 <div id="card"><small id="cardSmall"></small><h2 id="cardH"></h2><p id="cardP"></p><br><button class="btn" id="btnAgain" style="display:none">Back to Menu</button></div>
@@ -6771,7 +6787,7 @@ $('btnModes').onclick = () => { gmHome(); $('gmPanel').style.display = 'flex'; }
 //  SECOND PLAYER: local co-op (second keyboard or PS5 / Xbox controller)
 // =====================================================================
 const P2DEF = { on:false, dev:'kb', char:'flame', kb:{ up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight', jump:'ShiftRight', punch:'Comma', kick:'Period', s1:'Slash', s2:'Semicolon', sh:'Quote', heal:'BracketRight' }, pad:{ jump:0, punch:2, kick:3, s1:1, s2:5, sh:7, heal:6 } };
-const p2c = () => { const c = SET.p2 || {}; return { on:!!c.on, dev:c.dev || P2DEF.dev, char:c.char || P2DEF.char, kb:Object.assign({}, P2DEF.kb, c.kb), pad:Object.assign({}, P2DEF.pad, c.pad) }; };
+const p2c = () => { const c = SET.p2 || {}; if (window.__ol && window.__ol.active) return { on:true, dev:'online', char:window.__ol.rc || 'void', kb:P2DEF.kb, pad:P2DEF.pad }; return { on:!!c.on, dev:c.dev || P2DEF.dev, char:c.char || P2DEF.char, kb:Object.assign({}, P2DEF.kb, c.kb), pad:Object.assign({}, P2DEF.pad, c.pad) }; };
 const P2NAMES = { up:'Move up', down:'Move down', left:'Move left', right:'Move right', jump:'Jump', punch:'Move 1', kick:'Move 2', s1:'Special 1', s2:'Special 2', sh:'Shift ability', heal:'Heal' };
 const P2MOVE = { void:['Punch', 'Kick', 'Orbit', 'White Hole', 'Blink'], flame:['Fireball', 'Burst', 'Dash', 'Fire Storm', 'Rocket'], morph:['Blade', 'Hammer', 'Spikes', 'Rush', 'Grapple'], max:['Zap', 'C4', 'Dash', 'Zap Fan', 'Shield'], bros:['Jab', 'Mega Punch', 'Spin Kick', 'Super Jump', 'Tag Bro Two'], bros2:['Kick', 'Spin Kick', 'Leg Rush', 'Super Jump', 'Tag Bro One'] };
 const P2CD = [.35, 1.4, 3, 6, 5];
@@ -6846,19 +6862,20 @@ function p2Tick(dt, t) {
   const m = p2.m, hp = hero.position;
   const mxHp = chapter >= 17 ? 190 : 100; if (p2.max !== mxHp) { const f = p2.hp/p2.max; p2.max = mxHp; p2.hp = Math.max(1, f*mxHp); }
   if (!m.visible) { m.visible = true; if (!p2.placed) { m.position.set(hp.x + 2.6, hp.y, hp.z + 1.4); p2.vy = 0; p2.placed = true; p2.hp = p2.max; p2.down = false; p2.inv = 1.5; m.rotation.x = 0; puff(new THREE.Vector3(m.position.x, 1, m.position.z), 0x4ac8ff, 4, .6); } }
-  const inp = active && !dlg.active && !p2.down ? p2Input() : { x:0, z:0, a:[false, false, false, false, false, false, false] }, U = m.userData;
+  const OL = !!(window.__ol && window.__ol.active), olMoving = OL && window.__ol.moving; if (OL) { p2.down = false; p2.hp = p2.max; } const inp = !OL && active && !dlg.active && !p2.down ? p2Input() : { x:0, z:0, a:[false, false, false, false, false, false, false] }, U = m.userData;
   for (let i = 0; i < 5; i++) p2.cd[i] = Math.max(0, p2.cd[i] - dt); p2.inv = Math.max(0, p2.inv - dt); p2.flash = Math.max(0, p2.flash - dt); p2.healCd = Math.max(0, p2.healCd - dt);
   if (p2.down && active) { p2.downT -= dt; m.rotation.x += (-1.45 - m.rotation.x)*Math.min(1, dt*10); if (p2.downT <= 0) { p2.down = false; p2.hp = p2.max*.5; p2.inv = 2; m.rotation.x = 0; sfx('awaken'); ringFx(new THREE.Vector3(m.position.x, .4, m.position.z), 0x4ac8ff, 1, 8, .5); banner('Player 2 is back', '', 1000); } } else if (!p2.down && m.rotation.x) m.rotation.x = 0;
   const sinY = Math.sin(camYaw), cosY = Math.cos(camYaw), l = Math.hypot(inp.x, inp.z), spd = c.char === 'max' ? 6.5 : c.char === 'morph' ? 6.2 : 7.2;
   if (l > .05) { const ix = inp.x/Math.max(1, l), iz = inp.z/Math.max(1, l), dx = ix*cosY + iz*sinY, dz = -ix*sinY + iz*cosY; m.position.x += dx*spd*dt; m.position.z += dz*spd*dt; const want = Math.atan2(dx, dz); let dr = want - m.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); m.rotation.y += dr*Math.min(1, dt*12); }
   if (zeroG) { m.position.y += (hp.y + 1 - m.position.y)*Math.min(1, dt*3); p2.vy = 0; } else { p2.vy -= 26*dt; m.position.y += p2.vy*dt; if (m.position.y <= 0) { if (p2.slam && p2.vy < -4) { p2.slam = false; sfx('smash'); shake = Math.max(shake, .6); ringFx(new THREE.Vector3(m.position.x, .4, m.position.z), 0xffd24a, 1, 14, .5); damageAt(m.position.x, m.position.z, 6.5, 15, 16, .6); } m.position.y = 0; p2.vy = 0; } if (inp.a[0] && !p2.prev[0] && m.position.y <= .01 && active) { p2.vy = 9.5; sfx('jump'); } }
-  const e = Math.hypot(m.position.x, m.position.z), lim = mode === 'battle' ? ARENA - 1 : 1e9; if (e > lim) { m.position.x *= lim/e; m.position.z *= lim/e; }
-  const dd = Math.hypot(m.position.x - hp.x, m.position.z - hp.z); if (dd > 30) { m.position.x = hp.x + (m.position.x - hp.x)*30/dd; m.position.z = hp.z + (m.position.z - hp.z)*30/dd; }
+  if (OL && window.__ol.has) { const R = window.__ol, k = Math.min(1, dt*14); m.position.x += (R.x - m.position.x)*k; m.position.y += (R.y - m.position.y)*k; m.position.z += (R.z - m.position.z)*k; let dr = R.r - m.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); m.rotation.y += dr*k; }
+  const e = Math.hypot(m.position.x, m.position.z), lim = mode === 'battle' ? ARENA - 1 : 1e9; if (!OL && e > lim) { m.position.x *= lim/e; m.position.z *= lim/e; }
+  const dd = Math.hypot(m.position.x - hp.x, m.position.z - hp.z); if (!OL && dd > 30) { m.position.x = hp.x + (m.position.x - hp.x)*30/dd; m.position.z = hp.z + (m.position.z - hp.z)*30/dd; }
   if (active && !dlg.active && !p2.down) { for (let i = 1; i <= 5; i++) if (inp.a[i] && !p2.prev[i]) p2Use(i - 1); if (inp.a[6] && !p2.prev[6]) p2Heal(); }
   inp.a.forEach((v, i) => p2.prev[i] = v);
   // animation: leg swing when moving, arm swing when attacking, spin for the spin kick
   p2.atk = Math.max(0, p2.atk - dt); p2.spin = Math.max(0, p2.spin - dt); if (p2.spin > 0) m.rotation.y += dt*22;
-  const sw = l > .05 ? Math.sin(t*10)*.7 : 0; if (U && U.legs) U.legs.forEach((lg, i) => { if (lg.rotation) lg.rotation.x = (i ? -1 : 1)*sw; }); if (U && U.arms) U.arms.forEach((a, i) => { if (a.rotation) a.rotation.x = p2.atk > 0 ? -1.6 : (i ? 1 : -1)*sw*.8; });
+  const sw = (l > .05 || olMoving) ? Math.sin(t*10)*.7 : 0; if (U && U.legs) U.legs.forEach((lg, i) => { if (lg.rotation) lg.rotation.x = (i ? -1 : 1)*sw; }); if (U && U.arms) U.arms.forEach((a, i) => { if (a.rotation) a.rotation.x = p2.atk > 0 ? -1.6 : (i ? 1 : -1)*sw*.8; });
   m.children.forEach(ch => { if (ch.isSprite) ch.material.opacity = 1; });
   m.scale.setScalar(p2.flash > 0 ? 1.12 : 1); const mv = P2MOVE[p2Key()], pct = Math.max(0, p2.hp/p2.max*100); const html = `<div class="p2n">PLAYER 2 · ${(p2.char === 'bros' ? 'Bro ' + (p2.bro === 1 ? 'One' : 'Two') : heroNames[p2.char] || p2.char).toUpperCase()}${p2.down ? ' · DOWN' : ''}</div><div class="pb"><i style="width:${pct.toFixed(0)}%"></i></div><div class="p2m">` + mv.map((n, i) => `<span class="${p2.cd[i] <= 0 ? 'ok' : ''}">${n}</span>`).join('') + '</div>'; if (hud._h !== html) { hud._h = html; hud.innerHTML = html; } hud.style.display = 'block';
 }
@@ -6872,7 +6889,7 @@ function renderP2() {
   $('p2Binds').querySelectorAll('button').forEach(b => b.onclick = () => { p2Rebind = { dev:c.dev, a:b.dataset.a }; $('p2Note').textContent = c.dev === 'kb' ? 'Press the new key (Esc cancels).' : 'Press the new button on your controller.'; renderP2(); });
 }
 function p2Status() { const c = p2c(), gp = p2Pad(); $('p2Status').textContent = c.dev === 'pad' ? (gp ? 'Controller connected: ' + gp.id.slice(0, 48) : 'No controller found. Connect one and press any button on it.') : 'Second keyboard keys work from the same keyboard, so any extra keyboard works too.'; if (p2Rebind && p2Rebind.dev === 'pad' && gp) { const i = gp.buttons.findIndex(b => b.pressed); if (i >= 0) { SET.p2 = Object.assign({}, SET.p2, { pad:Object.assign({}, p2c().pad, { [p2Rebind.a]:i }) }); saveSettings(); p2Rebind = null; $('p2Note').textContent = ''; renderP2(); } } }
-(() => { const list = $('chapterList'); for (let n = 105; n <= 134; n++) { const b = document.createElement('button'); b.className = 'btn small'; b.innerHTML = `<i>${n - 1}</i>${CW[n].title}`; b.onclick = () => chapterCW(n); list.appendChild(b); } })();
+(() => { const list = $('chapterList'); for (let n = 105; n <= 134; n++) { const b = document.createElement('button'); b.className = 'btn small'; b.id = 'btnCW' + n; b.innerHTML = `<i>${n - 1}</i>${CW[n].title}`; b.onclick = () => chapterCW(n); list.appendChild(b); } })();
 $('btn2p').onclick = () => { renderP2(); $('p2Note').textContent = ''; $('p2Panel').style.display = 'flex'; };
 $('p2Done').onclick = () => { p2Rebind = null; $('p2Panel').style.display = 'none'; };
 $('p2On').onchange = e => { SET.p2 = Object.assign({}, SET.p2, { on:e.target.checked }); saveSettings(); };
@@ -7099,7 +7116,7 @@ function loop() {
 // =====================================================================
 $('btnStart').onclick = () => chapter1(location.hash === '#awake' ? 'awake' : location.hash === '#fight' ? 'fight' : false);
 $('btnCh1').onclick = () => $('btnStart').onclick();
-const showChapters = on => { $('chapterList').style.display = on ? 'block' : 'none'; ['btnStart', 'btnChapters', 'btnFuture', 'btn15b', 'btnModes', 'btn2p', 'btnTouch', 'btnBase', 'btnSettings', 'btnHow'].forEach(i => $(i).style.display = on ? 'none' : ''); $('help').style.display = 'none'; };
+const showChapters = on => { $('chapterList').style.display = on ? 'block' : 'none'; ['btnStart', 'btnChapters', 'btnFuture', 'btn15b', 'btnModes', 'btn2p', 'btnOnline', 'btnTouch', 'btnBase', 'btnSettings', 'btnHow'].forEach(i => $(i).style.display = on ? 'none' : ''); $('help').style.display = 'none'; };
 $('btnChapters').onclick = () => showChapters(true);
 $('btnBack').onclick = () => showChapters(false);
 $('btnBase').onclick = () => chapter11(true);
@@ -7283,6 +7300,89 @@ function touchTick() {
 }
 renderKeys(); applySettings(); loop();
 window.addEventListener('unhandledrejection', e => console.error('UNHANDLED', e.reason && (e.reason.stack || e.reason)));
+// =====================================================================
+//  ONLINE CO-OP: room code, friend appears as the second player, host picks the chapter
+// =====================================================================
+const OL = window.__ol = { active:false, role:null, code:'', room:null, has:false, x:0, y:0, z:0, r:0, rc:'void', moving:false, atkSeq:0, chSeq:0, lastAtk:-1, lastCh:-1, remoteStart:false, timer:null, unP:null };
+const olMsg = t => { $('olMsg').textContent = t || ''; };
+const olShow = id => { ['olHome', 'olHost', 'olGuest'].forEach(x => $(x).style.display = x === id ? 'block' : 'none'); olMsg(''); };
+const olGen = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random()*A.length)]; return c; };
+const olPeer = () => { if (!OL.room) return null; const ps = OL.room.peers().filter(p => !p.isMe && p.presence && p.presence.role); return ps.find(p => p.presence.role === (OL.role === 'host' ? 'guest' : 'host')) || null; };
+let olAtkLast = 0;
+function olSend() {
+  if (!OL.room || !OL.active) return;
+  const p = hero.position, moving = !!(window.__lastMoveT && performance.now() - window.__lastMoveT < 150);
+  const pr = { role:OL.role, x:+p.x.toFixed(2), y:+p.y.toFixed(2), z:+p.z.toFixed(2), r:+hero.rotation.y.toFixed(2), c:playAs, mv:olPrev ? (Math.hypot(p.x - olPrev.x, p.z - olPrev.z) > .03 ? 1 : 0) : 0, a:[OL.atkSeq, olAtkLast], m:mode };
+  olPrev = { x:p.x, z:p.z };
+  if (OL.role === 'host') pr.ch = [OL.chSeq, OL.chId || ''];
+  OL.room.presence(pr).catch(() => {});
+}
+let olPrev = null;
+function olHandle() {
+  const pe = olPeer();
+  if (!pe) { if (OL.has) { OL.has = false; olHud(); } if (OL.role === 'host') $('olHostSt').textContent = 'Waiting for your friend...'; return; }
+  const q = pe.presence; if (!OL.has) { OL.has = true; OL.x = q.x; OL.y = q.y; OL.z = q.z; olHud(); if (OL.role === 'host') { $('olHostSt').textContent = 'Friend joined!'; OL.chSeq++; } }
+  OL.x = +q.x || 0; OL.y = +q.y || 0; OL.z = +q.z || 0; OL.r = +q.r || 0; OL.moving = !!q.mv; if (['void', 'flame', 'morph', 'max', 'bros'].includes(q.c)) OL.rc = q.c;
+  if (q.a && q.a[0] !== OL.lastAtk) { const first = OL.lastAtk < 0; OL.lastAtk = q.a[0]; if (!first && p2.m && p2.m.visible && q.a[1] >= 0 && q.a[1] < 5) { p2.cd[q.a[1]] = 0; p2.atk = .22; try { P2FN[p2Key()][q.a[1]](); } catch (e) {} } }
+  if (OL.role === 'guest' && q.ch && q.ch[0] !== OL.lastCh) { OL.lastCh = q.ch[0]; if (q.ch[1]) olStartChapter(q.ch[1]); }
+}
+function olStartChapter(id) {
+  const b = document.getElementById(id); if (!b || !b.onclick) return;
+  if (mode !== 'menu') { try { if (typeof gmHome === 'function') {} } catch (e) {} }
+  OL.remoteStart = true; try { $('olPanel').style.display = 'none'; showChapters(false); b.onclick(); } catch (e) { console.warn('online start failed', e); } OL.remoteStart = false;
+}
+function olHud() { const h = $('olHud'); if (!OL.active) { h.style.display = 'none'; return; } h.style.display = 'block'; $('olHudT').textContent = 'ONLINE ' + OL.code + ' · ' + (OL.role === 'host' ? 'HOST' : 'GUEST') + ' · ' + (OL.has ? 'friend connected' : 'waiting for friend...'); }
+async function olEnter(code, role) {
+  const room = await (typeof claude !== 'undefined' ? claude.use('room') : Promise.resolve(null)).catch(() => null);
+  if (!room || !room.join) throw new Error('Online co-op is not available on hpdvoid.com yet. Single player works as normal.');
+  const r = await room.join('void-' + code.toLowerCase());
+  OL.room = r; OL.code = code; OL.role = role; OL.has = false; OL.lastAtk = -1; OL.lastCh = -1; OL.atkSeq = 0; OL.chSeq = 0; OL.chId = '';
+  OL.unP = r.onPeers(olHandle);
+  return r;
+}
+function olLeave() {
+  clearInterval(OL.timer); OL.timer = null; if (OL.unP) { try { OL.unP(); } catch (e) {} OL.unP = null; }
+  if (OL.room) { try { OL.room.presence({ role:null }).catch(() => {}); OL.room.leave(); } catch (e) {} }
+  OL.room = null; OL.active = false; OL.has = false; OL.role = null; olHud(); if (p2.m) p2.m.visible = false;
+}
+function olGo() { OL.active = true; clearInterval(OL.timer); OL.timer = setInterval(() => { olSend(); olHandle(); }, 80); olHud(); olSend(); }
+$('btnOnline').onclick = () => { olShow(OL.active ? (OL.role === 'host' ? 'olHost' : 'olHome') : 'olHome'); if (OL.active && OL.role === 'host') { $('olCode').textContent = OL.code; } $('olPanel').style.display = 'flex'; };
+$('olClose').onclick = () => { $('olPanel').style.display = 'none'; };
+$('olCreate').onclick = async () => {
+  olMsg('Creating room...');
+  try { const code = olGen(); await olEnter(code, 'host'); olGo(); $('olCode').textContent = code; $('olHostSt').textContent = 'Waiting for your friend...'; olShow('olHost'); }
+  catch (e) { olLeave(); olMsg(e.message || 'Could not create a room.'); }
+};
+$('olJoin').onclick = () => { olShow('olGuest'); $('olInput').value = ''; $('olInput').focus(); };
+$('olGuestBack').onclick = () => olShow('olHome');
+$('olHostDone').onclick = () => { $('olPanel').style.display = 'none'; };
+$('olHostLeave').onclick = () => { olLeave(); olShow('olHome'); };
+$('olLeave').onclick = () => { olLeave(); };
+$('olInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('olGo').onclick(); });
+$('olInput').addEventListener('keyup', e => e.stopPropagation());
+$('olGo').onclick = async () => {
+  const code = $('olInput').value.trim().toUpperCase(); if (!/^[A-Z2-9]{5}$/.test(code)) return olMsg('Enter the 5 letter code.');
+  olMsg('Looking for the room...');
+  try {
+    await olEnter(code, 'guest'); olGo();
+    let t0 = Date.now(); const wait = setInterval(() => {
+      if (!OL.active) return clearInterval(wait);
+      if (OL.has) { clearInterval(wait); olMsg(''); $('olPanel').style.display = 'none'; banner('Connected', 'The host chooses the chapter', 2200); return; }
+      if (Date.now() - t0 > 6000) { clearInterval(wait); olLeave(); olMsg('No room with that code. Check it and try again.'); }
+    }, 200);
+  } catch (e) { olLeave(); olMsg(e.message || 'Could not join.'); }
+};
+// the host's chapter pick is announced; the guest cannot pick one
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button'); if (!b || !OL.active || !b.id) return;
+  if (!/^btn(Ch\d+|CW\d+|Start|Future|15b|Base)$/.test(b.id)) return;
+  if (OL.role === 'guest' && !OL.remoteStart) { e.stopImmediatePropagation(); e.preventDefault(); banner('Host picks the chapter', '', 1500); return; }
+  if (OL.role === 'host') { OL.chId = b.id; OL.chSeq++; olSend(); }
+}, true);
+// attack detection on my own hero (sent so my friend sees the move)
+const olWrap = (f, i) => function () { if (OL.active) { OL.atkSeq++; olAtkLast = i; olSend(); } return f.apply(this, arguments); };
+usePunch = olWrap(usePunch, 0); useKick = olWrap(useKick, 1); useBlack = olWrap(useBlack, 2); useWhite = olWrap(useWhite, 3); useShift = olWrap(useShift, 4);
+
 window.__game = { chapterCW, p2, bro1, bro2, cheatUse, reborn, RB, makeLight, makeIce, makeQuicksand, makeVirus, makeDarkMorph, makeScientist, cam, scene, dim, cw, chapter97, voidBlack, chapter96, chapter101, chapter102, chapter103, voidRuined, c3, chapter16, chapter17, chapter60, chapter61, get fallWith() { return fallWith; }, P, scientist, chapter65, chapter66, chapter70, chapter89, chapter90, chapter94, chapter95, b65, vr, voidRush, hurt, chapter44, chapter45, chapter46, chapter47, chapter48, chapter49, chapter50, chapter51, chapter52, chapter53, chapter54, chapter55, chapter56, chapter57, chapter58, chapter59, chapter60, chapter61, chapter62, chapter63, chapter64, adapt, adaptNow, learn60, learnEvent, chapter33, chapter34, chapter35, chapter36, chapter37, chapter38, chapter39, chapter40, chapter41, chapter42, chapter43, warLeft, chapter26, chapter27, chapter28, chapter29, chapter30, chapter31, chapter32, cwCh, chapterFuture, fut, get chapter() { return chapter; }, chapter19, chapter20, chapter21, chapter22, chapter23, chapter24, chapter25, cw, c25Phase, c25Down, chapter18, c18, toggleKit, get kit18() { return kit18; }, get rage18() { return rage18; }, damageGrunt, chapter17, c17, c17Fake, switchHero, grunts, chapter16, T16, passive16, t16Event, st16, graduation16, dmgMul, scientist, AudioSys, camera, chapter15, c15, c15Down, chapter14, c14Phase2, c14Defeated, voidRipped, get ch14Dmg() { return ch14Dmg; }, chapter13, b13, B13, b13Switch, b13Attack, b13Interact, chapter12, b12, B12, b12Switch, b12Attack, b12Interact, chapter11, b11, B11, b11Interact, get b11mode() { return mode; }, broState: () => ({ b1OnHero:bro1.parent === hero, b2OnHero:bro2.parent === hero, b1Visible:bro1.visible, b2Visible:bro2.visible, heroKids:hero.children.filter(c => c === bro1 || c === bro2).length }), screenFlash, cityGroup, get comboRun() { return comboRun; }, flameHair: () => flame.userData.hair.length, chapter10, c10, toggleBro, get broActive() { return broActive; }, pressMove, togglePage, pageSlots, get movePage() { return movePage; }, T9, newAbil, trainEvent, useShift, chapter9, get arena() { return ARENA; }, chapter8, c8, switchHero, heroNext, get playAs() { return playAs; }, get canSwitch() { return canSwitch; }, get zeroG() { return zeroG; }, spaceGroup, chapter7, c7, useBHF, chapter6, c6, darkMorph, AudioSys, sfx, chapter5, c5, damageGrunt, chapter4, c4, storms, flameE, flameScene, iceToWater, resumeVoid, chapter3, grunts, cracks, G, useBreak, spawnGrunt, chapter2, lightArrives, flame, ice, tweens, P, L, hero, light, stars, holes, teles, usePunch, useKick, useBlack, useWhite, hitLight, hurt, advance, dlg, get mode() { return mode; } };
 })();
 </script>

@@ -1,5 +1,5 @@
 // Void Games service worker: installable + offline. Bump VERSION to force a refresh of the shell.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'void-games-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'sync.js', 'icon-192.png', 'icon-512.png', 'favicon.png'];
 const EXT = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
