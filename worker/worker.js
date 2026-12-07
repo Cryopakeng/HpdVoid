@@ -107,12 +107,24 @@ export default {
       return json({ token: await makeToken(env, link), username: link.username });
     }
 
+    if (u.pathname === '/comments/report' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to report.' }, 401);
+      const id = Number(u.searchParams.get('id'));
+      if (await tooMany(env, 'rep:' + t.id, 20, 36e5)) return json({ error: 'Too many reports. Try again later.' }, 429);
+      const c = await env.DB.prepare('SELECT user_id FROM comments WHERE id = ?').bind(id).first();
+      if (!c) return json({ error: 'Comment not found.' }, 404);
+      if (c.user_id === t.id) return json({ error: 'You can delete your own comment instead.' }, 400);
+      await env.DB.prepare('INSERT OR IGNORE INTO reports (comment_id, user_id, created) VALUES (?, ?, ?)').bind(id, t.id, Date.now()).run();
+      await note(env, 'rep:' + t.id);
+      return json({ ok: true });
+    }
+
     if (u.pathname === '/comments') {
       const game = String(u.searchParams.get('game') || '');
       if (req.method === 'GET') {
         if (!/^[a-z0-9-]{1,60}$/.test(game)) return json({ error: 'Bad game.' }, 400);
         const t = await readToken(env, req);
-        const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, c.body, c.created FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? ORDER BY c.id DESC LIMIT 50').bind(game).all();
+        const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, c.body, c.created FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? AND (SELECT COUNT(*) FROM reports r WHERE r.comment_id = c.id) < 3 ORDER BY c.id DESC LIMIT 50').bind(game).all();
         return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, mine: !!t && t.id === r.user_id })) });
       }
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to comment.' }, 401);

@@ -516,7 +516,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     list.forEach(function(c){
       var li=document.createElement('li'),w=document.createElement('span'),t=document.createElement('time'),p=document.createElement('p');
       w.className='who';w.textContent=c.user;t.textContent=ago(c.at);p.textContent=c.text;
-      if(c.mine){var d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete';d.onclick=function(){V.req('DELETE','/comments?id='+c.id).then(load)};li.appendChild(d)}
+      if(c.mine){var d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete';d.onclick=function(){V.req('DELETE','/comments?id='+c.id).then(load)};li.appendChild(d)}else if(V.signedIn()){var rp=document.createElement('button');rp.type='button';rp.className='del';rp.textContent='Report';rp.onclick=function(){if(!confirm('Report this comment to the moderators?'))return;rp.disabled=true;V.req('POST','/comments/report?id='+c.id).then(function(r){if(r.ok){rp.textContent='Reported'}else{rp.disabled=false;$('cmtErr').textContent=r.body.error||'Could not report.'}})};li.appendChild(rp)}
       li.appendChild(w);li.appendChild(t);li.appendChild(p);ul.appendChild(li);
     });
   }
