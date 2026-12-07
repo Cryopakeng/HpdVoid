@@ -76,6 +76,16 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Access-Control-Max-Age': '86400' } });
     ctx.waitUntil(env.DB.prepare('DELETE FROM attempts WHERE ts < ?').bind(Date.now() - 864e5).run());
 
+    if (u.pathname.startsWith('/room/') && req.headers.get('Upgrade') === 'websocket') {
+      const origin = req.headers.get('Origin');
+      if (origin !== SITE && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
+      const name = decodeURIComponent(u.pathname.slice(6));
+      if (!/^void-[a-z0-9]{5}$/.test(name)) return new Response('Bad room', { status: 400 });
+      if (await tooMany(env, 'room:' + ip, 30, 60000)) return new Response('Slow down', { status: 429 });
+      await note(env, 'room:' + ip);
+      return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(req);
+    }
+
     if (u.pathname === '/auth/register' && req.method === 'POST') {
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
       if (b.website) return json({ error: 'Bad request.' }, 400);
@@ -305,3 +315,34 @@ export default {
     return new Response('Not found', { status: 404 });
   }
 };
+
+// One Durable Object per online room: relays each player's presence to the others over WebSockets.
+export class Room {
+  constructor() { this.peers = new Map(); }
+  async fetch(req) {
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+    if (this.peers.size >= 4) return new Response('Room is full', { status: 409 });
+    const pair = new WebSocketPair(), client = pair[0], server = pair[1];
+    server.accept();
+    const id = crypto.randomUUID().slice(0, 8), peer = { ws: server, presence: null, count: 0, windowStart: Date.now() };
+    this.peers.set(id, peer);
+    server.send(JSON.stringify({ t: 'hi', id }));
+    this.broadcast();
+    server.addEventListener('message', ev => {
+      if (typeof ev.data !== 'string' || ev.data.length > 1500) return;
+      const now = Date.now();
+      if (now - peer.windowStart > 1000) { peer.windowStart = now; peer.count = 0; }
+      if (++peer.count > 40) return; // at most 40 updates a second per player
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m && m.t === 'p' && m.d && typeof m.d === 'object' && !Array.isArray(m.d)) { peer.presence = m.d; this.broadcast(); }
+    });
+    const drop = () => { if (this.peers.delete(id)) this.broadcast(); };
+    server.addEventListener('close', drop);
+    server.addEventListener('error', drop);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  broadcast() {
+    const msg = JSON.stringify({ t: 'peers', peers: [...this.peers].map(([id, p]) => ({ id, presence: p.presence })) });
+    for (const p of this.peers.values()) { try { p.ws.send(msg); } catch (e) {} }
+  }
+}

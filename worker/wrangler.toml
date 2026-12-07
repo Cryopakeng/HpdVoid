@@ -8,3 +8,11 @@ routes = [{ pattern = "api.hpdvoid.com", custom_domain = true }]
 binding = "DB"
 database_name = "hpdvoid-accounts"
 database_id = "166d89f2-ec08-406b-84fa-9e912231c69a"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

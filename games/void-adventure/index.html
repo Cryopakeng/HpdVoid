@@ -1,4 +1,4 @@
-<!doctype html><html><head><script src="../../sync.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><script src="../../sync.js"></script><script src="../../room.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7334,7 +7334,7 @@ function olStartChapter(id) {
 function olHud() { const h = $('olHud'); if (!OL.active) { h.style.display = 'none'; return; } h.style.display = 'block'; $('olHudT').textContent = 'ONLINE ' + OL.code + ' · ' + (OL.role === 'host' ? 'HOST' : 'GUEST') + ' · ' + (OL.has ? 'friend connected' : 'waiting for friend...'); }
 async function olEnter(code, role) {
   const room = await (typeof claude !== 'undefined' ? claude.use('room') : Promise.resolve(null)).catch(() => null);
-  if (!room || !room.join) throw new Error('Online co-op is not available on hpdvoid.com yet. Single player works as normal.');
+  if (!room || !room.join) throw new Error('Online co-op could not start. Check your connection and try again.');
   const r = await room.join('void-' + code.toLowerCase());
   OL.room = r; OL.code = code; OL.role = role; OL.has = false; OL.lastAtk = -1; OL.lastCh = -1; OL.atkSeq = 0; OL.chSeq = 0; OL.chId = '';
   OL.unP = r.onPeers(olHandle);
