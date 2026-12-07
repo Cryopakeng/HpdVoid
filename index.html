@@ -81,6 +81,10 @@ a.themebtn{text-decoration:none;display:inline-block}a.themebtn[hidden]{display:
 #adList{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}#adList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
 #adList button{background:none;border:0;color:var(--dim);text-decoration:underline;cursor:pointer}
 #adForm{display:flex;gap:8px}#adForm input{flex:1;width:auto}#adForm select{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px var(--font-b)}
+#banForm{display:grid;grid-template-columns:1fr auto;gap:8px}#banForm button{grid-column:1/-1;justify-self:start}#banForm input:nth-of-type(2){grid-column:1/-1}#banForm select{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px var(--font-b)}
+#modSec h4{margin:16px 0 6px;font-size:15px}#modSec ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#modSec li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+#modSec li small{color:var(--dim);display:block}#modSec li button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 10px;cursor:pointer}#modSec li .ok{background:var(--accent);color:#fff;border-color:var(--accent)}
+#admBtn .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;text-align:center}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
 .navlink:hover{background:var(--panel2)}
@@ -180,6 +184,20 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       <form id="adForm"><input id="adU" placeholder="Username" autocomplete="off" aria-label="Username to promote" required><select id="adR" aria-label="Rank" hidden><option value="admin">Admin</option><option value="trusted">Trusted admin</option></select><button class="btn" type="submit">Add</button></form>
       <p class="note" id="adNo" hidden>Only trusted admins and the owner can add admins.</p>
       <p id="adMsg" class="msg" role="status"></p>
+    </section>
+    <section class="ap" id="modSec">
+      <h3>Bans</h3>
+      <p class="note" id="mbNote">Banned people can still play, but can't comment or report. Trusted admins and the owner ban straight away. When an admin bans someone, the owner has to accept it first.</p>
+      <form id="banForm">
+        <input id="bnU" placeholder="Username to ban" autocomplete="off" aria-label="Username to ban" required>
+        <select id="bnD" aria-label="Ban length"><option value="3600000">1 hour</option><option value="86400000" selected>1 day</option><option value="259200000">3 days</option><option value="604800000">7 days</option><option value="2592000000">30 days</option><option value="0">Permanent</option></select>
+        <input id="bnR" placeholder="Reason (optional)" maxlength="200" aria-label="Reason">
+        <button class="btn" type="submit" id="bnGo">Ban</button>
+      </form>
+      <p id="bnMsg" class="msg" role="status"></p>
+      <div id="rqBox" hidden><h4>Ban requests waiting for you</h4><ul id="rqList"></ul></div>
+      <div id="myRqBox" hidden><h4>Your ban requests</h4><ul id="myRqList"></ul></div>
+      <h4>Current bans</h4><ul id="bnList"></ul>
     </section>
   </main>
 
@@ -442,7 +460,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     var h=(location.hash||'').replace('#',''),g=GAMES.filter(function(x){return x.id===h})[0];
     var home=document.getElementById('home'),page=document.getElementById('game'),em=document.getElementById('email');
     var adm=document.getElementById('admin');adm.classList.remove('on');
-    if(h==='admin'&&window.__ADMIN){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');adm.classList.add('on');document.title='Admin panel | Void Games';window.scrollTo(0,0);return}
+    if(h==='admin'&&window.__ADMIN){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');adm.classList.add('on');window.dispatchEvent(new Event('vgadmin'));document.title='Admin panel | Void Games';window.scrollTo(0,0);return}
     if(h==='email'){home.classList.remove('on');page.classList.remove('on');em.classList.add('on');document.title='Email | Void Games';window.scrollTo(0,0);return}
     em.classList.remove('on');
     if(g){
@@ -565,9 +583,11 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       li.appendChild(av);li.appendChild(bx);ul.appendChild(li);
     });
   }
-  function ui(){var on=V.signedIn();$('cmtForm').hidden=!on;$('cmtIn').hidden=on}
+  function ui(){var on=V.signedIn(),bn=on&&window.__BAN;$('cmtForm').hidden=!on||!!bn;$('cmtIn').hidden=on;
+    if(bn){$('cmtErr').textContent=bn.until>=4102444800000?'You are banned from commenting.':'You are banned from commenting until '+new Date(bn.until).toLocaleString()+'.'+(bn.reason?' Reason: '+bn.reason:'')}}
+  window.__cmtUi=ui;window.addEventListener('vgrefresh',function(){load()});
   function load(){
-    cur=gid();ui();$('cmts').hidden=!cur;if(!cur)return;$('cmtErr').textContent='';
+    cur=gid();$('cmtErr').textContent='';ui();$('cmts').hidden=!cur;if(!cur)return;
     V.req('GET','/comments?game='+encodeURIComponent(cur)).then(function(r){if(cur===gid()){if(r.ok)draw(r.body.comments||[]);else $('cmtErr').textContent='Comments could not load right now.'}}).catch(function(){$('cmtErr').textContent='Comments need an internet connection.'});
   }
   $('cmtT').oninput=function(){$('cmtC').textContent=this.value.length+'/500'};
@@ -616,9 +636,45 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 
   function checkAdmin(){
     if(!V.signedIn()){setAdmin(false);return}
-    V.req('GET','/auth/me').then(function(r){setAdmin(!!(r.ok&&r.body.admin))}).catch(function(){})
+    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;if(window.__cmtUi)window.__cmtUi();setAdmin(!!(r.ok&&r.body.admin));var b=$('admBtn');b.textContent='Admin panel';if(r.ok&&r.body.pending>0){var d=document.createElement('span');d.className='dot';d.textContent=r.body.pending;b.appendChild(d)}if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
   }
   function setAdmin(on){var was=!!window.__ADMIN;window.__ADMIN=on;$('admBtn').hidden=!on;if(on&&!was)loadAdmins();if(on!==was)window.dispatchEvent(new Event('hashchange'))}
   V.onchange(checkAdmin);checkAdmin();loadAnn();
+})();
+
+/* ---- bans (admin panel) ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;
+  var $=function(i){return document.getElementById(i)},me='';
+  var DUR={'3600000':'1 hour','86400000':'1 day','259200000':'3 days','604800000':'7 days','2592000000':'30 days','0':'permanent'};
+  function msg(t,bad){var e=$('bnMsg');e.textContent=t;e.className='msg'+(bad?' bad':'')}
+  function when(t){return new Date(t).toLocaleString()}
+  function row(ul,main,sub,btns){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b');b.textContent=main;d.appendChild(b);
+    if(sub){var s=document.createElement('small');s.textContent=sub;d.appendChild(s)}li.appendChild(d);(btns||[]).forEach(function(x){li.appendChild(x)});ul.appendChild(li)}
+  function btn(label,cls,fn){var b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}
+  function loadBans(){V.req('GET','/admin/bans').then(function(r){
+    if(!r.ok)return;me=r.body.me;var ul=$('bnList');ul.textContent='';
+    $('bnGo').textContent=me==='admin'?'Request ban':'Ban';
+    if(!r.body.bans.length){row(ul,'No one is banned right now.')}
+    r.body.bans.forEach(function(x){row(ul,x.username,(x.permanent?'Permanent':'Until '+when(x.until))+(x.reason?' — '+x.reason:''),
+      me==='admin'?[]:[btn('Lift ban','',function(){V.req('DELETE','/admin/ban?username='+encodeURIComponent(x.username)).then(function(){loadBans()})})])});
+  }).catch(function(){})}
+  function loadReqs(){V.req('GET','/admin/ban-requests').then(function(r){
+    if(!r.ok)return;var own=r.body.me==='owner';$('rqBox').hidden=!own;$('myRqBox').hidden=own;
+    var ul=own?$('rqList'):$('myRqList');ul.textContent='';
+    if(!r.body.requests.length){row(ul,own?'Nothing waiting.':'You have not requested any bans.')}
+    r.body.requests.forEach(function(q){
+      var len=DUR[String(q.duration)]||'custom',sub=(own?q.by_name+' wants to ban for ':'Length: ')+len+(q.reason?' — '+q.reason:'');
+      if(own)row(ul,q.target,sub,[btn('Accept','ok',function(){decide(q.id,true)}),btn('Decline','',function(){decide(q.id,false)})]);
+      else row(ul,q.target+' — '+q.status,sub);
+    });
+  }).catch(function(){})}
+  function decide(id,acc){V.req('POST','/admin/ban-requests/decide',{id:id,accept:acc}).then(function(r){msg(r.ok?(acc?'Ban accepted.':'Request declined.'):(r.body.error||'Could not save.'),!r.ok);loadReqs();loadBans();window.dispatchEvent(new Event('vgrefresh'))})}
+  $('banForm').onsubmit=function(e){e.preventDefault();msg('');var u=$('bnU').value.trim();if(!u)return;
+    V.req('POST','/admin/ban',{username:u,duration:Number($('bnD').value),reason:$('bnR').value}).then(function(r){
+      if(!r.ok){msg(r.body.error||'Could not ban.',1);return}
+      msg(r.body.requested?'Request sent. The owner will see it in their admin panel.':r.body.username+' is banned.');$('bnU').value='';$('bnR').value='';loadBans();loadReqs()
+    }).catch(function(){msg('Could not reach the server.',1)})};
+  window.addEventListener('vgadmin',function(){loadBans();loadReqs()});
 })();
 </script>

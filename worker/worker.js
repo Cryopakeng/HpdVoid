@@ -10,6 +10,15 @@ async function rankOf(env, t) {
   const r = await env.DB.prepare('SELECT rank FROM admins WHERE user_id = ?').bind(t.id).first();
   return r ? (r.rank === 'trusted' ? 'trusted' : 'admin') : null;
 }
+const LEVEL = { owner: 3, trusted: 2, admin: 1 };
+const lvl = r => LEVEL[r] || 0;
+const PERM = 4102444800000; // "permanent" = year 2100
+async function activeBan(env, userId) {
+  return await env.DB.prepare('SELECT until, reason FROM bans WHERE user_id = ? AND until > ?').bind(userId, Date.now()).first();
+}
+async function rankOfName(env, row) { return rankOf(env, { id: row.id, name: row.username }); }
+function validDuration(d) { d = Number(d); return Number.isFinite(d) && (d === 0 || (d >= 60000 && d <= 3.2e10)) ? d : null; }
+function banMsg(b) { return b.until >= PERM ? 'You are banned from commenting.' : 'You are banned from commenting until ' + new Date(b.until).toUTCString() + '.'; }
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
 const cors = { 'Access-Control-Allow-Origin': SITE, 'Vary': 'Origin' };
@@ -118,6 +127,7 @@ export default {
 
     if (u.pathname === '/comments/report' && req.method === 'POST') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to report.' }, 401);
+      { const b = await activeBan(env, t.id); if (b) return json({ error: banMsg(b), banned: true }, 403); }
       const id = Number(u.searchParams.get('id'));
       if (await tooMany(env, 'rep:' + t.id, 20, 36e5)) return json({ error: 'Too many reports. Try again later.' }, 429);
       const c = await env.DB.prepare('SELECT user_id FROM comments WHERE id = ?').bind(id).first();
@@ -137,6 +147,7 @@ export default {
         return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, rank: isOwner(r.username) ? 'owner' : (r.rk ? (r.rk === 'trusted' ? 'trusted' : 'admin') : null), mine: !!t && t.id === r.user_id })) });
       }
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to comment.' }, 401);
+      if (req.method === 'POST') { const b = await activeBan(env, t.id); if (b) return json({ error: banMsg(b), banned: true }, 403); }
       if (req.method === 'POST') {
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
         const g = String(b.game || ''), text = String(b.text || '').replace(/\s+/g, ' ').trim();
@@ -204,11 +215,64 @@ export default {
           return json({ ok: true });
         }
       }
+      if (u.pathname === '/admin/bans' && req.method === 'GET') {
+        const rows = await env.DB.prepare('SELECT u.username, b.until, b.reason FROM bans b JOIN users u ON u.id = b.user_id WHERE b.until > ? ORDER BY b.until DESC').bind(Date.now()).all();
+        return json({ me, bans: rows.results.map(r => ({ username: r.username, until: r.until, permanent: r.until >= PERM, reason: r.reason || '' })) });
+      }
+      if (u.pathname === '/admin/ban' && req.method === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const name = String(b.username || '').trim(), dur = validDuration(b.duration), reason = String(b.reason || '').trim().slice(0, 200);
+        if (!name) return json({ error: 'Enter a username.' }, 400);
+        if (dur === null) return json({ error: 'Choose a ban length.' }, 400);
+        const row = await env.DB.prepare('SELECT id, username FROM users WHERE username = ?').bind(name).first();
+        if (!row) return json({ error: 'No account has that username.' }, 404);
+        if (row.id === t.id) return json({ error: "You can't ban yourself." }, 400);
+        const tl = lvl(await rankOfName(env, row));
+        if (tl >= 3 || tl >= lvl(me)) return json({ error: "You can't ban someone of that rank." }, 403);
+        if (await activeBan(env, row.id)) return json({ error: row.username + ' is already banned.' }, 409);
+        if (me === 'admin') {
+          if (await env.DB.prepare("SELECT 1 AS x FROM ban_requests WHERE target_id = ? AND status = 'pending'").bind(row.id).first()) return json({ error: 'A request for ' + row.username + ' is already waiting for the owner.' }, 409);
+          await env.DB.prepare("INSERT INTO ban_requests (target_id, duration, reason, by_user, created, status) VALUES (?, ?, ?, ?, ?, 'pending')").bind(row.id, dur, reason, t.id, Date.now()).run();
+          return json({ ok: true, requested: true, username: row.username });
+        }
+        const until = dur === 0 ? PERM : Date.now() + dur;
+        await env.DB.prepare('INSERT INTO bans (user_id, until, reason, by_user, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET until = excluded.until, reason = excluded.reason, by_user = excluded.by_user, created = excluded.created').bind(row.id, until, reason, t.id, Date.now()).run();
+        return json({ ok: true, requested: false, username: row.username, until });
+      }
+      if (u.pathname === '/admin/ban' && req.method === 'DELETE') {
+        if (lvl(me) < 2) return json({ error: 'Only trusted admins and the owner can lift bans.' }, 403);
+        const row = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(String(u.searchParams.get('username') || '').trim()).first();
+        if (row) await env.DB.prepare('DELETE FROM bans WHERE user_id = ?').bind(row.id).run();
+        return json({ ok: true });
+      }
+      if (u.pathname === '/admin/ban-requests' && req.method === 'GET') {
+        const q = me === 'owner'
+          ? env.DB.prepare("SELECT r.id, r.duration, r.reason, r.created, r.status, tu.username AS target, bu.username AS by_name FROM ban_requests r JOIN users tu ON tu.id = r.target_id JOIN users bu ON bu.id = r.by_user WHERE r.status = 'pending' ORDER BY r.id")
+          : env.DB.prepare("SELECT r.id, r.duration, r.reason, r.created, r.status, tu.username AS target, bu.username AS by_name FROM ban_requests r JOIN users tu ON tu.id = r.target_id JOIN users bu ON bu.id = r.by_user WHERE r.by_user = ? ORDER BY r.id DESC LIMIT 10").bind(t.id);
+        const rows = await q.all();
+        return json({ me, requests: rows.results });
+      }
+      if (u.pathname === '/admin/ban-requests/decide' && req.method === 'POST') {
+        if (me !== 'owner') return json({ error: 'Only the owner can decide ban requests.' }, 403);
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const r = await env.DB.prepare("SELECT id, target_id, duration, reason FROM ban_requests WHERE id = ? AND status = 'pending'").bind(Number(b.id)).first();
+        if (!r) return json({ error: 'That request was already handled.' }, 404);
+        const now = Date.now();
+        if (b.accept) {
+          const until = r.duration === 0 ? PERM : now + r.duration;
+          await env.DB.prepare('INSERT INTO bans (user_id, until, reason, by_user, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET until = excluded.until, reason = excluded.reason, by_user = excluded.by_user, created = excluded.created').bind(r.target_id, until, r.reason, t.id, now).run();
+        }
+        await env.DB.prepare('UPDATE ban_requests SET status = ?, decided_at = ? WHERE id = ?').bind(b.accept ? 'accepted' : 'declined', now, r.id).run();
+        return json({ ok: true, accepted: !!b.accept });
+      }
       return json({ error: 'Not found.' }, 404);
     }
 
     if (u.pathname === '/auth/me' && req.method === 'GET') {
-      const t = await readToken(env, req); return t ? json({ username: t.name, admin: !!(await rankOf(env, t)), rank: await rankOf(env, t) }) : json({ error: 'Not signed in.' }, 401);
+      const t = await readToken(env, req); if (!t) return json({ error: 'Not signed in.' }, 401);
+      const rk = await rankOf(env, t), bn = await activeBan(env, t.id);
+      const pending = rk === 'owner' ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM ban_requests WHERE status = 'pending'").first()).n : 0;
+      return json({ username: t.name, admin: !!rk, rank: rk, pending, ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
     if (u.pathname === '/save') {
