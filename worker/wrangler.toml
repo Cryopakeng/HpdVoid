@@ -1,0 +1,10 @@
+name = "hpdvoid-accounts"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+routes = [{ pattern = "api.hpdvoid.com", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hpdvoid-accounts"
+database_id = "166d89f2-ec08-406b-84fa-9e912231c69a"
