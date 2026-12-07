@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="sync.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0618">
 <script>(function(){var t=null;try{t=localStorage.getItem('vg_theme')}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f6f2ff':'#0b0618'})();</script>
@@ -44,6 +45,20 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 :root[data-theme=light] .fav{background:rgba(255,255,255,.85)}:root[data-theme=light] .fav.on,:root[data-theme=light] .fav:hover{background:var(--accent)}
 :root[data-theme=light] .logo{text-shadow:none;color:#7a2fe0}
 .themebtn{font:600 14px var(--font-b);color:var(--fg);background:transparent;border:1px solid var(--accent);border-radius:999px;padding:6px 12px;cursor:pointer}.themebtn:hover{background:var(--panel2)}
+dialog#acct{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(420px,92vw);box-shadow:0 20px 60px #0008}
+dialog#acct::backdrop{background:#0009}
+dialog#acct h2{margin:0 0 6px;font-size:22px}
+dialog#acct .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}
+dialog#acct .note{color:var(--dim);font-size:14px;margin:6px 0 14px;border:0;background:none;padding:0}
+dialog#acct .tabs{display:flex;gap:8px;margin-bottom:14px}
+dialog#acct .tabs button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 14px var(--font-b);cursor:pointer}
+dialog#acct .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+dialog#acct label{display:block;font-size:14px;margin-bottom:10px;color:var(--dim)}
+dialog#acct input:not(#acW){display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px var(--font-b)}
+dialog#acct .warn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+dialog#acct .err{color:#ff6b6b;min-height:1.3em;font-size:14px;margin:0 0 8px}
+dialog#acct .btn{cursor:pointer}
+.themebtn.signed{border-color:var(--hot)}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
 .navlink:hover{background:var(--panel2)}
@@ -108,7 +123,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
   </header>
 
   <main id="home" data-view="home" class="on">
@@ -160,6 +175,29 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <footer><span>&copy; Void Games</span><span>Made by Void</span></footer>
 </div>
 
+
+<dialog id="acct" aria-labelledby="acctTitle">
+  <form method="dialog" id="acctClose"><button class="x" aria-label="Close">&times;</button></form>
+  <div id="acctOut">
+    <h2 id="acctTitle">Save your progress</h2>
+    <p class="note">Make an account and your game levels and progress are saved online, so you can carry on from any device.</p>
+    <div class="tabs" role="tablist"><button type="button" id="tabIn" class="on" role="tab">Sign in</button><button type="button" id="tabUp" role="tab">Create account</button></div>
+    <form id="acctForm" autocomplete="on">
+      <label>Username<input id="acU" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required></label>
+      <label>Password<input id="acP" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <input id="acW" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <p class="note" id="acHint">3&ndash;20 letters, numbers, _ or -. Password: at least 8 characters.</p>
+      <p class="warn" id="acWarn" hidden><b>No email is collected</b>, so a forgotten password can&rsquo;t be reset. Write it down somewhere safe.</p>
+      <p class="err" id="acErr" role="alert"></p>
+      <button class="btn" id="acGo" type="submit">Sign in</button>
+    </form>
+  </div>
+  <div id="acctIn" hidden>
+    <h2>Hi, <span id="acName"></span></h2>
+    <p class="note" id="acStat">Your progress saves automatically.</p>
+    <p><button class="btn" id="acSave" type="button">Save now</button> <button class="btn ghost" id="acOut" type="button">Sign out</button></p>
+  </div>
+</dialog>
 <script>
 (function(){
   var U='https://claude.ai/artifact/';
@@ -406,5 +444,31 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   b.onclick=function(){var t=root.getAttribute('data-theme')==='light'?'dark':'light';root.setAttribute('data-theme',t);try{localStorage.setItem('vg_theme',t)}catch(e){}
     var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f6f2ff':'#0b0618';paint()};
   paint();
+})();
+
+/* ---- account / cloud saves ---- */
+(function(){
+  var V=window.VoidSync,dlg=document.getElementById('acct');if(!V||!dlg||!dlg.showModal){var ab=document.getElementById('acctBtn');if(ab)ab.hidden=true;return}
+  var $=function(i){return document.getElementById(i)},mode='in';
+  function paintBtn(){var u=V.user(),b=$('acctBtn');b.textContent=u?'☁ '+u:'Sign in';b.classList.toggle('signed',!!u)}
+  function view(){var u=V.user();$('acctOut').hidden=!!u;$('acctIn').hidden=!u;if(u){$('acName').textContent=u;var at=V.status().at;$('acStat').textContent=at?'Last saved '+new Date(at).toLocaleString()+'. Progress saves automatically while you play.':'Progress saves automatically while you play.'}}
+  function setMode(m){mode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('acGo').textContent=m==='in'?'Sign in':'Create account';$('acWarn').hidden=m==='in';$('acHint').hidden=m==='in';$('acP').setAttribute('autocomplete',m==='in'?'current-password':'new-password');$('acErr').textContent=''}
+  $('tabIn').onclick=function(){setMode('in')};$('tabUp').onclick=function(){setMode('up')};
+  $('acctBtn').onclick=function(){view();setMode('in');dlg.showModal()};
+  dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+  $('acctForm').onsubmit=function(e){
+    e.preventDefault();var u=$('acU').value.trim(),p=$('acP').value,go=$('acGo');$('acErr').textContent='';go.disabled=true;go.textContent='Please wait...';
+    (mode==='up'?V.register(u,p,$('acW').value):V.login(u,p)).then(function(r){
+      if(!r.ok){$('acErr').textContent=r.error;return}
+      return V.adopt(function(){return confirm('This device already has game progress, and your account has saved progress too.\n\nOK = use the progress saved in your account (replaces this device).\nCancel = keep this device\'s progress and overwrite the account.')?'cloud':'device'}).then(function(res){
+        $('acP').value='';paintBtn();view();
+        if(res==='downloaded'){location.reload()}
+      });
+    }).then(function(){go.disabled=false;go.textContent=mode==='in'?'Sign in':'Create account'});
+  };
+  $('acSave').onclick=function(){var b=this;b.disabled=true;V.syncNow().then(function(ok){b.disabled=false;$('acStat').textContent=ok?'Saved just now.':'Could not save. Check your connection.'})};
+  $('acOut').onclick=function(){V.logout().then(function(){paintBtn();view();dlg.close()})};
+  V.onchange(function(){paintBtn();if(dlg.open)view()});
+  paintBtn();
 })();
 </script>

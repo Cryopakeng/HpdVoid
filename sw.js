@@ -1,7 +1,7 @@
 // Void Games service worker: installable + offline. Bump VERSION to force a refresh of the shell.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'void-games-' + VERSION;
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.png'];
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'sync.js', 'icon-192.png', 'icon-512.png', 'favicon.png'];
 const EXT = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
