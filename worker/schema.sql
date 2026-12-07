@@ -15,3 +15,5 @@ CREATE TABLE IF NOT EXISTS attempts (
   ts INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS attempts_k ON attempts (k, ts);
+
+CREATE TABLE IF NOT EXISTS google_links (sub TEXT PRIMARY KEY, user_id INTEGER NOT NULL);

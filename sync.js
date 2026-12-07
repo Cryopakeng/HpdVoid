@@ -95,6 +95,7 @@
     localCount: function () { return Object.keys(snapshot()).length },
     register: function (u, p, website) { return auth('/auth/register', u, p, website) },
     login: function (u, p) { return auth('/auth/login', u, p) },
+    google: function (credential) { return authBody('/auth/google', { credential: credential }) },
     logout: function () { return push(false).then(function () { signedOut() }) },
     // After a sign-in: resolve differences between this device and the cloud.
     // choose(cloudUpdated) is called only when both sides have progress; return 'cloud' or 'device'.
@@ -112,8 +113,9 @@
     }
   };
 
-  function auth(path, u, p, website) {
-    return call('POST', path, { username: u, password: p, website: website || '' }).then(function (r) {
+  function auth(path, u, p, website) { return authBody(path, { username: u, password: p, website: website || '' }) }
+  function authBody(path, body) {
+    return call('POST', path, body).then(function (r) {
       if (!r.ok) return { ok: false, error: r.body.error || 'Something went wrong. Try again.' };
       set(K.token, r.body.token); set(K.user, r.body.username); del(K.base); del(K.hash);
       emit();

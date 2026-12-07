@@ -58,6 +58,7 @@ dialog#acct input:not(#acW){display:block;width:100%;box-sizing:border-box;margi
 dialog#acct .warn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
 dialog#acct .err{color:#ff6b6b;min-height:1.3em;font-size:14px;margin:0 0 8px}
 dialog#acct .btn{cursor:pointer}
+dialog#acct #gBox{margin-bottom:12px;text-align:center}dialog#acct #gBtn{display:flex;justify-content:center;min-height:44px}dialog#acct .or{color:var(--dim);font-size:13px;margin:10px 0 0}
 .themebtn.signed{border-color:var(--hot)}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
@@ -182,6 +183,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     <h2 id="acctTitle">Save your progress</h2>
     <p class="note">Make an account and your game levels and progress are saved online, so you can carry on from any device.</p>
     <div class="tabs" role="tablist"><button type="button" id="tabIn" class="on" role="tab">Sign in</button><button type="button" id="tabUp" role="tab">Create account</button></div>
+    <div id="gBox" hidden><div id="gBtn"></div><p class="or">or use a username</p></div>
     <form id="acctForm" autocomplete="on">
       <label>Username<input id="acU" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required></label>
       <label>Password<input id="acP" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
@@ -469,6 +471,22 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   $('acSave').onclick=function(){var b=this;b.disabled=true;V.syncNow().then(function(ok){b.disabled=false;$('acStat').textContent=ok?'Saved just now.':'Could not save. Check your connection.'})};
   $('acOut').onclick=function(){V.logout().then(function(){paintBtn();view();dlg.close()})};
   V.onchange(function(){paintBtn();if(dlg.open)view()});
+  /* Google sign-in: set the client ID from Google Cloud Console (it is public, not a secret) */
+  var GID='';
+  function finish(r){
+    if(!r.ok){$('acErr').textContent=r.error;return}
+    return V.adopt(function(){return confirm('This device already has game progress, and your account has saved progress too.\n\nOK = use the progress saved in your account (replaces this device).\nCancel = keep this device\'s progress and overwrite the account.')?'cloud':'device'}).then(function(res){paintBtn();view();if(res==='downloaded')location.reload()});
+  }
+  if(GID){
+    var gs=document.createElement('script');gs.src='https://accounts.google.com/gsi/client';gs.async=true;
+    gs.onload=function(){
+      google.accounts.id.initialize({client_id:GID,callback:function(x){$('acErr').textContent='';V.google(x.credential).then(finish)}});
+      google.accounts.id.renderButton($('gBtn'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',width:280});
+      $('gBox').hidden=false;
+    };
+    document.head.appendChild(gs);
+  }
   paintBtn();
 })();
+
 </script>

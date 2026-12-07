@@ -1,5 +1,5 @@
 // Accounts + cloud saves for hpdvoid.com. Cloudflare Worker + D1, served at api.hpdvoid.com
-// Secret: SESSION_SECRET
+// Secret: SESSION_SECRET. Var: GOOGLE_CLIENT_ID (public, set in wrangler.toml)
 const SITE = 'https://hpdvoid.com';
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
@@ -35,6 +35,23 @@ async function tooMany(env, key, max, windowMs) {
 }
 const note = (env, key) => env.DB.prepare('INSERT INTO attempts (k, ts) VALUES (?, ?)').bind(key, Date.now()).run();
 
+
+// Verify a Google Sign-In ID token (RS256 JWT) against Google's published keys.
+async function verifyGoogle(env, cred) {
+  const parts = String(cred || '').split('.'); if (parts.length !== 3 || !env.GOOGLE_CLIENT_ID) return null;
+  try {
+    const head = JSON.parse(new TextDecoder().decode(unb64u(parts[0]))), pay = JSON.parse(new TextDecoder().decode(unb64u(parts[1])));
+    if (head.alg !== 'RS256') return null;
+    const jw = await (await fetch('https://www.googleapis.com/oauth2/v3/certs', { cf: { cacheTtl: 3600, cacheEverything: true } })).json();
+    const jwk = (jw.keys || []).find(k => k.kid === head.kid); if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, unb64u(parts[2]), enc.encode(parts[0] + '.' + parts[1]))) return null;
+    if (pay.aud !== env.GOOGLE_CLIENT_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(pay.iss)) return null;
+    if (!(pay.exp * 1000 > Date.now()) || !pay.sub) return null;
+    return pay;
+  } catch (e) { return null; }
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url), ip = req.headers.get('CF-Connecting-IP') || '?';
@@ -66,6 +83,28 @@ export default {
       const h = await hashPw(pw.slice(0, 200), row ? row.salt : '00'.repeat(16));
       if (!row || !same(h, row.hash)) { await note(env, key); return json({ error: 'Wrong username or password.' }, 401); }
       return json({ token: await makeToken(env, row), username: row.username });
+    }
+
+    if (u.pathname === '/auth/google' && req.method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const g = await verifyGoogle(env, b.credential);
+      if (!g) return json({ error: 'Google sign-in failed. Try again.' }, 401);
+      let link = await env.DB.prepare('SELECT u.id, u.username FROM google_links l JOIN users u ON u.id = l.user_id WHERE l.sub = ?').bind(g.sub).first();
+      if (!link) {
+        if (await tooMany(env, 'reg:' + ip, 5, 36e5)) return json({ error: 'Too many sign-ups from here. Try again later.' }, 429);
+        let base = String(g.given_name || (g.email || '').split('@')[0] || 'player').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 14) || 'player';
+        if (base.length < 3) base += 'xyz';
+        let id = null, name = base;
+        for (let i = 0; i < 6 && id === null; i++) {
+          name = i === 0 ? base : base + Math.floor(Math.random() * 9000 + 1000);
+          try { id = (await env.DB.prepare('INSERT INTO users (username, salt, hash, created) VALUES (?, ?, ?, ?)').bind(name, '00'.repeat(16), '!', Date.now()).run()).meta.last_row_id; } catch (e) {}
+        }
+        if (id === null) return json({ error: 'Could not create your account. Try again.' }, 500);
+        await env.DB.prepare('INSERT INTO google_links (sub, user_id) VALUES (?, ?)').bind(g.sub, id).run();
+        await note(env, 'reg:' + ip);
+        link = { id, username: name };
+      }
+      return json({ token: await makeToken(env, link), username: link.username });
     }
 
     if (u.pathname === '/auth/me' && req.method === 'GET') {
