@@ -68,6 +68,7 @@ dialog#acct #gBox{margin-bottom:12px;text-align:center}dialog#acct #gBtn{display
 #cmtList .bx{flex:1;min-width:0}#cmtList .hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 #cmtList .who{font-weight:700;font-size:16px}#cmtList .you{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--accent);border-radius:999px;padding:2px 8px}
 #cmtList .adm{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--hot);border-radius:999px;padding:2px 8px}
+#cmtList .adm.owner{background:#b3261e}#cmtList .adm.trusted{background:#7a2fe0}
 #cmtList time{color:var(--dim);font-size:12px}#cmtList p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #cmtList .del{margin-left:auto;background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;text-decoration:underline}
 #annBar{display:flex;gap:12px;align-items:center;justify-content:center;background:var(--accent);color:#fff;padding:10px 16px;border-radius:12px;margin:0 0 16px;font-weight:600;text-align:center}
@@ -79,7 +80,7 @@ a.themebtn{text-decoration:none;display:inline-block}a.themebtn[hidden]{display:
 .ap .msg{min-height:1.3em;font-size:14px;margin:8px 0 0}.ap .bad{color:#ff6b6b}
 #adList{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}#adList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
 #adList button{background:none;border:0;color:var(--dim);text-decoration:underline;cursor:pointer}
-#adForm{display:flex;gap:8px}#adForm input{flex:1}
+#adForm{display:flex;gap:8px}#adForm input{flex:1;width:auto}#adForm select{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px var(--font-b)}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
 .navlink:hover{background:var(--panel2)}
@@ -174,9 +175,10 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     </section>
     <section class="ap">
       <h3>Admins</h3>
-      <p class="note">Admins can open this panel. Type the exact username of an existing account to make it an admin.</p>
+      <p class="note" id="adNote">Ranks: <b>Owner</b> (one only) can add and remove anyone. <b>Trusted admins</b> can add admins. <b>Admins</b> can use this panel and post announcements.</p>
       <ul id="adList"></ul>
-      <form id="adForm"><input id="adU" placeholder="Username" autocomplete="off" aria-label="Username to make admin" required><button class="btn" type="submit">Make admin</button></form>
+      <form id="adForm"><input id="adU" placeholder="Username" autocomplete="off" aria-label="Username to promote" required><select id="adR" aria-label="Rank" hidden><option value="admin">Admin</option><option value="trusted">Trusted admin</option></select><button class="btn" type="submit">Add</button></form>
+      <p class="note" id="adNo" hidden>Only trusted admins and the owner can add admins.</p>
       <p id="adMsg" class="msg" role="status"></p>
     </section>
   </main>
@@ -554,7 +556,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       var hue=0;for(var i=0;i<c.user.length;i++)hue=(hue*31+c.user.charCodeAt(i))%360;
       av.className='av';av.textContent=c.user.charAt(0).toUpperCase();av.style.background='hsl('+hue+',55%,42%)';av.setAttribute('aria-hidden','true');
       w.className='who';w.textContent=c.user;t.textContent=ago(c.at);p.textContent=c.text;hd.className='hd';hd.appendChild(w);
-      if(c.admin){var ad=document.createElement('span');ad.className='adm';ad.textContent='Admin';hd.appendChild(ad)}
+      if(c.rank){var ad=document.createElement('span'),L={owner:'Owner',trusted:'Trusted admin',admin:'Admin'};ad.className='adm '+c.rank;ad.textContent=L[c.rank]||'Admin';hd.appendChild(ad)}
       if(c.mine){var you=document.createElement('span');you.className='you';you.textContent='You';hd.appendChild(you)}
       hd.appendChild(t);bx.className='bx';bx.appendChild(hd);bx.appendChild(p);
       if(c.mine){var d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete';d.onclick=function(){V.req('DELETE','/comments?id='+c.id).then(load)};hd.appendChild(d)}
@@ -589,15 +591,20 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   function loadAnn(){return V.req('GET','/announcement').then(function(r){if(r.ok)banner(r.body)}).catch(function(){})}
   function msg(id,t,bad){var e=$(id);e.textContent=t;e.className='msg'+(bad?' bad':'')}
 
+  var myRank='',RL={owner:'Owner',trusted:'Trusted admin',admin:'Admin'};
   function drawAdmins(list){
     var ul=$('adList');ul.textContent='';
-    list.forEach(function(a){var li=document.createElement('li'),n=document.createElement('span');n.textContent=a.username+(a.owner?' (owner)':'');li.appendChild(n);
-      if(!a.owner){var b=document.createElement('button');b.type='button';b.textContent='Remove';b.onclick=function(){V.req('DELETE','/admin/admins?username='+encodeURIComponent(a.username)).then(function(){loadAdmins()})};li.appendChild(b)}
+    list.forEach(function(a){var li=document.createElement('li'),n=document.createElement('span');n.textContent=a.username+' — '+(RL[a.rank]||'Admin');li.appendChild(n);
+      if(myRank==='owner'&&a.rank!=='owner'){
+        var b=document.createElement('button');b.type='button';b.textContent='Remove';b.onclick=function(){if(confirm('Remove '+a.username+' as '+(RL[a.rank]||'admin').toLowerCase()+'?'))V.req('DELETE','/admin/admins?username='+encodeURIComponent(a.username)).then(function(r){if(!r.ok)msg('adMsg',r.body.error||'Could not remove.',1);loadAdmins()})};li.appendChild(b)}
       ul.appendChild(li)});
   }
-  function loadAdmins(){V.req('GET','/admin/admins').then(function(r){if(r.ok)drawAdmins(r.body.admins||[]);else msg('adMsg',r.body.error||'Could not load admins.',1)}).catch(function(){msg('adMsg','Could not reach the server.',1)})}
+  function loadAdmins(){V.req('GET','/admin/admins').then(function(r){
+    if(!r.ok){msg('adMsg',r.body.error||'Could not load admins.',1);return}
+    myRank=r.body.me||'';$('adForm').hidden=myRank==='admin';$('adNo').hidden=myRank!=='admin';$('adR').hidden=myRank!=='owner';drawAdmins(r.body.admins||[])
+  }).catch(function(){msg('adMsg','Could not reach the server.',1)})}
   $('adForm').onsubmit=function(e){e.preventDefault();var u=$('adU').value.trim();if(!u)return;msg('adMsg','');
-    V.req('POST','/admin/admins',{username:u}).then(function(r){if(r.ok){msg('adMsg',r.body.username+' is now an admin.');$('adU').value='';loadAdmins()}else msg('adMsg',r.body.error||'Could not add.',1)}).catch(function(){msg('adMsg','Could not reach the server.',1)})};
+    V.req('POST','/admin/admins',{username:u,rank:myRank==='owner'?$('adR').value:'admin'}).then(function(r){if(r.ok){msg('adMsg',r.body.username+' is now '+(RL[r.body.rank]||'an admin').toLowerCase()+'.');$('adU').value='';loadAdmins()}else msg('adMsg',r.body.error||'Could not add.',1)}).catch(function(){msg('adMsg','Could not reach the server.',1)})};
   $('anTxt').oninput=function(){$('anC').textContent=this.value.length+'/300'};
   function publish(text){msg('anMsg','');V.req('POST','/admin/announcement',{text:text}).then(function(r){
       if(!r.ok){msg('anMsg',r.body.error||'Could not publish.',1);return}
