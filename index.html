@@ -70,6 +70,16 @@ dialog#acct #gBox{margin-bottom:12px;text-align:center}dialog#acct #gBtn{display
 #cmtList .adm{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--hot);border-radius:999px;padding:2px 8px}
 #cmtList time{color:var(--dim);font-size:12px}#cmtList p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #cmtList .del{margin-left:auto;background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;text-decoration:underline}
+#annBar{display:flex;gap:12px;align-items:center;justify-content:center;background:var(--accent);color:#fff;padding:10px 16px;border-radius:12px;margin:0 0 16px;font-weight:600;text-align:center}
+#annBar[hidden]{display:none}#annBar span{overflow-wrap:anywhere}#annBar button{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+a.themebtn{text-decoration:none;display:inline-block}a.themebtn[hidden]{display:none}
+.ap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}.ap h3{margin:0 0 4px}
+.ap .note{color:var(--dim);font-size:14px;margin:4px 0 12px;border:0;background:none;padding:0}.ap textarea,.ap input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px var(--font-b)}
+.ap .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;color:var(--dim);font-size:13px}.ap .btn{cursor:pointer}
+.ap .msg{min-height:1.3em;font-size:14px;margin:8px 0 0}.ap .bad{color:#ff6b6b}
+#adList{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}#adList li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+#adList button{background:none;border:0;color:var(--dim);text-decoration:underline;cursor:pointer}
+#adForm{display:flex;gap:8px}#adForm input{flex:1}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
 .navlink:hover{background:var(--panel2)}
@@ -134,8 +144,10 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
   </header>
+
+  <div id="annBar" role="status" hidden><span id="annT"></span><button type="button" id="annX" aria-label="Dismiss announcement">&times;</button></div>
 
   <main id="home" data-view="home" class="on">
     <section class="hero">
@@ -149,6 +161,24 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     <div class="finder"><input id="q" type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off"><div class="chips" id="chips" role="group" aria-label="Filter by type"></div></div>
     <div class="grid" id="grid"></div>
     <p id="none" hidden style="text-align:center;color:var(--dim);margin:30px 0">No games match. <a href="#games" id="clr" style="text-decoration:underline">Clear filters</a></p>
+  </main>
+
+  <main id="admin" data-view="admin">
+    <div class="sec"><h2>Admin panel</h2><small><a href="#home" style="text-decoration:underline">Back to games</a></small></div>
+    <section class="ap">
+      <h3>Announcement</h3>
+      <p class="note">Shows as a banner at the top of the site for every visitor. Visitors can dismiss it, and a new announcement shows again.</p>
+      <textarea id="anTxt" maxlength="300" rows="3" placeholder="Write an announcement..." aria-label="Announcement text"></textarea>
+      <div class="row"><span id="anC">0/300</span><span><button class="btn" type="button" id="anGo">Publish</button> <button class="btn ghost" type="button" id="anClr">Remove announcement</button></span></div>
+      <p id="anMsg" class="msg" role="status"></p>
+    </section>
+    <section class="ap">
+      <h3>Admins</h3>
+      <p class="note">Admins can open this panel. Type the exact username of an existing account to make it an admin.</p>
+      <ul id="adList"></ul>
+      <form id="adForm"><input id="adU" placeholder="Username" autocomplete="off" aria-label="Username to make admin" required><button class="btn" type="submit">Make admin</button></form>
+      <p id="adMsg" class="msg" role="status"></p>
+    </section>
   </main>
 
   <main id="email" data-view="email">
@@ -409,6 +439,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   function show(){
     var h=(location.hash||'').replace('#',''),g=GAMES.filter(function(x){return x.id===h})[0];
     var home=document.getElementById('home'),page=document.getElementById('game'),em=document.getElementById('email');
+    var adm=document.getElementById('admin');adm.classList.remove('on');
+    if(h==='admin'&&window.__ADMIN){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');adm.classList.add('on');document.title='Admin panel | Void Games';window.scrollTo(0,0);return}
     if(h==='email'){home.classList.remove('on');page.classList.remove('on');em.classList.add('on');document.title='Email | Void Games';window.scrollTo(0,0);return}
     em.classList.remove('on');
     if(g){
@@ -545,5 +577,40 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     }).catch(function(){b.disabled=false;$('cmtErr').textContent='Could not reach the server.'});
   };
   V.onchange(ui);window.addEventListener('hashchange',load);load();
+})();
+
+/* ---- announcement banner + admin panel ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;
+  var $=function(i){return document.getElementById(i)};
+  function dismissed(){try{return localStorage.getItem('vg_ann')}catch(e){return null}}
+  function banner(a){var bar=$('annBar');if(!a||!a.text||String(a.at)===dismissed()){bar.hidden=true;return}$('annT').textContent=a.text;bar.hidden=false;bar.dataset.at=a.at}
+  $('annX').onclick=function(){try{localStorage.setItem('vg_ann',$('annBar').dataset.at)}catch(e){}$('annBar').hidden=true};
+  function loadAnn(){return V.req('GET','/announcement').then(function(r){if(r.ok)banner(r.body)}).catch(function(){})}
+  function msg(id,t,bad){var e=$(id);e.textContent=t;e.className='msg'+(bad?' bad':'')}
+
+  function drawAdmins(list){
+    var ul=$('adList');ul.textContent='';
+    list.forEach(function(a){var li=document.createElement('li'),n=document.createElement('span');n.textContent=a.username+(a.owner?' (owner)':'');li.appendChild(n);
+      if(!a.owner){var b=document.createElement('button');b.type='button';b.textContent='Remove';b.onclick=function(){V.req('DELETE','/admin/admins?username='+encodeURIComponent(a.username)).then(function(){loadAdmins()})};li.appendChild(b)}
+      ul.appendChild(li)});
+  }
+  function loadAdmins(){V.req('GET','/admin/admins').then(function(r){if(r.ok)drawAdmins(r.body.admins||[]);else msg('adMsg',r.body.error||'Could not load admins.',1)}).catch(function(){msg('adMsg','Could not reach the server.',1)})}
+  $('adForm').onsubmit=function(e){e.preventDefault();var u=$('adU').value.trim();if(!u)return;msg('adMsg','');
+    V.req('POST','/admin/admins',{username:u}).then(function(r){if(r.ok){msg('adMsg',r.body.username+' is now an admin.');$('adU').value='';loadAdmins()}else msg('adMsg',r.body.error||'Could not add.',1)}).catch(function(){msg('adMsg','Could not reach the server.',1)})};
+  $('anTxt').oninput=function(){$('anC').textContent=this.value.length+'/300'};
+  function publish(text){msg('anMsg','');V.req('POST','/admin/announcement',{text:text}).then(function(r){
+      if(!r.ok){msg('anMsg',r.body.error||'Could not publish.',1);return}
+      msg('anMsg',text?'Published. Everyone will see it.':'Announcement removed.');if(!text){$('anTxt').value='';$('anC').textContent='0/300'}
+      try{localStorage.removeItem('vg_ann')}catch(e){}banner(r.body)}).catch(function(){msg('anMsg','Could not reach the server.',1)})}
+  $('anGo').onclick=function(){var t=$('anTxt').value.trim();if(!t){msg('anMsg','Write something first, or use Remove.',1);return}publish(t)};
+  $('anClr').onclick=function(){publish('')};
+
+  function checkAdmin(){
+    if(!V.signedIn()){setAdmin(false);return}
+    V.req('GET','/auth/me').then(function(r){setAdmin(!!(r.ok&&r.body.admin))}).catch(function(){})
+  }
+  function setAdmin(on){var was=!!window.__ADMIN;window.__ADMIN=on;$('admBtn').hidden=!on;if(on&&!was)loadAdmins();if(on!==was)window.dispatchEvent(new Event('hashchange'))}
+  V.onchange(checkAdmin);checkAdmin();loadAnn();
 })();
 </script>

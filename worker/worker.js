@@ -1,8 +1,13 @@
 // Accounts + cloud saves for hpdvoid.com. Cloudflare Worker + D1, served at api.hpdvoid.com
 // Secret: SESSION_SECRET. Var: GOOGLE_CLIENT_ID (public, set in wrangler.toml)
 const SITE = 'https://hpdvoid.com';
-const ADMINS = ['hpd_void']; // usernames are unique (case-insensitive), so only the real owner can hold this name
-const isAdmin = n => ADMINS.includes(String(n).toLowerCase());
+const OWNER = 'hpd_void'; // permanent admin; usernames are unique (case-insensitive), so only the real owner can hold this name
+const isOwner = n => String(n).toLowerCase() === OWNER;
+async function isAdmin(env, t) {
+  if (!t) return false;
+  if (isOwner(t.name)) return true;
+  return !!(await env.DB.prepare('SELECT 1 AS x FROM admins WHERE user_id = ?').bind(t.id).first());
+}
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
 const cors = { 'Access-Control-Allow-Origin': SITE, 'Vary': 'Origin' };
@@ -126,8 +131,8 @@ export default {
       if (req.method === 'GET') {
         if (!/^[a-z0-9-]{1,60}$/.test(game)) return json({ error: 'Bad game.' }, 400);
         const t = await readToken(env, req);
-        const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, c.body, c.created FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? AND (SELECT COUNT(*) FROM reports r WHERE r.comment_id = c.id) < 3 ORDER BY c.id DESC LIMIT 50').bind(game).all();
-        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, admin: isAdmin(r.username), mine: !!t && t.id === r.user_id })) });
+        const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, c.body, c.created, EXISTS(SELECT 1 FROM admins a WHERE a.user_id = c.user_id) AS adm FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? AND (SELECT COUNT(*) FROM reports r WHERE r.comment_id = c.id) < 3 ORDER BY c.id DESC LIMIT 50').bind(game).all();
+        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, admin: !!r.adm || isOwner(r.username), mine: !!t && t.id === r.user_id })) });
       }
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to comment.' }, 401);
       if (req.method === 'POST') {
@@ -139,7 +144,7 @@ export default {
         const now = Date.now();
         const r = await env.DB.prepare('INSERT INTO comments (game, user_id, body, created) VALUES (?, ?, ?, ?)').bind(g, t.id, text, now).run();
         await note(env, 'cmt:' + t.id);
-        return json({ id: r.meta.last_row_id, user: t.name, text, at: now, admin: isAdmin(t.name), mine: true });
+        return json({ id: r.meta.last_row_id, user: t.name, text, at: now, admin: await isAdmin(env, t), mine: true });
       }
       if (req.method === 'DELETE') {
         const id = Number(u.searchParams.get('id'));
@@ -148,8 +153,49 @@ export default {
       }
     }
 
+    if (u.pathname === '/announcement' && req.method === 'GET') {
+      const r = await env.DB.prepare('SELECT text, created FROM announcements ORDER BY id DESC LIMIT 1').first();
+      return json({ text: r ? r.text : '', at: r ? r.created : 0 });
+    }
+
+    if (u.pathname.startsWith('/admin/')) {
+      const t = await readToken(env, req);
+      if (!t || !(await isAdmin(env, t))) return json({ error: 'Admins only.' }, 403);
+      if (u.pathname === '/admin/announcement' && req.method === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const text = String(b.text || '').trim();
+        if (text.length > 300) return json({ error: 'Announcements can be up to 300 characters.' }, 400);
+        const now = Date.now();
+        await env.DB.prepare('INSERT INTO announcements (text, created, by_user) VALUES (?, ?, ?)').bind(text, now, t.id).run();
+        return json({ ok: true, text, at: now });
+      }
+      if (u.pathname === '/admin/admins') {
+        if (req.method === 'GET') {
+          const rows = await env.DB.prepare('SELECT u.username FROM admins a JOIN users u ON u.id = a.user_id ORDER BY u.username').all();
+          const names = rows.results.map(r => r.username).filter(n => !isOwner(n));
+          return json({ admins: [{ username: 'HPD_void', owner: true }, ...names.map(n => ({ username: n, owner: false }))] });
+        }
+        if (req.method === 'POST') {
+          let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+          const name = String(b.username || '').trim();
+          const row = await env.DB.prepare('SELECT id, username FROM users WHERE username = ?').bind(name).first();
+          if (!row) return json({ error: 'No account has that username.' }, 404);
+          await env.DB.prepare('INSERT OR IGNORE INTO admins (user_id, by_user, created) VALUES (?, ?, ?)').bind(row.id, t.id, Date.now()).run();
+          return json({ ok: true, username: row.username });
+        }
+        if (req.method === 'DELETE') {
+          const name = String(u.searchParams.get('username') || '').trim();
+          if (isOwner(name)) return json({ error: 'The owner is always an admin.' }, 400);
+          const row = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(name).first();
+          if (row) await env.DB.prepare('DELETE FROM admins WHERE user_id = ?').bind(row.id).run();
+          return json({ ok: true });
+        }
+      }
+      return json({ error: 'Not found.' }, 404);
+    }
+
     if (u.pathname === '/auth/me' && req.method === 'GET') {
-      const t = await readToken(env, req); return t ? json({ username: t.name }) : json({ error: 'Not signed in.' }, 401);
+      const t = await readToken(env, req); return t ? json({ username: t.name, admin: await isAdmin(env, t) }) : json({ error: 'Not signed in.' }, 401);
     }
 
     if (u.pathname === '/save') {
