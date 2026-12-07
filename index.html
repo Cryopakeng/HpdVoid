@@ -88,7 +88,7 @@ a.themebtn{text-decoration:none;display:inline-block}a.themebtn[hidden]{display:
 dialog#notif{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(480px,94vw);max-height:85vh;box-shadow:0 20px 60px #0008}
 dialog#notif::backdrop{background:#0009}dialog#notif h2{margin:0 0 12px;font-size:22px}
 dialog#notif .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}
-dialog#notif .tabs{display:flex;gap:8px;margin-bottom:12px}dialog#notif .tabs button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 14px var(--font-b);cursor:pointer}
+dialog#notif .tabs{display:flex;gap:8px;margin-bottom:12px}dialog#notif .tabs button{flex:1;padding:8px 4px;font-size:13px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 14px var(--font-b);cursor:pointer}
 dialog#notif .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 dialog#notif .err{color:#ff6b6b;min-height:1.2em;font-size:14px;margin:0 0 6px}
 #ntList{list-style:none;margin:0;padding:0;display:grid;gap:8px;overflow:auto;max-height:50vh}#ntList li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
@@ -257,7 +257,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <dialog id="notif" aria-labelledby="ntTitle">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="ntTitle">Notifications</h2>
-  <div class="tabs" role="tablist"><button type="button" id="ntTabR" class="on" role="tab">Ban requests <span id="ntCR"></span></button><button type="button" id="ntTabB" role="tab">Banned people <span id="ntCB"></span></button></div>
+  <div class="tabs" role="tablist"><button type="button" id="ntTabR" class="on" role="tab">Ban requests <span id="ntCR"></span></button><button type="button" id="ntTabB" role="tab">Banned people <span id="ntCB"></span></button><button type="button" id="ntTabP" role="tab">Reports <span id="ntCP"></span></button></div>
   <p id="ntMsg" class="err" role="alert"></p>
   <ul id="ntList"></ul>
 </dialog>
@@ -653,7 +653,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 
   function checkAdmin(){
     if(!V.signedIn()){setAdmin(false);return}
-    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;if(window.__cmtUi)window.__cmtUi();setAdmin(!!(r.ok&&r.body.admin));window.__PENDING=r.ok?(r.body.pending||0):0;if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
+    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;if(window.__cmtUi)window.__cmtUi();setAdmin(!!(r.ok&&r.body.admin));window.__PENDING=r.ok?((r.body.pending||0)+(r.body.reports||0)):0;if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
   }
   function setAdmin(on){var was=!!window.__ADMIN;window.__ADMIN=on;$('admBtn').hidden=!on;if(on&&!was)loadAdmins();if(on!==was)window.dispatchEvent(new Event('hashchange'))}
   V.onchange(checkAdmin);checkAdmin();loadAnn();
@@ -699,8 +699,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 (function(){
   var V=window.VoidSync,dlg=$id('notif');function $id(i){return document.getElementById(i)}
   if(!V||!dlg||!dlg.showModal)return;
-  var tab='r',me='',reqs=[],bans=[],DUR={'3600000':'1 hour','86400000':'1 day','259200000':'3 days','604800000':'7 days','2592000000':'30 days','0':'permanent'};
-  function pendingCount(){return me==='owner'?reqs.length:0}
+  var tab='r',me='',reqs=[],bans=[],reps=[],DUR={'3600000':'1 hour','86400000':'1 day','259200000':'3 days','604800000':'7 days','2592000000':'30 days','0':'permanent'};
+  function pendingCount(){return (me==='owner'?reqs.length:0)+reps.length}
   function paintBadge(n){var d=document.querySelector('#notifBtn .dot');d.textContent=n;d.hidden=!n}
   function btn(label,cls,fn){var b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}
   function item(ul,main,sub,btns){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b');b.textContent=main;d.appendChild(b);
@@ -708,13 +708,19 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     if(btns&&btns.length){var a=document.createElement('div');a.className='acts';btns.forEach(function(x){a.appendChild(x)});li.appendChild(a)}ul.appendChild(li)}
   function err(t){$id('ntMsg').textContent=t||''}
   function draw(){
-    var ul=$id('ntList');ul.textContent='';$id('ntTabR').classList.toggle('on',tab==='r');$id('ntTabB').classList.toggle('on',tab==='b');
+    var ul=$id('ntList');ul.textContent='';$id('ntTabR').classList.toggle('on',tab==='r');$id('ntTabB').classList.toggle('on',tab==='b');$id('ntTabP').classList.toggle('on',tab==='p');$id('ntCP').textContent=reps.length?'('+reps.length+')':'';
     $id('ntCR').textContent=reqs.length?'('+reqs.length+')':'';$id('ntCB').textContent=bans.length?'('+bans.length+')':'';
     if(tab==='r'){
       if(!reqs.length)item(ul,me==='owner'?'No ban requests waiting.':'You have not requested any bans.');
       reqs.forEach(function(q){var len=DUR[String(q.duration)]||'custom',sub=(me==='owner'?q.by_name+' wants to ban for ':'Length: ')+len+(q.reason?' — '+q.reason:'');
         if(me==='owner')item(ul,q.target,sub,[btn('Accept','ok',function(){decide(q.id,true)}),btn('Decline','',function(){decide(q.id,false)})]);
         else item(ul,q.target+' — '+q.status,sub)});
+    }else if(tab==='p'){
+      if(!reps.length)item(ul,'No reported comments.');
+      reps.forEach(function(x){var g=(window.__G||[]).filter(function(y){return y.id===x.game})[0];
+        var main=x.user+' on '+(g?g.name:x.game),sub='\u201c'+x.text+'\u201d \u2014 '+x.count+' report'+(x.count===1?'':'s')+(x.hidden?' (hidden from everyone)':'');
+        item(ul,main,sub,[btn('Delete comment','ok',function(){if(confirm('Delete this comment by '+x.user+'? This cannot be undone.'))V.req('DELETE','/comments?id='+x.id).then(function(r){if(!r.ok)err(r.body.error||'Could not delete.');load(true)})}),
+          btn(x.hidden?'Restore':'Dismiss','',function(){V.req('POST','/admin/reports/dismiss',{id:x.id}).then(function(r){if(!r.ok)err(r.body.error||'Could not save.');load(true)})})])});
     }else{
       if(!bans.length)item(ul,'No one is banned right now.');
       bans.forEach(function(x){item(ul,x.username,(x.permanent?'Permanent':'Until '+new Date(x.until).toLocaleString())+(x.reason?' — '+x.reason:''),
@@ -723,13 +729,13 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     paintBadge(pendingCount());
   }
   function load(refreshPanel){
-    return Promise.all([V.req('GET','/admin/ban-requests'),V.req('GET','/admin/bans')]).then(function(a){
-      if(!a[0].ok||!a[1].ok){err(a[0].body.error||a[1].body.error||'Could not load notifications.');return}
-      err('');me=a[0].body.me;reqs=a[0].body.requests;bans=a[1].body.bans;draw();if(refreshPanel){window.dispatchEvent(new Event('vgadmin'));window.dispatchEvent(new Event('vgrefresh'))}
+    return Promise.all([V.req('GET','/admin/ban-requests'),V.req('GET','/admin/bans'),V.req('GET','/admin/reports')]).then(function(a){
+      if(!a[0].ok||!a[1].ok||!a[2].ok){err(a[0].body.error||a[1].body.error||a[2].body.error||'Could not load notifications.');return}
+      err('');me=a[0].body.me;reqs=a[0].body.requests;bans=a[1].body.bans;reps=a[2].body.reports;draw();if(refreshPanel){window.dispatchEvent(new Event('vgadmin'));window.dispatchEvent(new Event('vgrefresh'))}
     }).catch(function(){err('Could not reach the server.')});
   }
   function decide(id,acc){V.req('POST','/admin/ban-requests/decide',{id:id,accept:acc}).then(function(r){if(!r.ok)err(r.body.error||'Could not save.');load(true)})}
-  $id('ntTabR').onclick=function(){tab='r';draw()};$id('ntTabB').onclick=function(){tab='b';draw()};
+  $id('ntTabR').onclick=function(){tab='r';draw()};$id('ntTabB').onclick=function(){tab='b';draw()};$id('ntTabP').onclick=function(){tab='p';draw()};
   $id('notifBtn').onclick=function(){err('');load().then(function(){dlg.showModal()})};
   dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
   // show the bell to admins and keep the badge fresh

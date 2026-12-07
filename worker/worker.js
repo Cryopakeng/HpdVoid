@@ -215,6 +215,15 @@ export default {
           return json({ ok: true });
         }
       }
+      if (u.pathname === '/admin/reports' && req.method === 'GET') {
+        const rows = await env.DB.prepare('SELECT c.id, c.game, c.body, c.created, u.username, COUNT(r.user_id) AS n FROM reports r JOIN comments c ON c.id = r.comment_id JOIN users u ON u.id = c.user_id GROUP BY c.id ORDER BY n DESC, c.id DESC LIMIT 50').all();
+        return json({ me, reports: rows.results.map(r => ({ id: r.id, game: r.game, user: r.username, text: r.body, at: r.created, count: r.n, hidden: r.n >= 3 })) });
+      }
+      if (u.pathname === '/admin/reports/dismiss' && req.method === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        await env.DB.prepare('DELETE FROM reports WHERE comment_id = ?').bind(Number(b.id)).run();
+        return json({ ok: true });
+      }
       if (u.pathname === '/admin/bans' && req.method === 'GET') {
         const rows = await env.DB.prepare('SELECT u.username, b.until, b.reason FROM bans b JOIN users u ON u.id = b.user_id WHERE b.until > ? ORDER BY b.until DESC').bind(Date.now()).all();
         return json({ me, bans: rows.results.map(r => ({ username: r.username, until: r.until, permanent: r.until >= PERM, reason: r.reason || '' })) });
@@ -272,7 +281,8 @@ export default {
       const t = await readToken(env, req); if (!t) return json({ error: 'Not signed in.' }, 401);
       const rk = await rankOf(env, t), bn = await activeBan(env, t.id);
       const pending = rk === 'owner' ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM ban_requests WHERE status = 'pending'").first()).n : 0;
-      return json({ username: t.name, admin: !!rk, rank: rk, pending, ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
+      const reports = rk ? (await env.DB.prepare('SELECT COUNT(DISTINCT comment_id) AS n FROM reports').first()).n : 0;
+      return json({ username: t.name, admin: !!rk, rank: rk, pending, reports, ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
     if (u.pathname === '/save') {
