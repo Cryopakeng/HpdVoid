@@ -87,6 +87,7 @@
 
   var api = window.VoidSync = {
     API: API,
+    req: function (m, path, body) { return call(m, path, body) },
     user: function () { return get(K.user) },
     signedIn: function () { return !!get(K.token) },
     status: function () { return { user: get(K.user), at: Number(get(K.at)) || 0 } },

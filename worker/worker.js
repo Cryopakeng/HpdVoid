@@ -55,7 +55,7 @@ async function verifyGoogle(env, cred) {
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url), ip = req.headers.get('CF-Connecting-IP') || '?';
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET,POST,PUT', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Access-Control-Max-Age': '86400' } });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Access-Control-Max-Age': '86400' } });
     ctx.waitUntil(env.DB.prepare('DELETE FROM attempts WHERE ts < ?').bind(Date.now() - 864e5).run());
 
     if (u.pathname === '/auth/register' && req.method === 'POST') {
@@ -105,6 +105,33 @@ export default {
         link = { id, username: name };
       }
       return json({ token: await makeToken(env, link), username: link.username });
+    }
+
+    if (u.pathname === '/comments') {
+      const game = String(u.searchParams.get('game') || '');
+      if (req.method === 'GET') {
+        if (!/^[a-z0-9-]{1,60}$/.test(game)) return json({ error: 'Bad game.' }, 400);
+        const t = await readToken(env, req);
+        const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, c.body, c.created FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? ORDER BY c.id DESC LIMIT 50').bind(game).all();
+        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, mine: !!t && t.id === r.user_id })) });
+      }
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to comment.' }, 401);
+      if (req.method === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const g = String(b.game || ''), text = String(b.text || '').replace(/\s+/g, ' ').trim();
+        if (!/^[a-z0-9-]{1,60}$/.test(g)) return json({ error: 'Bad game.' }, 400);
+        if (!text || text.length > 500) return json({ error: 'Comments must be 1-500 characters.' }, 400);
+        if (await tooMany(env, 'cmt:' + t.id, 5, 300000)) return json({ error: 'Slow down: wait a few minutes before commenting again.' }, 429);
+        const now = Date.now();
+        const r = await env.DB.prepare('INSERT INTO comments (game, user_id, body, created) VALUES (?, ?, ?, ?)').bind(g, t.id, text, now).run();
+        await note(env, 'cmt:' + t.id);
+        return json({ id: r.meta.last_row_id, user: t.name, text, at: now, mine: true });
+      }
+      if (req.method === 'DELETE') {
+        const id = Number(u.searchParams.get('id'));
+        await env.DB.prepare('DELETE FROM comments WHERE id = ? AND user_id = ?').bind(id, t.id).run();
+        return json({ ok: true });
+      }
     }
 
     if (u.pathname === '/auth/me' && req.method === 'GET') {

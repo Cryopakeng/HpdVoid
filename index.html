@@ -60,6 +60,12 @@ dialog#acct .err{color:#ff6b6b;min-height:1.3em;font-size:14px;margin:0 0 8px}
 dialog#acct .btn{cursor:pointer}
 dialog#acct #gBox{margin-bottom:12px;text-align:center}dialog#acct #gBtn{display:flex;justify-content:center;min-height:44px}dialog#acct .or{color:var(--dim);font-size:13px;margin:10px 0 0}
 .themebtn.signed{border-color:var(--hot)}
+.cmts{margin-top:36px}.cmts textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:16px var(--font-b);resize:vertical}
+.cmts .row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;color:var(--dim);font-size:13px}.cmts .btn{cursor:pointer}
+.cmts .cn{color:var(--dim)}.cmts .ce{color:#ff6b6b;min-height:1.3em;font-size:14px;margin:4px 0}
+#cmtList{list-style:none;margin:0;padding:0;display:grid;gap:10px}#cmtList li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#cmtList .who{font-weight:700;font-size:14px}#cmtList time{color:var(--dim);font-size:12px;margin-left:8px}#cmtList p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#cmtList .del{float:right;background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;text-decoration:underline}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
 .navlink:hover{background:var(--panel2)}
@@ -169,6 +175,13 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
           <a class="btn ghost" href="#home">More games</a>
         </div>
       </div>
+    </section>
+    <section class="cmts" id="cmts" aria-labelledby="cmtH">
+      <div class="sec"><h2 id="cmtH">Comments</h2><small id="cmtN"></small></div>
+      <form id="cmtForm"><textarea id="cmtT" maxlength="500" rows="3" placeholder="Share a tip, a score, or what you thought..." aria-label="Write a comment"></textarea><div class="row"><span id="cmtC">0/500</span><button class="btn" type="submit" id="cmtGo">Post comment</button></div></form>
+      <p id="cmtIn" class="cn" hidden>Sign in to join the conversation. <button type="button" class="btn ghost" id="cmtSign">Sign in</button></p>
+      <p id="cmtErr" class="ce" role="alert"></p>
+      <ul id="cmtList"></ul>
     </section>
     <div class="more"><div class="sec"><h2>More from Void Games</h2></div><div class="grid" id="gridMore"></div></div>
   </main>
@@ -308,6 +321,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   ];
 
   var CONTROLS={"void-adventure": [["W A S D / arrows", "Move"], ["Space", "Jump"], ["J / click", "Punch"], ["K / right-click", "Kick"], ["Q", "Black Hole"], ["E", "White Hole"], ["T", "Swap move pages"], ["Shift", "Special ability (Void: teleport combo)"], ["F / Enter / click", "Continue dialogue"], ["M", "Sound on / off"], ["G", "Visual effects on / off"], ["Phone", "Left pad to move, round buttons on the right"]], "void-brawl": [["P1 move", "A / D, jump W, crouch S"], ["P1 attack", "F punch · G kick"], ["P1 skills", "H, T, R (hold Down for alt skills)"], ["P1 special", "Y"], ["P1 counter", "V"], ["P2 move", "Arrow keys"], ["P2 attack", "K punch · L kick"], ["P2 skills", "; O I (hold Down for alt skills)"], ["P2 special", "U"], ["P2 counter", "/"], ["Block", "Hold Back"], ["Dash", "Tap Forward twice"], ["Pause", "P"], ["Rebind", "Settings → Controls (keyboard, controller)"]], "void-brawl-universe": [["P1 move", "A / D, jump W, crouch S"], ["P1 attack", "F punch · G kick"], ["P1 skills", "H, T, R (hold Down for alt skills)"], ["P1 special", "Y"], ["P1 counter", "V"], ["P2 move", "Arrow keys"], ["P2 attack", "K punch · L kick"], ["P2 skills", "; O I (hold Down for alt skills)"], ["P2 special", "U"], ["P2 counter", "/"], ["Block", "Hold Back"], ["Dash", "Tap Forward twice"], ["Pause", "P"], ["Rebind", "Settings → Controls (keyboard, controller)"]], "void-brawl-universe-hd": [["P1 move", "A / D, jump W, crouch S"], ["P1 attack", "F punch · G kick"], ["P1 skills", "H, T, R (hold Down for alt skills)"], ["P1 special", "Y"], ["P1 counter", "V"], ["P2 move", "Arrow keys"], ["P2 attack", "K punch · L kick"], ["P2 skills", "; O I (hold Down for alt skills)"], ["P2 special", "U"], ["P2 counter", "/"], ["Block", "Hold Back"], ["Dash", "Tap Forward twice"], ["Pause", "P"], ["Rebind", "Settings → Controls (keyboard, controller)"]], "shadow-warden": [["Arrows / A D", "Move"], ["Space / W / Up", "Jump"], ["J / X / Z / click", "Attack"], ["K / Shift / C", "Dash"], ["E", "Next weapon"], ["P", "Pause"], ["Phone", "On-screen buttons"]], "tokyo-jujutsu-adventure": [["W A S D / arrows", "Move"], ["Left click", "Attack toward the cursor"], ["Right click", "Cursed technique"], ["L / Shift", "Dodge roll"], ["E", "Talk / continue"], ["Middle click", "Black Flash (train it first)"], ["Esc", "Pause / resume"]], "jujutsu-rpg": [["W A S D", "Move"], ["Mouse", "Aim"], ["Hold left mouse", "Attack"], ["1 – 4", "Equipped cursed techniques"], ["Space / right mouse", "Dodge"], ["Q", "Reverse technique"]], "dodger-2d": [["A / D or arrows", "Move"], ["Drag", "Move on touch screens"], ["Click / Space", "Start and restart"], ["P / Esc", "Pause"], ["M", "Music on / off"], ["R", "Revive (costs coins)"]], "void-raider": [["Arrows / W A S D", "Move (or drag on touch screens)"], ["Auto-fire", "Hold Space when auto-fire is off"], ["B / Shift", "Pulse bomb"]], "void-soccer": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Shoot (hold to charge)"], ["K", "Pass"], ["L", "Tackle"], ["Q", "Switch player"], ["F", "Super (needs the ball)"], ["Rebind", "Keyboard or controller in settings"]], "sonic-run": [["Arrows / A D", "Move"], ["Space / Z", "Jump"], ["Up / W · Down / S", "Look up · crouch, spin dash"], ["Shift / X", "Boost"], ["E", "Super form"], ["C", "Ability"], ["Rebind", "Pause menu → Controls"]], "voidborn": [["A / D or arrows", "Move"], ["W / Up / Space", "Jump"]], "void-city": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["V", "Void flight (Space up, C down)"], ["Click", "Punch"], ["F", "Ability"], ["E", "Talk / drive car / fly helicopter"], ["I", "Inventory"], ["M", "Map"], ["Mouse / arrows", "Look around (click the game first)"], ["Esc", "Pause"]], "void-front": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "void-front-1916": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "void-front-3": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "void-front-nuclear-war": [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "battle-front-worldwide-warfare": [["Map", "Click a country or island to select it · drag to move · scroll to zoom"], ["Right-click", "War options / build menu"], ["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]], "battle-front-story-mode": [["Story", "Pick a game file, then follow the missions. Each chapter plays like its Battle Front game."], ["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["C", "Crouch / slide"], ["Click", "Fire"], ["Right-click", "Aim"], ["R", "Reload"], ["G", "Grenade"], ["F", "Hero power"], ["1 2 3", "Primary / secondary / artillery"], ["V", "First / third person"], ["E", "Punch / grab"], ["Q", "Drag a downed teammate"], ["H", "Use medkit"], ["I", "Inventory"], ["N", "Nuclear strike (General)"], ["M", "Music"], ["Esc", "Pause"]]};
+  window.__G=GAMES;
   var ORDER=['void-adventure','void-brawl','void-brawl-universe','void-brawl-universe-hd','shadow-warden','tokyo-jujutsu-adventure','jujutsu-rpg','dodger-2d','void-raider','void-soccer','sonic-run','voidborn','catch','void-city','void-front-1916','void-front','void-front-3','void-front-nuclear-war','battle-front-worldwide-warfare','battle-front-story-mode'];
   GAMES.sort(function(a,b){return ORDER.indexOf(a.id)-ORDER.indexOf(b.id)});
 
@@ -489,4 +503,37 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   paintBtn();
 })();
 
+
+/* ---- comments ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;
+  var $=function(i){return document.getElementById(i)},cur='';
+  function gid(){var id=location.hash.replace('#','');return window.__G&&window.__G.some(function(g){return g.id===id})?id:''}
+  function ago(t){var m=Math.floor((Date.now()-t)/6e4);if(m<1)return 'just now';if(m<60)return m+' min ago';var h=Math.floor(m/60);if(h<24)return h+' h ago';var d=Math.floor(h/24);return d<30?d+' d ago':new Date(t).toLocaleDateString()}
+  function draw(list){
+    var ul=$('cmtList');ul.textContent='';$('cmtN').textContent=list.length?list.length+(list.length>=50?'+':'')+' comment'+(list.length===1?'':'s'):'';
+    if(!list.length){var e=document.createElement('li');e.textContent='No comments yet. Be the first!';e.style.color='var(--dim)';ul.appendChild(e)}
+    list.forEach(function(c){
+      var li=document.createElement('li'),w=document.createElement('span'),t=document.createElement('time'),p=document.createElement('p');
+      w.className='who';w.textContent=c.user;t.textContent=ago(c.at);p.textContent=c.text;
+      if(c.mine){var d=document.createElement('button');d.type='button';d.className='del';d.textContent='Delete';d.onclick=function(){V.req('DELETE','/comments?id='+c.id).then(load)};li.appendChild(d)}
+      li.appendChild(w);li.appendChild(t);li.appendChild(p);ul.appendChild(li);
+    });
+  }
+  function ui(){var on=V.signedIn();$('cmtForm').hidden=!on;$('cmtIn').hidden=on}
+  function load(){
+    cur=gid();ui();$('cmts').hidden=!cur;if(!cur)return;$('cmtErr').textContent='';
+    V.req('GET','/comments?game='+encodeURIComponent(cur)).then(function(r){if(cur===gid()){if(r.ok)draw(r.body.comments||[]);else $('cmtErr').textContent='Comments could not load right now.'}}).catch(function(){$('cmtErr').textContent='Comments need an internet connection.'});
+  }
+  $('cmtT').oninput=function(){$('cmtC').textContent=this.value.length+'/500'};
+  $('cmtSign').onclick=function(){$('acctBtn').click()};
+  $('cmtForm').onsubmit=function(e){
+    e.preventDefault();var t=$('cmtT').value.trim();if(!t)return;var b=$('cmtGo');b.disabled=true;$('cmtErr').textContent='';
+    V.req('POST','/comments',{game:cur,text:t}).then(function(r){
+      b.disabled=false;if(!r.ok){$('cmtErr').textContent=r.body.error||'Could not post.';return}
+      $('cmtT').value='';$('cmtC').textContent='0/500';load();
+    }).catch(function(){b.disabled=false;$('cmtErr').textContent='Could not reach the server.'});
+  };
+  V.onchange(ui);window.addEventListener('hashchange',load);load();
+})();
 </script>
