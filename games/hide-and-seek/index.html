@@ -673,6 +673,7 @@ function resolveGuess(s){
     s.mark='miss';s.shake=.3;
     say('Nobody here… 😶',1200);
   }
+  if(alive().length===0){after(900,()=>{G.busy=false;endMatch(true)});return}
   after(1500,afterGuess);
 }
 function afterGuess(){
@@ -700,7 +701,7 @@ function endMatch(seekerWins){
   const won=meSeeker===seekerWins;
   const earned=(G.mode.killer&&meSeeker)?G.caught:(won?1:0);
   if(earned){save.coins+=earned;persist()}
-  after(1600,()=>{
+  after(G.caught&&alive().length===0?700:1600,()=>{
     $('endCoin').textContent=earned?`+${earned} 🪙${G.mode.killer&&meSeeker?' ('+earned+' found)':''}  (you have ${save.coins})`:'';
     $('endEmoji').textContent=won?'🏆':'😵';
     $('endTitle').textContent=won?'You win!':'You lose!';
