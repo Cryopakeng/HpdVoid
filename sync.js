@@ -119,14 +119,78 @@
     return call('POST', path, body).then(function (r) {
       if (!r.ok) return { ok: false, error: r.body.error || 'Something went wrong. Try again.' };
       set(K.token, r.body.token); set(K.user, r.body.username); del(K.base); del(K.hash);
-      emit();
+      emit(); checkBan();
       return { ok: true, username: r.body.username };
     }).catch(function () { return { ok: false, error: 'Could not reach the server. Check your connection.' } });
   }
+
+
+  // ---- ban lock-out: a banned, signed-in person sees only this screen on every page ----
+  var PERM = 4102444800000, banEl = null, banTick = null;
+  function human(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return d ? d + 'd ' + h + 'h ' + m + 'm ' + x + 's' : h ? h + 'h ' + m + 'm ' + x + 's' : m + 'm ' + x + 's';
+  }
+  function headline(ms) {
+    var d = Math.ceil(ms / 864e5); if (ms > 864e5 - 1) return 'You are banned for ' + d + (d === 1 ? ' day' : ' days');
+    var h = Math.ceil(ms / 36e5); if (ms > 36e5) return 'You are banned for ' + h + (h === 1 ? ' hour' : ' hours');
+    var m = Math.max(1, Math.ceil(ms / 6e4)); return 'You are banned for ' + m + (m === 1 ? ' minute' : ' minutes');
+  }
+  function hideBan() {
+    if (banTick) { clearInterval(banTick); banTick = null; }
+    if (banEl) { banEl.remove(); banEl = null; }
+    del('vg_ban');
+    if (document.body) { document.body.removeAttribute('inert'); document.body.style.visibility = ''; }
+  }
+  function showBan(b) {
+    set('vg_ban', JSON.stringify({ until: b.until, reason: b.reason || '' }));
+    if (banEl) return;
+    function build() {
+      if (banEl) return;
+      var perm = b.until >= PERM;
+      var el = document.createElement('div'); el.id = 'vgBan'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'vgBanT');
+      el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0b0618;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#fff;cursor:default';
+      var box = document.createElement('div');
+      box.style.cssText = 'max-width:440px;width:100%;box-sizing:border-box;text-align:center;background:#1b0f33;border:2px solid #b3261e;border-radius:16px;padding:28px 24px;box-shadow:0 20px 60px #000a';
+      var t = document.createElement('h1'); t.id = 'vgBanT'; t.style.cssText = 'margin:0 0 12px;font-size:26px;line-height:1.25;color:#ff6b6b';
+      var left = document.createElement('p'); left.style.cssText = 'margin:8px 0;font-size:18px;font-variant-numeric:tabular-nums';
+      var end = document.createElement('p'); end.style.cssText = 'margin:8px 0;font-size:14px;opacity:.8';
+      var why = document.createElement('p'); why.style.cssText = 'margin:12px 0 0;font-size:15px;overflow-wrap:anywhere';
+      var note = document.createElement('p'); note.style.cssText = 'margin:16px 0 0;font-size:13px;opacity:.65';
+      note.textContent = 'You cannot use Void Games while you are banned.';
+      box.appendChild(t); box.appendChild(left); box.appendChild(end); if (b.reason) { why.textContent = 'Reason: ' + b.reason; box.appendChild(why); } box.appendChild(note); el.appendChild(box);
+      document.documentElement.appendChild(el); banEl = el;
+      if (document.body) { document.body.setAttribute('inert', ''); document.body.style.visibility = 'hidden'; }
+      [].forEach.call(document.querySelectorAll('audio,video'), function (m) { try { m.pause(); } catch (e) {} });
+      [].forEach.call(document.querySelectorAll('dialog[open]'), function (d) { try { d.close(); } catch (e) {} });
+      el.addEventListener('keydown', function (e) { e.stopPropagation(); });
+      function paint() {
+        var ms = b.until - Date.now();
+        if (!perm && ms <= 0) { hideBan(); location.reload(); return; }
+        t.textContent = perm ? 'You are banned permanently' : headline(ms);
+        left.textContent = perm ? '' : 'Time left: ' + human(ms);
+        end.textContent = perm ? '' : 'Your ban ends on ' + new Date(b.until).toLocaleString();
+      }
+      paint(); banTick = setInterval(paint, 1000);
+    }
+    if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
+  }
+  function checkBan() {
+    if (!get(K.token)) { hideBan(); return Promise.resolve(); }
+    return call('GET', '/auth/me').then(function (r) {
+      if (!r.ok) return; // offline or expired login: keep whatever is showing
+      if (r.body.ban && r.body.ban.until > Date.now()) showBan(r.body.ban); else hideBan();
+    }).catch(function () {});
+  }
+  (function () { // show it instantly from the last known ban, before the network answers
+    var c = null; try { c = JSON.parse(get('vg_ban') || 'null'); } catch (e) {}
+    if (c && get(K.token) && c.until > Date.now()) showBan(c); else if (c) del('vg_ban');
+  })();
+  setInterval(function () { if (get(K.token) && document.visibilityState !== 'hidden') checkBan(); }, 60000);
 
   // Keep the cloud copy fresh while playing.
   setInterval(function () { if (get(K.token) && !busy && get(K.hash) !== hash(snapshot())) push(false) }, 20000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && get(K.token) && get(K.hash) !== hash(snapshot())) push(false, true) });
   window.addEventListener('pagehide', function () { if (get(K.token) && get(K.hash) !== hash(snapshot())) push(false, true) });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reconcile); else reconcile();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { reconcile(); checkBan(); }); else { reconcile(); checkBan(); }
 })();
