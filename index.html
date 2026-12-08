@@ -266,7 +266,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <dialog id="notif" aria-labelledby="ntTitle">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="ntTitle">Notifications</h2>
-  <div class="tabs" role="tablist"><button type="button" id="ntTabF" class="on" role="tab">Friend requests <span id="ntCF"></span></button><button type="button" id="ntTabS" role="tab">Friend accept pending <span id="ntCS"></span></button><button type="button" id="ntTabR" role="tab" hidden>Ban requests <span id="ntCR"></span></button><button type="button" id="ntTabB" role="tab" hidden>Banned people <span id="ntCB"></span></button><button type="button" id="ntTabP" role="tab" hidden>Reports <span id="ntCP"></span></button></div>
+  <div class="tabs" role="tablist"><button type="button" id="ntTabF" class="on" role="tab">Friend requests <span id="ntCF"></span></button><button type="button" id="ntTabG" role="tab">Game invites <span id="ntCG"></span></button><button type="button" id="ntTabS" role="tab">Friend accept pending <span id="ntCS"></span></button><button type="button" id="ntTabR" role="tab" hidden>Ban requests <span id="ntCR"></span></button><button type="button" id="ntTabB" role="tab" hidden>Banned people <span id="ntCB"></span></button><button type="button" id="ntTabP" role="tab" hidden>Reports <span id="ntCP"></span></button></div>
   <p id="ntMsg" class="err" role="alert"></p>
   <ul id="ntList"></ul>
 </dialog>
@@ -713,8 +713,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 (function(){
   var V=window.VoidSync,dlg=$id('notif');function $id(i){return document.getElementById(i)}
   if(!V||!dlg||!dlg.showModal)return;
-  var tab='f',fr={friends:[],incoming:[],outgoing:[]},me='',reqs=[],bans=[],reps=[],DUR={'3600000':'1 hour','86400000':'1 day','259200000':'3 days','604800000':'7 days','2592000000':'30 days','0':'permanent'};
-  function pendingCount(){return fr.incoming.length+(window.__ADMIN?(me==='owner'?reqs.length:0)+reps.length:0)}
+  var tab='f',fr={friends:[],incoming:[],outgoing:[],invites:[]},me='',reqs=[],bans=[],reps=[],DUR={'3600000':'1 hour','86400000':'1 day','259200000':'3 days','604800000':'7 days','2592000000':'30 days','0':'permanent'};
+  function pendingCount(){return fr.incoming.length+fr.invites.length+(window.__ADMIN?(me==='owner'?reqs.length:0)+reps.length:0)}
   function paintBadge(n){var d=document.querySelector('#notifBtn .dot');d.textContent=n;d.hidden=!n}
   function btn(label,cls,fn){var b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}
   function item(ul,main,sub,btns){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b');b.textContent=main;d.appendChild(b);
@@ -723,12 +723,18 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   function err(t){$id('ntMsg').textContent=t||''}
   function draw(){
     if(!window.__ADMIN&&(tab==='r'||tab==='b'||tab==='p'))tab='f';
-    ['R','B','P'].forEach(function(k){$id('ntTab'+k).hidden=!window.__ADMIN});$id('ntTabF').classList.toggle('on',tab==='f');$id('ntTabS').classList.toggle('on',tab==='s');$id('ntCF').textContent=fr.incoming.length?'('+fr.incoming.length+')':'';$id('ntCS').textContent=fr.outgoing.length?'('+fr.outgoing.length+')':'';
+    ['R','B','P'].forEach(function(k){$id('ntTab'+k).hidden=!window.__ADMIN});$id('ntTabF').classList.toggle('on',tab==='f');$id('ntTabS').classList.toggle('on',tab==='s');$id('ntTabG').classList.toggle('on',tab==='g');$id('ntCG').textContent=fr.invites.length?'('+fr.invites.length+')':'';$id('ntCF').textContent=fr.incoming.length?'('+fr.incoming.length+')':'';$id('ntCS').textContent=fr.outgoing.length?'('+fr.outgoing.length+')':'';
     var ul=$id('ntList');ul.textContent='';$id('ntTabR').classList.toggle('on',tab==='r');$id('ntTabB').classList.toggle('on',tab==='b');$id('ntTabP').classList.toggle('on',tab==='p');$id('ntCP').textContent=reps.length?'('+reps.length+')':'';
     $id('ntCR').textContent=reqs.length?'('+reqs.length+')':'';$id('ntCB').textContent=bans.length?'('+bans.length+')':'';
     if(tab==='f'){
       if(!fr.incoming.length)item(ul,'No friend requests.');
       fr.incoming.forEach(function(q){item(ul,q.user,'wants to be your friend',[btn('Accept','ok',function(){respond(q.user,true)}),btn('Decline','',function(){respond(q.user,false)})])});
+    }else if(tab==='g'){
+      if(!fr.invites.length)item(ul,'No game invites.','Friends can invite you from inside a game.');
+      fr.invites.forEach(function(q){var g=(window.__G||[]).filter(function(y){return y.id===q.game})[0],name=g?g.name:q.game;
+        var j=document.createElement('a');j.className='ok';j.textContent='Join';j.href='games/'+q.game+'/index.html?join='+encodeURIComponent(q.code);j.style.cssText='background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:8px;padding:4px 10px;text-decoration:none;font-size:14px';
+        j.onclick=function(){V.req('POST','/friends/invite/dismiss',{username:q.user})};
+        item(ul,q.user+' invited you','to play '+name+' \u00b7 room '+q.code+' \u00b7 '+Math.max(1,Math.round((Date.now()-q.at)/60000))+' min ago',[j,btn('Dismiss','',function(){V.req('POST','/friends/invite/dismiss',{username:q.user}).then(function(){loadF().then(draw);window.dispatchEvent(new Event('vgfriends'))})})])});
     }else if(tab==='s'){
       if(!fr.outgoing.length)item(ul,'No requests waiting for an answer.');
       fr.outgoing.forEach(function(q){item(ul,q.user,'Waiting for them to accept',[btn('Cancel','',function(){V.req('POST','/friends/cancel',{username:q.user}).then(function(){loadF().then(draw);window.dispatchEvent(new Event('vgfriends'))})})])});
@@ -750,7 +756,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     }
     paintBadge(pendingCount());
   }
-  function loadF(){return V.req('GET','/friends').then(function(r){if(r.ok)fr={friends:r.body.friends||[],incoming:r.body.incoming||[],outgoing:r.body.outgoing||[]};return r}).catch(function(){})}
+  function loadF(){return V.req('GET','/friends').then(function(r){if(r.ok)fr={friends:r.body.friends||[],incoming:r.body.incoming||[],outgoing:r.body.outgoing||[],invites:r.body.invites||[]};return r}).catch(function(){})}
   function respond(name,acc){V.req('POST','/friends/respond',{username:name,accept:acc}).then(function(r){if(!r.ok)err(r.body.error||'Could not save.');loadF().then(draw);window.dispatchEvent(new Event('vgfriends'))})}
   function load(refreshPanel){return Promise.all([loadF(),window.__ADMIN?loadAdmin(refreshPanel):0]).then(function(){draw()})}
   function loadAdmin(refreshPanel){
@@ -760,16 +766,16 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     }).catch(function(){err('Could not reach the server.')});
   }
   function decide(id,acc){V.req('POST','/admin/ban-requests/decide',{id:id,accept:acc}).then(function(r){if(!r.ok)err(r.body.error||'Could not save.');load(true)})}
-  $id('ntTabF').onclick=function(){tab='f';draw()};$id('ntTabS').onclick=function(){tab='s';draw()};$id('ntTabR').onclick=function(){tab='r';draw()};$id('ntTabB').onclick=function(){tab='b';draw()};$id('ntTabP').onclick=function(){tab='p';draw()};
+  $id('ntTabF').onclick=function(){tab='f';draw()};$id('ntTabS').onclick=function(){tab='s';draw()};$id('ntTabG').onclick=function(){tab='g';draw()};$id('ntTabR').onclick=function(){tab='r';draw()};$id('ntTabB').onclick=function(){tab='b';draw()};$id('ntTabP').onclick=function(){tab='p';draw()};
   $id('notifBtn').onclick=function(){err('');load().then(function(){dlg.showModal()})};
   dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
   // show the bell to admins and keep the badge fresh
   function show(){$id('notifBtn').hidden=!V.signedIn()}
-  function refreshBadge(){if(!V.signedIn()){fr={friends:[],incoming:[],outgoing:[]};paintBadge(0);return}loadF().then(function(){paintBadge(Math.max(pendingCount(),fr.incoming.length+(window.__ADMIN?(window.__PENDING||0):0)));if(dlg.open)draw()})}
+  function refreshBadge(){if(!V.signedIn()){fr={friends:[],incoming:[],outgoing:[],invites:[]};paintBadge(0);return}loadF().then(function(){paintBadge(Math.max(pendingCount(),fr.incoming.length+fr.invites.length+(window.__ADMIN?(window.__PENDING||0):0)));if(dlg.open)draw()})}
   window.addEventListener('vgadmin',function(){show();refreshBadge();if(dlg.open)load()});
   window.addEventListener('vgfriends',function(){refreshBadge()});
   V.onchange(function(){show();if(!V.signedIn()){paintBadge(0);if(dlg.open)dlg.close()}else refreshBadge()});
-  show();refreshBadge();setInterval(function(){if(V.signedIn()&&document.visibilityState!=='hidden')refreshBadge()},60000);
+  show();refreshBadge();setInterval(function(){if(V.signedIn()&&document.visibilityState!=='hidden')refreshBadge()},30000);
 })();
 
 /* ---- friends list ---- */

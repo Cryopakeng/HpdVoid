@@ -19,6 +19,7 @@ async function activeBan(env, userId) {
 async function rankOfName(env, row) { return rankOf(env, { id: row.id, name: row.username }); }
 function validDuration(d) { d = Number(d); return Number.isFinite(d) && (d === 0 || (d >= 60000 && d <= 3.2e10)) ? d : null; }
 function banMsg(b) { return b.until >= PERM ? 'You are banned from commenting.' : 'You are banned from commenting until ' + new Date(b.until).toUTCString() + '.'; }
+const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
 const cors = { 'Access-Control-Allow-Origin': SITE, 'Vary': 'Origin' };
@@ -305,7 +306,9 @@ export default {
         const f = await env.DB.prepare('SELECT u.username FROM friends x JOIN users u ON u.id = (CASE WHEN x.a_id = ?1 THEN x.b_id ELSE x.a_id END) WHERE x.a_id = ?1 OR x.b_id = ?1 ORDER BY u.username COLLATE NOCASE LIMIT 300').bind(t.id).all();
         const inc = await env.DB.prepare('SELECT u.username, r.created FROM friend_requests r JOIN users u ON u.id = r.from_id WHERE r.to_id = ? ORDER BY r.created DESC LIMIT 100').bind(t.id).all();
         const out = await env.DB.prepare('SELECT u.username, r.created FROM friend_requests r JOIN users u ON u.id = r.to_id WHERE r.from_id = ? ORDER BY r.created DESC LIMIT 100').bind(t.id).all();
-        return json({ friends: f.results.map(r => r.username), incoming: inc.results.map(r => ({ user: r.username, at: r.created })), outgoing: out.results.map(r => ({ user: r.username, at: r.created })) });
+        await env.DB.prepare('DELETE FROM invites WHERE created < ?').bind(Date.now() - INVITE_MS).run();
+        const iv = await env.DB.prepare('SELECT u.username, i.game, i.code, i.created FROM invites i JOIN users u ON u.id = i.from_id WHERE i.to_id = ? ORDER BY i.created DESC LIMIT 20').bind(t.id).all();
+        return json({ invites: iv.results.map(r => ({ user: r.username, game: r.game, code: r.code, at: r.created })), friends: f.results.map(r => r.username), incoming: inc.results.map(r => ({ user: r.username, at: r.created })), outgoing: out.results.map(r => ({ user: r.username, at: r.created })) });
       }
       if (P === '/friends/search' && M === 'GET') {
         const q = String(u.searchParams.get('q') || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
@@ -350,6 +353,18 @@ export default {
           if (b.accept) await makeFriends(t.id, other.id);
           return json({ ok: true, status: b.accept ? 'friends' : 'declined' });
         }
+        if (P === '/friends/invite') {
+          const game = String(b.game || ''), code = String(b.code || '').toUpperCase();
+          if (!['hide-and-seek', 'void-adventure'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
+          if (!/^[A-Z2-9]{5}$/.test(code)) return json({ error: 'Bad room code.' }, 400);
+          { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
+          if (!(await areFriends(t.id, other.id))) return json({ error: 'You can only invite friends.' }, 400);
+          if (await tooMany(env, 'inv:' + t.id, 30, 36e5)) return json({ error: 'Too many invites. Try again later.' }, 429);
+          await env.DB.prepare('INSERT OR REPLACE INTO invites (from_id, to_id, game, code, created) VALUES (?, ?, ?, ?, ?)').bind(t.id, other.id, game, code, Date.now()).run();
+          await note(env, 'inv:' + t.id);
+          return json({ ok: true });
+        }
+        if (P === '/friends/invite/dismiss') { await env.DB.prepare('DELETE FROM invites WHERE from_id = ? AND to_id = ?').bind(other.id, t.id).run(); return json({ ok: true }); }
         if (P === '/friends/cancel') { await env.DB.prepare('DELETE FROM friend_requests WHERE from_id = ? AND to_id = ?').bind(t.id, other.id).run(); return json({ ok: true }); }
         if (P === '/friends/remove') { await env.DB.prepare('DELETE FROM friends WHERE a_id = ? AND b_id = ?').bind(Math.min(t.id, other.id), Math.max(t.id, other.id)).run(); return json({ ok: true }); }
       }

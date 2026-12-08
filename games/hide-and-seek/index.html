@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="../../sync.js"></script><script src="../../room.js"></script>
+<head><script src="../../sync.js"></script><script src="../../room.js"></script><script src="../../invite.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Hide &amp; Seek</title>
@@ -127,6 +127,7 @@
     <div id="lobErr"></div>
     <div class="col">
       <button id="bLobStart">▶ Start game</button>
+      <button id="bLobInvite" class="alt">👥 Invite friends</button>
       <button id="bLobLeave" class="ghost">Leave room</button>
     </div>
   </div>
@@ -931,6 +932,13 @@ $('bJoin').onclick=async()=>{
 };
 $('bLobStart').onclick=()=>startOnline(NET.mode);
 $('bLobLeave').onclick=()=>{leaveRoom();show('online')};
+$('bLobInvite').onclick=()=>{if(window.VoidInvite)VoidInvite.open('hide-and-seek',()=>NET.code)};
+(function(){ // opened from an invite link: join that room once the menu is ready
+  const c=window.VoidInvite&&VoidInvite.join();if(!c)return;let n=0;
+  const t=setInterval(()=>{if(++n>60){clearInterval(t);return}
+    if(!$('menu').classList.contains('show'))return;
+    clearInterval(t);show('online');$('codeIn').value=c;$('bJoin').onclick()},250);
+})();
 
 /* ---------- input ---------- */
 function toLocal(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}

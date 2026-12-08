@@ -1,4 +1,4 @@
-<!doctype html><html><head><script src="../../sync.js"></script><script src="../../room.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><script src="../../sync.js"></script><script src="../../room.js"></script><script src="../../invite.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -359,7 +359,7 @@
 <button class="btn" id="p2Reset">Reset these keybinds</button><button class="btn" id="p2Done">Done</button></div></div>
 <div id="olPanel" style="display:none"><div class="pbox"><h2>Play Online</h2>
 <div id="olHome"><button class="btn" id="olCreate">Create a code</button><button class="btn" id="olJoin">Join a room</button><button class="btn" id="olClose">Back</button></div>
-<div id="olHost" style="display:none"><div>Give this code to your friend</div><div id="olCode"></div><div id="olHostSt">Waiting for your friend...</div><div style="margin-top:8px">Then press Done and pick any chapter. Your friend will start it too.</div><button class="btn" id="olHostDone">Done</button><button class="btn" id="olHostLeave">Close room</button></div>
+<div id="olHost" style="display:none"><div>Give this code to your friend</div><div id="olCode"></div><div id="olHostSt">Waiting for your friend...</div><div style="margin-top:8px">Then press Done and pick any chapter. Your friend will start it too.</div><button class="btn" id="olInvite">Invite friends</button><button class="btn" id="olHostDone">Done</button><button class="btn" id="olHostLeave">Close room</button></div>
 <div id="olGuest" style="display:none"><div>Type the room code</div><input id="olInput" maxlength="5" autocomplete="off" spellcheck="false"><button class="btn" id="olGo">Join</button><button class="btn" id="olGuestBack">Back</button></div>
 <div id="olMsg"></div></div></div>
 <div id="olHud"><span id="olHudT"></span><button id="olLeave">Leave</button></div>
@@ -7357,6 +7357,11 @@ $('olJoin').onclick = () => { olShow('olGuest'); $('olInput').value = ''; $('olI
 $('olGuestBack').onclick = () => olShow('olHome');
 $('olHostDone').onclick = () => { $('olPanel').style.display = 'none'; };
 $('olHostLeave').onclick = () => { olLeave(); olShow('olHome'); };
+$('olInvite').onclick = () => { if (window.VoidInvite) VoidInvite.open('void-adventure', () => OL.code); };
+{ // opened from an invite link: join that room once the menu is ready
+  const c = window.VoidInvite && VoidInvite.join();
+  if (c) { let n = 0; const t = setInterval(() => { if (++n > 80) return clearInterval(t); if (mode !== 'menu' || OL.active) return; clearInterval(t); $('btnOnline').onclick(); $('olJoin').onclick(); $('olInput').value = c; $('olGo').onclick(); }, 250); }
+}
 $('olLeave').onclick = () => { olLeave(); };
 $('olInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('olGo').onclick(); });
 $('olInput').addEventListener('keyup', e => e.stopPropagation());
