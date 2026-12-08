@@ -295,6 +295,67 @@ export default {
       return json({ username: t.name, admin: !!rk, rank: rk, pending, reports, ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
+    if (u.pathname.startsWith('/friends')) {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to use friends.' }, 401);
+      const P = u.pathname, M = req.method;
+      const find = async name => env.DB.prepare('SELECT id, username FROM users WHERE username = ? COLLATE NOCASE').bind(String(name || '').trim().slice(0, 30)).first();
+      const areFriends = async (x, y) => !!(await env.DB.prepare('SELECT 1 AS o FROM friends WHERE a_id = ? AND b_id = ?').bind(Math.min(x, y), Math.max(x, y)).first());
+      const makeFriends = async (x, y) => env.DB.prepare('INSERT OR IGNORE INTO friends (a_id, b_id, created) VALUES (?, ?, ?)').bind(Math.min(x, y), Math.max(x, y), Date.now()).run();
+      if (P === '/friends' && M === 'GET') {
+        const f = await env.DB.prepare('SELECT u.username FROM friends x JOIN users u ON u.id = (CASE WHEN x.a_id = ?1 THEN x.b_id ELSE x.a_id END) WHERE x.a_id = ?1 OR x.b_id = ?1 ORDER BY u.username COLLATE NOCASE LIMIT 300').bind(t.id).all();
+        const inc = await env.DB.prepare('SELECT u.username, r.created FROM friend_requests r JOIN users u ON u.id = r.from_id WHERE r.to_id = ? ORDER BY r.created DESC LIMIT 100').bind(t.id).all();
+        const out = await env.DB.prepare('SELECT u.username, r.created FROM friend_requests r JOIN users u ON u.id = r.to_id WHERE r.from_id = ? ORDER BY r.created DESC LIMIT 100').bind(t.id).all();
+        return json({ friends: f.results.map(r => r.username), incoming: inc.results.map(r => ({ user: r.username, at: r.created })), outgoing: out.results.map(r => ({ user: r.username, at: r.created })) });
+      }
+      if (P === '/friends/search' && M === 'GET') {
+        const q = String(u.searchParams.get('q') || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
+        if (q.length < 2) return json({ users: [] });
+        if (await tooMany(env, 'fs:' + t.id, 60, 6e4)) return json({ error: 'Searching too fast. Wait a moment.' }, 429);
+        await note(env, 'fs:' + t.id);
+        const rows = await env.DB.prepare("SELECT id, username FROM users WHERE username LIKE ? ESCAPE '\\' AND id != ? ORDER BY (username = ? COLLATE NOCASE) DESC, username COLLATE NOCASE LIMIT 8").bind(q.replace(/[_%\\]/g, '\\$&') + '%', t.id, q).all();
+        const users = [];
+        for (const r of rows.results) {
+          let rel = 'none';
+          if (await areFriends(t.id, r.id)) rel = 'friend';
+          else if (await env.DB.prepare('SELECT 1 AS o FROM friend_requests WHERE from_id = ? AND to_id = ?').bind(t.id, r.id).first()) rel = 'sent';
+          else if (await env.DB.prepare('SELECT 1 AS o FROM friend_requests WHERE from_id = ? AND to_id = ?').bind(r.id, t.id).first()) rel = 'received';
+          users.push({ user: r.username, rel });
+        }
+        return json({ users });
+      }
+      if (M === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const other = await find(b.username);
+        if (!other) return json({ error: 'No player with that username.' }, 404);
+        if (other.id === t.id) return json({ error: 'You cannot add yourself.' }, 400);
+        if (P === '/friends/request') {
+          { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
+          if (await areFriends(t.id, other.id)) return json({ error: 'You are already friends.' }, 400);
+          if (await env.DB.prepare('SELECT 1 AS o FROM friend_requests WHERE from_id = ? AND to_id = ?').bind(t.id, other.id).first()) return json({ error: 'You already sent a request to ' + other.username + '.' }, 400);
+          if (await env.DB.prepare('SELECT 1 AS o FROM friend_requests WHERE from_id = ? AND to_id = ?').bind(other.id, t.id).first()) { // they already asked you: that means yes
+            await env.DB.prepare('DELETE FROM friend_requests WHERE from_id = ? AND to_id = ?').bind(other.id, t.id).run();
+            await makeFriends(t.id, other.id);
+            return json({ ok: true, status: 'friends', user: other.username });
+          }
+          if (await tooMany(env, 'fr:' + t.id, 20, 36e5)) return json({ error: 'Too many friend requests. Try again later.' }, 429);
+          if ((await env.DB.prepare('SELECT COUNT(*) AS n FROM friend_requests WHERE from_id = ?').bind(t.id).first()).n >= 50) return json({ error: 'You have too many pending requests. Cancel some first.' }, 400);
+          if ((await env.DB.prepare('SELECT COUNT(*) AS n FROM friend_requests WHERE to_id = ?').bind(other.id).first()).n >= 100) return json({ error: 'That player has too many pending requests.' }, 400);
+          await env.DB.prepare('INSERT OR IGNORE INTO friend_requests (from_id, to_id, created) VALUES (?, ?, ?)').bind(t.id, other.id, Date.now()).run();
+          await note(env, 'fr:' + t.id);
+          return json({ ok: true, status: 'sent', user: other.username });
+        }
+        if (P === '/friends/respond') {
+          const had = await env.DB.prepare('DELETE FROM friend_requests WHERE from_id = ? AND to_id = ?').bind(other.id, t.id).run();
+          if (!had.meta.changes) return json({ error: 'That request is gone.' }, 404);
+          if (b.accept) await makeFriends(t.id, other.id);
+          return json({ ok: true, status: b.accept ? 'friends' : 'declined' });
+        }
+        if (P === '/friends/cancel') { await env.DB.prepare('DELETE FROM friend_requests WHERE from_id = ? AND to_id = ?').bind(t.id, other.id).run(); return json({ ok: true }); }
+        if (P === '/friends/remove') { await env.DB.prepare('DELETE FROM friends WHERE a_id = ? AND b_id = ?').bind(Math.min(t.id, other.id), Math.max(t.id, other.id)).run(); return json({ ok: true }); }
+      }
+      return json({ error: 'Not found.' }, 404);
+    }
+
     if (u.pathname === '/save') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Not signed in.' }, 401);
       if (req.method === 'GET') {
