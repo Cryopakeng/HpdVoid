@@ -80,7 +80,7 @@ export default {
       const origin = req.headers.get('Origin');
       if (origin !== SITE && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
       const name = decodeURIComponent(u.pathname.slice(6));
-      if (!/^void-[a-z0-9]{5}$/.test(name)) return new Response('Bad room', { status: 400 });
+      if (!/^(void|hs)-[a-z0-9]{5}$/.test(name)) return new Response('Bad room', { status: 400 });
       if (await tooMany(env, 'room:' + ip, 30, 60000)) return new Response('Slow down', { status: 429 });
       await note(env, 'room:' + ip);
       return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(req);
@@ -329,12 +329,23 @@ export class Room {
     server.send(JSON.stringify({ t: 'hi', id }));
     this.broadcast();
     server.addEventListener('message', ev => {
-      if (typeof ev.data !== 'string' || ev.data.length > 1500) return;
+      if (typeof ev.data !== 'string' || ev.data.length > 12000) return;
       const now = Date.now();
       if (now - peer.windowStart > 1000) { peer.windowStart = now; peer.count = 0; }
-      if (++peer.count > 40) return; // at most 40 updates a second per player
+      if (++peer.count > 60) return; // at most 60 messages a second per player
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m && m.t === 'p' && m.d && typeof m.d === 'object' && !Array.isArray(m.d)) { peer.presence = m.d; this.broadcast(); }
+      if (m && m.t === 'p' && m.d && typeof m.d === 'object' && !Array.isArray(m.d)) {
+        if (JSON.stringify(m.d).length > 1500) return; // presence stays small
+        peer.presence = m.d; this.broadcast();
+      } else if (m && m.t === 'm' && m.m && typeof m.m === 'object' && !Array.isArray(m.m)) {
+        // private messages: { m: { <peerId>: data, ... } } is delivered only to the named players
+        let n = 0;
+        for (const to in m.m) {
+          if (++n > 6) break;
+          const target = this.peers.get(to);
+          if (target && to !== id) { try { target.ws.send(JSON.stringify({ t: 'm', from: id, d: m.m[to] })); } catch (e) {} }
+        }
+      }
     });
     const drop = () => { if (this.peers.delete(id)) this.broadcast(); };
     server.addEventListener('close', drop);

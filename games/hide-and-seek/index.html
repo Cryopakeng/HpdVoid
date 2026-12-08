@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script src="../../sync.js"></script>
+<head><script src="../../sync.js"></script><script src="../../room.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Hide &amp; Seek</title>
@@ -66,6 +66,13 @@
   .sw{width:1.9em;height:1.9em}
   .sw:disabled{opacity:.35;cursor:not-allowed}
   .hatb:disabled{opacity:.45}
+  #codeIn{font:inherit;font-size:1.5em;text-align:center;letter-spacing:.3em;text-transform:uppercase;padding:.35em .5em;border-radius:.6em;border:.15em solid #8fd19e;background:#12301b;color:#fff;width:6.5em;outline:none}
+  #codeIn:focus{border-color:#ffd43b}
+  #onErr,#lobErr{color:#ffb3b3;min-height:1.2em;font-size:.95em;max-width:30em}
+  #lobCode{color:#ffd43b;letter-spacing:.2em}
+  .lobp{background:rgba(0,0,0,.3);border-radius:.6em;padding:.35em 1.2em;font-size:1.15em;min-width:12em}
+  .mcard.sel{outline:.18em solid #ffd43b}
+  #endWait{opacity:.8}
 </style>
 </head>
 <body>
@@ -95,9 +102,32 @@
   <div id="mode" class="screen">
     <h2>Choose mode</h2>
     <div class="col">
-      <button id="bOnline" disabled>🌐 Online <span class="tag">Coming soon</span></button>
+      <button id="bOnline">🌐 Online</button>
       <button id="bOffline">🤖 Offline (with bots)</button>
       <button id="bModeBack" class="ghost">← Back</button>
+    </div>
+  </div>
+
+  <div id="online" class="screen">
+    <h2>Online</h2>
+    <p class="sub">Play with friends. One person creates a room, the others join with its code. Empty spots are filled by bots.</p>
+    <div class="col">
+      <button id="bCreate">➕ Create a room</button>
+      <div class="row" style="align-items:center"><input id="codeIn" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false"><button id="bJoin" class="alt" style="min-width:0">Join</button></div>
+      <div id="onErr"></div>
+      <button id="bOnBack" class="ghost">← Back</button>
+    </div>
+  </div>
+
+  <div id="lobby" class="screen">
+    <h2>Room <span id="lobCode"></span></h2>
+    <p class="sub" id="lobSub"></p>
+    <div id="lobList" class="col"></div>
+    <div id="lobModes" class="grid" style="max-width:37em"></div>
+    <div id="lobErr"></div>
+    <div class="col">
+      <button id="bLobStart">▶ Start game</button>
+      <button id="bLobLeave" class="ghost">Leave room</button>
     </div>
   </div>
 
@@ -137,6 +167,7 @@
     <h2 id="endTitle"></h2>
     <p class="sub" id="endText"></p>
     <p class="sub" id="endCoin" style="color:#ffd43b;font-weight:bold;font-size:1.5em"></p>
+    <p class="sub" id="endWait"></p>
     <div class="col" style="margin-top:.6em">
       <button id="bAgain">↻ Play again</button>
       <button id="bEndMenu" class="ghost">Main menu</button>
@@ -203,7 +234,7 @@ function show(id){
   $('coinChip').textContent='🪙 '+save.coins;
   $('coinChip').classList.toggle('show',id!=null&&id!=='end'&&id!=='packRes');
 }
-function toMenu(){G=null;show('menu')}
+function toMenu(){if(NET.active)leaveRoom();G=null;show('menu')}
 function fit(){app.style.fontSize=(app.clientWidth/960*16)+'px'}
 addEventListener('resize',fit);fit();
 
@@ -223,7 +254,7 @@ $('bModeBack').onclick=toMenu;
 $('bSkinBack').onclick=toMenu;
 $('bOffline').onclick=()=>{buildModes();show('modes')};
 $('bModesBack').onclick=()=>show('mode');
-$('bAgain').onclick=()=>startMatch(lastMode);
+$('bAgain').onclick=()=>{if(NET.active&&NET.role==='host')startOnline(lastMode);else startMatch(lastMode)};
 $('bPacks').onclick=()=>{buildPacks();show('packs')};
 $('bPacksBack').onclick=toMenu;
 $('bEndMenu').onclick=toMenu;
@@ -432,6 +463,7 @@ function drawSpot(c,s,t){
 
 /* ---------- game state ---------- */
 let G=null;
+const NET={active:false,role:null,code:'',room:null,myId:'',hostId:'',sawHost:false,acc:0,mode:'classic',unP:null,unM:null};
 const BOT_NAMES=['Mia','Leo','Zed','Nova','Rex','Kai'];
 const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -439,24 +471,26 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function after(ms,fn){G.timers.push({t:ms/1000,fn,gen:G.gen})}
 let GEN=0;
 
-function startMatch(modeId){
+function startMatch(modeId,humans){
   if(typeof modeId!=='string'||!MODES[modeId]||!save.modes.includes(modeId))modeId='classic';
   lastMode=modeId;const mode=MODES[modeId];MAX_FAIL=mode.maxFail;
   show(null);
   const names=[...BOT_NAMES].sort(()=>Math.random()-.5);
   const players=[{id:0,name:save.name||'Player',me:true,sk:{...skin}}];
-  const used=new Set([skin.color]);
-  for(let i=0;i<mode.players-1;i++){
+  (humans||[]).slice(0,mode.players-1).forEach(h=>players.push({id:players.length,name:h.name,me:false,human:true,peerId:h.peerId,sk:h.sk}));
+  const used=new Set(players.map(p=>p.sk.color));
+  for(let bi=0;players.length<mode.players;bi++){
     let col;do{col=pick(ALL_COLORS)}while(used.has(col)&&used.size<ALL_COLORS.length);used.add(col);
-    players.push({id:i+1,name:names[i],me:false,sk:{color:col,hat:pick(ALL_HATS)}});
+    players.push({id:players.length,name:names[bi%names.length],me:false,sk:{color:col,hat:pick(ALL_HATS)}});
   }
   players.forEach(p=>{p.role=null;p.state='idle';p.moving=false;p.spot=null;p.x=480;p.y=310;});
   G={
     t:0,gen:++GEN,mode,timers:[],hideLeft:0,players,me:players[0],seeker:null,seekers:[],
     spots:SPOT_DEFS.map(([x,y,type])=>({x,y,type,occupant:null,mark:null,shake:0})),
-    phase:'roles',failed:0,chances:0,foundSeries:0,busy:false,toast:null,mouse:{x:-1,y:-1},caught:0,over:false
+    phase:'roles',failed:0,chances:0,foundSeries:0,busy:false,toast:null,mouse:{x:-1,y:-1},caught:0,over:false,net:humans?'host':null
   };
   initDeal();
+  if(humans)netStart();
 }
 
 /* ---------- role cards ---------- */
@@ -501,6 +535,7 @@ function updateDeal(dt){
     case'line':
       if(d.t>.9)dealNext('pick');break;
     case'pick':{
+      if(G.net==='host'&&!d.auto){d.auto=true;pickCard(Math.floor(Math.random()*cs.length));netRoles();break}
       const m=G.mouse;d.hover=-1;
       cs.forEach((c,i)=>{if(Math.abs(m.x-c.x)<CW/2&&Math.abs(m.y-c.y)<CH/2)d.hover=i});
       break}
@@ -509,7 +544,7 @@ function updateDeal(dt){
         const delay=i===d.picked?0:1.1;
         c.flip=1-ease(Math.max(0,Math.min(1,(d.t-delay)/.6)));
       });
-      if(d.t>3&&!d.done){d.done=true;startHide()}
+      if(d.t>3&&!d.done){d.done=true;if(G.net!=='client')startHide()}
       break;
   }
 }
@@ -577,7 +612,7 @@ function startHide(){
   G.seekers.forEach((sk,i)=>{sk.blind=true;walk(sk,480+(i-(G.seekers.length-1)/2)*48,300)});
   alive().forEach((p,i)=>{
     p.prev=p.spot;p.spot=null;p.moving=false;p.state='idle';
-    if(!p.me)after(G.mode.hideTime?rand(500,2600)+i*250:rand(900,3200)+i*350,()=>botHide(p));
+    if(!p.me&&!p.human)after(G.mode.hideTime?rand(500,2600)+i*250:rand(900,3200)+i*350,()=>botHide(p));
   });
   for(const s of G.spots){s.occupant=null;s.mark=null}
 }
@@ -607,7 +642,7 @@ function checkAllHidden(){
 }
 function nextSeeker(){if(G.seekers.length>1){G.seeker=G.seekers[(G.seekers.indexOf(G.seeker)+1)%G.seekers.length]}}
 function beginGuessing(){
-  if(!G.seeker.me)botSeek();
+  if(!G.seeker.me&&!G.seeker.human)botSeek();
 }
 function botSeek(){
   after(rand(1000,1700),()=>{
@@ -659,6 +694,7 @@ function afterGuess(){
 }
 
 function endMatch(seekerWins){
+  if(G.net==='host')netEnd(seekerWins);
   G.phase='end';G.over=true;G.seekers.forEach(p=>p.blind=false);
   const meSeeker=G.me.role==='seeker';
   const won=meSeeker===seekerWins;
@@ -674,9 +710,226 @@ function endMatch(seekerWins){
       :seekerWins
       ?`${G.seeker.me?'You':G.seeker.name} found every hider.`
       :`The hiders outsmarted ${G.seeker.me?'you':G.seeker.name} in ${MAX_FAIL} rounds.`;
+    $('bAgain').style.display=G.net==='client'?'none':'';$('endWait').textContent=G.net==='client'?'Waiting for the host to start another round…':'';
     $('end').classList.add('show');
   });
 }
+
+
+/* ---------- online (the host's browser runs the match; guests send clicks and draw snapshots) ---------- */
+const roomCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c};
+const safeSkin=(c,h)=>({color:/^#[0-9a-f]{6}$/i.test(String(c))?String(c):COLORS[5],hat:ALL_HATS.includes(h)?h:'none'});
+const onErr=t=>{$('onErr').textContent=t||''};
+const lobErr=t=>{$('lobErr').textContent=t||''};
+async function netEnter(code,role){
+  const rm=await (window.claude?window.claude.use('room'):Promise.resolve(null));
+  if(!rm||!rm.join)throw new Error('Online play is not available right now.');
+  const r=await rm.join('hs-'+code.toLowerCase());
+  NET.room=r;NET.code=code;NET.role=role;NET.active=true;NET.myId=r.id();NET.hostId='';NET.sawHost=false;
+  NET.unP=r.onPeers(netPeers);NET.unM=r.onMessage(netMsg);
+}
+function netPresence(extra){if(NET.room)NET.room.presence(Object.assign({role:NET.role,name:save.name||'Player',k:skin.color,h:skin.hat},extra||{})).catch(()=>{})}
+function leaveRoom(){
+  if(NET.unP){try{NET.unP()}catch(e){}NET.unP=null}
+  if(NET.unM){try{NET.unM()}catch(e){}NET.unM=null}
+  if(NET.room){try{NET.room.presence({role:null}).catch(()=>{});NET.room.leave()}catch(e){}}
+  NET.room=null;NET.active=false;NET.role=null;NET.hostId='';NET.sawHost=false;
+}
+const netHumans=()=>NET.room?NET.room.peers().filter(p=>p.presence&&(p.presence.role==='host'||p.presence.role==='guest')):[];
+const hostPeer=()=>netHumans().find(p=>p.presence.role==='host');
+function netSend(d){const h=hostPeer();if(h&&NET.room)NET.room.send({[h.id]:d})}
+
+function drawLobby(){
+  const hs=netHumans(),host=NET.role==='host';
+  $('lobCode').textContent=NET.code;
+  const L=$('lobList');L.innerHTML='';
+  hs.forEach(p=>{const d=document.createElement('div');d.className='lobp';d.textContent=(p.presence.role==='host'?'👑 ':'🙂 ')+(cleanName(p.presence.name)||'Player')+(p.isMe?' (you)':'');L.appendChild(d)});
+  $('bLobStart').style.display=host?'':'none';$('lobModes').style.display=host?'':'none';
+  $('lobSub').textContent=host?'Share this code with your friends. Empty spots are filled with bots.':'Waiting for the host to start the game…';
+  if(host)buildLobModes(hs.length);
+}
+function buildLobModes(n){
+  const g=$('lobModes');g.innerHTML='';
+  for(const [id,m] of Object.entries(MODES)){
+    if(!save.modes.includes(id))continue;
+    const b=document.createElement('button'),ok=n<=m.players;
+    b.className='mcard'+(m.killer?' k':'')+(NET.mode===id?' sel':'');b.disabled=!ok;
+    b.innerHTML=`${m.emoji} ${m.name}<small>${m.players} players${ok?'':' · too many people'}</small>`;
+    b.onclick=()=>{NET.mode=id;buildLobModes(n)};g.appendChild(b);
+  }
+}
+function startOnline(modeId){
+  const hs=netHumans().filter(p=>p.presence.role==='guest').map(p=>({peerId:p.id,name:cleanName(p.presence.name)||'Player',sk:safeSkin(p.presence.k,p.presence.h)}));
+  const mode=MODES[modeId]||MODES.classic;
+  if(hs.length+1>mode.players){lobErr(mode.name+' fits '+mode.players+' players. Pick another mode.');return}
+  lobErr('');netPresence({st:1});startMatch(mode===MODES[modeId]?modeId:'classic',hs);
+}
+
+function netPeers(){
+  if(!NET.active)return;
+  if(NET.role==='guest'){
+    const h=hostPeer();
+    if(h){NET.sawHost=true;NET.hostId=h.id}
+    else if(NET.sawHost){leaveRoom();G=null;show('online');onErr('The host left the room.');return}
+  }
+  if(!G||!G.net){if($('lobby').classList.contains('show'))drawLobby();return}
+  if(G.net==='host'){ // a human who left is replaced by a bot
+    const ids=new Set(netHumans().map(p=>p.id));
+    for(const p of G.players){
+      if(p.human&&!ids.has(p.peerId)){
+        p.human=false;
+        if(G.phase==='hide'&&!p.spot&&p.role==='hider'&&p.state!=='found')after(rand(600,1500),()=>botHide(p));
+        if(G.phase==='seek'&&G.seeker===p&&!G.busy)botSeek();
+      }
+    }
+  }
+}
+function netMsg(from,d){
+  if(!d||typeof d!=='object')return;
+  if(G&&G.net==='host'){
+    const p=G.players.find(x=>x.human&&x.peerId===from);if(!p)return;
+    const s=G.spots[d.s|0];if(!s)return;
+    if(d.t==='hide'){if(G.phase==='hide'&&p.role==='hider'&&p.state!=='found'&&!p.moving&&!s.occupant)hideIn(p,s)}
+    else if(d.t==='seek'){if(G.phase==='seek'&&G.seeker===p&&!G.busy&&!s.mark)seekClick(s)}
+    return;
+  }
+  if(from!==NET.hostId)return;
+  if(d.t==='start')clientStart(d);
+  else if(!G||G.net!=='client')return;
+  else if(d.t==='roles')G.pendingRoles=d.roles;
+  else if(d.t==='s')applySnap(d);
+  else if(d.t==='end'&&G.phase!=='end')endMatch(!!d.sw);
+}
+
+/* host: what each guest is allowed to know (hidden players stay secret) */
+function netStart(){
+  const map={};
+  for(const p of G.players)if(p.human){
+    map[p.peerId]={t:'start',mode:lastMode,you:p.id,pl:G.players.map(q=>({i:q.id,n:q.name,k:q.sk.color,h:q.sk.hat,hu:(q.human||q.me)?1:0}))};
+  }
+  NET.room.send(map);NET.acc=0;
+}
+function netRoles(){
+  const roles={};G.players.forEach(p=>roles[p.id]=p.role);
+  const map={};G.players.forEach(p=>{if(p.human)map[p.peerId]={t:'roles',roles}});
+  NET.room.send(map);
+}
+function netEnd(sw){
+  const map={};G.players.forEach(p=>{if(p.human)map[p.peerId]={t:'end',sw:sw?1:0}});
+  NET.room.send(map);
+}
+function snapFor(R){
+  const end=G.phase==='end',seekView=R.role==='seeker';
+  const pl=G.players.map(p=>{
+    const o={i:p.id,s:p.state,r:p.role||0,b:p.blind?1:0,j:+(p.justFound||0).toFixed(2),mv:p.moving?1:0};
+    if(p.state!=='hidden'||end||p===R){o.x=Math.round(p.x);o.y=Math.round(p.y)}
+    return o;
+  });
+  const sp=G.spots.map(s=>{
+    const o={m:s.mark?(s.mark==='hit'?2:1):0,h:+(s.shake||0).toFixed(2)},oc=s.occupant;
+    if(oc&&(end||oc===R||oc.state==='found'))o.o=oc.id;
+    else if(oc&&!seekView)o.k=1; // "taken" is only shared with hiders
+    return o;
+  });
+  return {t:'s',ph:G.phase,f:G.failed,c:G.chances,hl:+G.hideLeft.toFixed(1),cg:G.caught,bz:G.busy?1:0,sk:G.seeker?G.seeker.id:-1,pl,sp,
+    ts:G.toast?{x:G.toast.text,t:+G.toast.t.toFixed(2),m:G.toast.max}:0};
+}
+function netTick(dt){
+  if(!NET.room||G.phase==='roles')return;
+  NET.acc+=dt;if(NET.acc<.066)return;NET.acc=0;
+  const map={};
+  for(const p of G.players)if(p.human)map[p.peerId]=snapFor(p);
+  if(Object.keys(map).length)NET.room.send(map);
+}
+
+/* guest: draw what the host sends */
+function clientStart(d){
+  const mode=MODES[d.mode];if(!mode||!Array.isArray(d.pl))return;
+  MAX_FAIL=mode.maxFail;lastMode=d.mode;
+  const players=d.pl.slice(0,6).map(o=>({id:o.i|0,name:cleanName(o.n)||'Player',me:(o.i|0)===(d.you|0),human:!!o.hu,sk:safeSkin(o.k,o.h),role:null,state:'idle',moving:false,spot:null,x:480,y:310,tx:480,ty:310}));
+  const me=players.find(p=>p.me);if(!me)return;
+  G={t:0,gen:++GEN,mode,timers:[],hideLeft:0,players,me,seeker:null,seekers:[],
+    spots:SPOT_DEFS.map(([x,y,type])=>({x,y,type,occupant:null,mark:null,shake:0,taken:false})),
+    phase:'roles',failed:0,chances:0,foundSeries:0,busy:false,toast:null,mouse:{x:-1,y:-1},caught:0,over:false,net:'client'};
+  show(null);initDeal();
+}
+function applyRoles(){
+  const r=G.pendingRoles;G.pendingRoles=null;const d=G.deal;if(!d||!r)return;
+  const cs=d.cards;
+  for(const p of [G.me,...G.players.filter(q=>!q.me)]){
+    const role=r[p.id];if(role!=='seeker'&&role!=='hider')continue;
+    const c=cs.find(x=>!x.owner&&x.role===role);if(!c)continue;
+    c.owner=p;p.role=role;p.card=c;if(p.me)d.picked=cs.indexOf(c);
+  }
+  if(d.picked<0)d.picked=0;
+  d.stage='reveal';d.t=0;d.hover=-1;
+  G.seekers=G.players.filter(p=>p.role==='seeker');G.seeker=G.seekers[0];
+}
+function applySnap(m){
+  if(!Array.isArray(m.pl)||!Array.isArray(m.sp))return;
+  if(G.phase==='roles'){if(m.ph==='roles')return;G.deal=null}
+  G.phase=m.ph;G.failed=m.f|0;G.chances=m.c|0;G.hideLeft=+m.hl||0;G.caught=m.cg|0;G.busy=!!m.bz;
+  for(const o of m.pl){
+    const p=G.players.find(q=>q.id===o.i);if(!p)continue;
+    p.state=o.s;if(o.r)p.role=o.r;p.blind=!!o.b;p.justFound=+o.j||0;p.moving=!!o.mv;
+    if(o.x!=null){p.tx=o.x;p.ty=o.y;if(!p.seen){p.x=o.x;p.y=o.y;p.seen=true}}
+  }
+  G.seekers=G.players.filter(p=>p.role==='seeker');G.seeker=G.players.find(p=>p.id===m.sk)||G.seekers[0];
+  m.sp.forEach((o,i)=>{const s=G.spots[i];if(!s)return;
+    s.mark=o.m===2?'hit':o.m===1?'miss':null;s.shake=+o.h||0;
+    s.occupant=o.o!=null?G.players.find(p=>p.id===o.o)||null:null;s.taken=!!o.k});
+  G.me.spot=G.spots.find(s=>s.occupant===G.me)||null;
+  G.toast=m.ts?{text:String(m.ts.x).slice(0,80),t:+m.ts.t||0,max:+m.ts.m||1}:null;
+}
+function updateClient(dt){
+  G.t+=dt;
+  {const tgt=(G.me.role==='seeker'&&G.phase==='hide')?1:0;G.blk=(G.blk||0)+(tgt-(G.blk||0))*Math.min(1,dt*(tgt?6:4))}
+  if(G.phase==='roles'&&G.deal){if(G.deal.stage==='pick'&&G.pendingRoles)applyRoles();updateDeal(dt)}
+  for(const tm of G.timers)tm.t-=dt;
+  const due=G.timers.filter(t=>t.t<=0);G.timers=G.timers.filter(t=>t.t>0);
+  for(const t of due)if(G&&t.gen===G.gen)t.fn();
+  if(!G)return;
+  const k=Math.min(1,dt*16);
+  for(const p of G.players){if(p.tx!=null){p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}if(p.justFound>0)p.justFound-=dt*2}
+  for(const s of G.spots)if(s.shake>0)s.shake-=dt;
+  if(G.toast){G.toast.t-=dt;if(G.toast.t<=0)G.toast=null}
+}
+
+/* online menus */
+$('bOnline').onclick=()=>{onErr('');show('online')};
+$('bOnBack').onclick=()=>show('mode');
+$('bCreate').onclick=async()=>{
+  onErr('Creating room…');
+  try{
+    let ok=false;
+    for(let tries=0;tries<3&&!ok;tries++){
+      const code=roomCode();await netEnter(code,'host');netPresence();
+      await new Promise(r=>setTimeout(r,500)); // is someone already hosting this code?
+      if(netHumans().filter(p=>p.presence.role==='host'&&!p.isMe).length){leaveRoom()}else ok=true;
+    }
+    if(!ok)throw new Error('Could not create a room. Try again.');
+    NET.mode='classic';onErr('');lobErr('');show('lobby');drawLobby();
+  }catch(e){leaveRoom();onErr(e.message||'Could not create a room.')}
+};
+$('codeIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('bJoin').onclick()});
+$('bJoin').onclick=async()=>{
+  const code=$('codeIn').value.trim().toUpperCase();
+  if(!/^[A-Z2-9]{5}$/.test(code))return onErr('Enter the 5 letter code.');
+  onErr('Looking for the room…');
+  try{
+    await netEnter(code,'guest');netPresence();
+    const t0=Date.now(),w=setInterval(()=>{
+      if(!NET.active||NET.code!==code){clearInterval(w);return}
+      const h=hostPeer();
+      if(h){clearInterval(w);NET.sawHost=true;NET.hostId=h.id;
+        if(h.presence.st){leaveRoom();onErr('That game has already started.');return}
+        onErr('');lobErr('');show('lobby');drawLobby()}
+      else if(Date.now()-t0>5000){clearInterval(w);leaveRoom();onErr('No room with that code. Check it and try again.')}
+    },200);
+  }catch(e){leaveRoom();onErr(e.message||'Could not join.')}
+};
+$('bLobStart').onclick=()=>startOnline(NET.mode);
+$('bLobLeave').onclick=()=>{leaveRoom();show('online')};
 
 /* ---------- input ---------- */
 function toLocal(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
@@ -688,7 +941,7 @@ function spotAt(x,y){
 function clickable(s){
   if(!G||!s)return false;
   const me=G.me;
-  if(G.phase==='hide'&&me.role==='hider'&&me.state!=='found'&&!me.moving)return !s.occupant;
+  if(G.phase==='hide'&&me.role==='hider'&&me.state!=='found'&&!me.moving)return !s.occupant&&!s.taken;
   if(G.phase==='seek'&&G.seeker===me&&!G.busy)return !s.mark;
   return false;
 }
@@ -697,14 +950,16 @@ cv.addEventListener('pointermove',e=>{if(!G)return;G.mouse=toLocal(e);
 cv.addEventListener('pointerdown',e=>{
   if(!G)return;
   const m=toLocal(e);G.mouse=m;
-  if(G.phase==='roles'){const d=G.deal;if(d.stage==='pick'){const i=d.cards.findIndex(c=>Math.abs(m.x-c.x)<CW/2&&Math.abs(m.y-c.y)<CH/2);if(i>=0)pickCard(i)}return}
+  if(G.phase==='roles'){const d=G.deal;if(d.stage==='pick'&&!G.net){const i=d.cards.findIndex(c=>Math.abs(m.x-c.x)<CW/2&&Math.abs(m.y-c.y)<CH/2);if(i>=0)pickCard(i)}return}
   const s=spotAt(m.x,m.y);
   if(!clickable(s))return;
+  if(G.net==='client'){netSend({t:G.phase==='hide'?'hide':'seek',s:G.spots.indexOf(s)});return}
   if(G.phase==='hide')hideIn(G.me,s);else seekClick(s);
 });
 
 /* ---------- update ---------- */
 function update(dt){
+  if(G.net==='client'){updateClient(dt);return}
   G.t+=dt;
   {const tgt=(G.me.role==='seeker'&&G.phase==='hide')?1:0;G.blk=(G.blk||0)+(tgt-(G.blk||0))*Math.min(1,dt*(tgt?6:4))}
   if(G.phase==='roles'&&G.deal){updateDeal(dt)}
@@ -825,7 +1080,7 @@ function render(){
 let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(G){update(dt);if(G)render()}
+  if(G){update(dt);if(G)render();if(G&&G.net==='host')netTick(dt)}
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
