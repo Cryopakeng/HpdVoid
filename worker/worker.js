@@ -304,6 +304,7 @@ export default {
         j = await r.json();
       } catch (e) { return json({ error: 'Could not reach the check service. Try again.' }, 502); }
       if (!j || !j.success) return json({ error: 'The check failed. Please try again.' }, 400);
+      if ((typeof j.score === 'number' && j.score < 0.5) || (j.action && j.action !== 'first_comment')) return json({ error: 'The check could not confirm you are human. Try again later.' }, 400);
       if (!env.RECAPTCHA_VERIFY_URL && j.hostname && !/(^|\.)hpdvoid\.com$/.test(String(j.hostname))) return json({ error: 'The check failed. Please try again.' }, 400);
       await env.DB.prepare('INSERT OR IGNORE INTO humans (user_id, at) VALUES (?, ?)').bind(t.id, Date.now()).run();
       return json({ ok: true });
