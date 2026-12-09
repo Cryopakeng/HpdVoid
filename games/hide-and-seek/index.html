@@ -290,8 +290,28 @@ const packModes=id=>{const pk=PACKS[id];return pk.modes||(pk.mode?[pk.mode]:[])}
 const lockedModes=id=>packModes(id).filter(m=>!save.modes.includes(m));
 const itemInfo=id=>EXTRA.concat(SEASONAL).find(e=>e.id===id);
 const cleanName=n=>String(n||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,14);
-const CHEATS=[ // one-use abilities; weight = how likely it is to drop from its cheat pack
-  {id:'peek',cat:'seeker',name:'Split Second Peek',emoji:'👁️',weight:1,desc:'Press it while the hiders are still hiding: your black screen lifts for 0.5 seconds, then goes dark again.'}
+const RARITY={3:['Common','#adb5bd'],2:['Uncommon','#69db7c'],1:['Rare','#4dabf7'],.5:['Epic','#da77f2']};
+const CHEATS=[ // one-use abilities; weight = how likely it is to drop from its cheat pack; ph = phases it works in; idle = not while a guess is happening
+  {id:'peek',cat:'seeker',name:'Split Second Peek',emoji:'👁️',weight:2,ph:['hide'],desc:'Press it while the hiders are still hiding: your black screen lifts for 0.5 seconds, then goes dark again.'},
+  {id:'extra',cat:'seeker',name:'Extra Chance',emoji:'➕',weight:2,ph:['seek'],idle:1,desc:'Gives you one more guess this round.'},
+  {id:'radar',cat:'seeker',name:'Rustle Radar',emoji:'📡',weight:3,ph:['seek'],idle:1,desc:'Instantly crosses off up to 4 spots where nobody is hiding, for free.'},
+  {id:'scatter',cat:'seeker',name:'Scatter Shot',emoji:'💥',weight:2,ph:['seek'],idle:1,desc:'Your next guess also searches the closest other spot, using only one chance.'},
+  {id:'lucky',cat:'seeker',name:'Lucky Charm',emoji:'🍀',weight:1,ph:['seek'],idle:1,desc:'Your next guess lands on a hider, no matter which spot you pick (if anyone is still hidden).'},
+  {id:'half',cat:'seeker',name:'Half & Half',emoji:'⚖️',weight:3,ph:['seek'],idle:1,desc:'Tells you how many hiders are on the left and right half of the map.'},
+  {id:'thermal',cat:'seeker',name:'Thermal Scan',emoji:'🌡️',weight:2,ph:['seek'],idle:1,desc:'Highlights 4 spots for a few seconds. At least one has a hider in it.'},
+  {id:'bird',cat:'seeker',name:'Bird Spy',emoji:'🐦',weight:1,ph:['seek'],idle:1,desc:'A little bird points out exactly one hider\'s spot for a moment.'},
+  {id:'net',cat:'seeker',name:'Safety Net',emoji:'🥅',weight:.5,ph:['hide','seek'],desc:'Adds one extra round to the match.'},
+  {id:'bounty',cat:'seeker',name:'Bounty',emoji:'💰',weight:3,ph:['hide','seek'],desc:'Win the match and earn 2 extra 🪙.'},
+  {id:'swap',cat:'hider',name:'Spot Swap',emoji:'🔄',weight:3,ph:['seek'],idle:1,hid:1,desc:'While the seeker is hunting, sneak to a different free spot.'},
+  {id:'trap',cat:'hider',name:'Booby Trap',emoji:'💣',weight:2,ph:['seek'],idle:1,desc:'Rig an empty spot. If the seeker searches it, they lose an extra chance.'},
+  {id:'shield',cat:'hider',name:'Second Skin',emoji:'🛡️',weight:2,ph:['hide','seek'],desc:'The next time you would be found, you are not.'},
+  {id:'quick',cat:'hider',name:'Quick Hide',emoji:'⚡',weight:3,ph:['hide'],desc:'Instantly hide in the nearest free spot.'},
+  {id:'bait',cat:'hider',name:'Noisy Bait',emoji:'🔔',weight:3,ph:['seek'],idle:1,desc:'Makes a random empty spot rustle to lure the seeker away.'},
+  {id:'smoke',cat:'hider',name:'Smoke Bomb',emoji:'💨',weight:1,ph:['seek'],idle:1,desc:'The seeker cannot search for 3 seconds.'},
+  {id:'phoenix',cat:'hider',name:'Phoenix',emoji:'🔥',weight:.5,ph:['hide','seek'],desc:'If you get found, you are reborn in a random free spot instead.'},
+  {id:'shuffle',cat:'hider',name:'Shuffle',emoji:'🌀',weight:1,ph:['seek'],idle:1,desc:'Every hider still hidden moves to a random free spot.'},
+  {id:'thief',cat:'hider',name:'Chance Thief',emoji:'🦝',weight:1,ph:['seek'],idle:1,desc:'Steals one of the seeker\'s remaining chances (they always keep at least one).'},
+  {id:'magnet',cat:'hider',name:'Coin Magnet',emoji:'🧲',weight:3,ph:['hide','seek'],desc:'Win the match and earn 2 extra 🪙.'}
 ];
 const CHEAT_CATS={seeker:{name:'Seeker',emoji:'🔍',price:3},hider:{name:'Hider',emoji:'🙈',price:3}};
 const cheatInfo=id=>CHEATS.find(c=>c.id===id);
@@ -487,11 +507,11 @@ function buildCheats(){
   const buy=document.createElement('button');buy.textContent='Buy · 🪙 '+info.price;buy.disabled=!pool.length||save.coins<info.price;buy.onclick=()=>chBuy(cat);
   pk.appendChild(buy);
   const od=document.createElement('div');od.className='chodds';
-  od.innerHTML='<b style="color:#ffd43b">Odds</b>'+(pool.length?pool.map(c=>`<div class="or"><span>${c.emoji}</span><span>${c.name}</span><b>${fmt(c.weight/tot*100)}</b></div>`).join(''):'<div class="or"><span>No cheats yet</span></div>');
+  od.innerHTML='<b style="color:#ffd43b">Odds</b>'+(pool.length?pool.map(c=>`<div class="or"><span>${c.emoji}</span><span>${c.name} <small style="color:${(RARITY[c.weight]||RARITY[1])[1]}">${(RARITY[c.weight]||RARITY[1])[0]}</small></span><b>${fmt(c.weight/tot*100)}</b></div>`).join(''):'<div class="or"><span>No cheats yet</span></div>');
   pk.appendChild(od);b.appendChild(pk);
   for(const c of pool){
     const n=save.cheats[c.id]|0,eq=save.eq[cat]===c.id,d=document.createElement('div');d.className='chcard';
-    d.innerHTML=`<h3><span>${c.emoji} ${c.name}</span><span>×${n}</span></h3><small>${c.desc}</small>`;
+    d.innerHTML=`<h3><span>${c.emoji} ${c.name}</span><span>×${n}</span></h3><small style="color:${(RARITY[c.weight]||RARITY[1])[1]}">${(RARITY[c.weight]||RARITY[1])[0]}</small><small>${c.desc}</small>`;
     const a=document.createElement('div');a.className='acts';
     const q=document.createElement('button');q.textContent=eq?'Equipped ✓':'Equip';q.disabled=!n||eq;q.className=eq?'alt':'';q.onclick=()=>{save.eq[cat]=c.id;persist();buildCheats()};
     a.appendChild(q);if(!n){const t=document.createElement('small');t.textContent='Open a pack to find it';a.appendChild(t)}
@@ -508,15 +528,75 @@ function myCheat(){
   if(!c)c=CHEATS.find(x=>x.cat===role&&save.cheats[x.id]>0)||null;
   return c;
 }
+const stunned=()=>G.net==='client'?!!G.stun:!!(G.fx&&G.fx.stun>0);
 function cheatReady(c){
-  if(!c||!G||G.over)return false;
-  if(c.id==='peek')return G.me.role==='seeker'&&G.phase==='hide'&&G.peekRound!==G.failed&&!(G.peek>0);
-  return false;
+  if(!c||!G||G.over||G.pendingCx)return false;
+  const me=G.me;if(me.role!==c.cat||G.usedRound===G.failed||!c.ph.includes(G.phase))return false;
+  if(G.phase==='seek'){if(c.idle&&G.busy)return false;if(me.role==='seeker'&&G.seeker!==me)return false}
+  if(me.role==='hider'){if(me.state==='found')return false;if(c.hid&&me.state!=='hidden')return false;if(c.id==='quick'&&me.state==='hidden')return false}
+  return true;
+}
+const relocate=(p,s)=>{if(p.spot)p.spot.occupant=null;s.occupant=p;p.spot=s;const f=front(s);p.x=p.tx=f.x;p.y=p.ty=f.y-14;p.moving=false;p.onArrive=null;p.state='hidden';s.shake=.3};
+const freeSpots=()=>G.spots.filter(s=>!s.occupant&&!s.mark);
+const spotNo=s=>G.spots.indexOf(s);
+// host/offline: run a cheat for player p. returns {hint} (what only that player sees) or null if it is not allowed right now
+function applyCheat(p,id){
+  const c=cheatInfo(id);if(!c||!G||G.over||p.role!==c.cat||p.usedRound===G.failed||!c.ph.includes(G.phase))return null;
+  G.fx=G.fx||{};
+  if(G.phase==='seek'){if(c.idle&&G.busy)return null;if(p.role==='seeker'&&G.seeker!==p)return null}
+  if(p.role==='hider'){if(p.state==='found')return null;if(c.hid&&p.state!=='hidden')return null;if(id==='quick'&&p.state==='hidden')return null}
+  const hid=hiders().filter(h=>h.state==='hidden'&&h.spot),open=G.spots.filter(s=>!s.mark);
+  let hint={};
+  switch(id){
+    case 'peek':hint={peek:1};break;
+    case 'extra':G.chances++;hint={note:'+1 chance ➕'};break;
+    case 'radar':{const e=pickN(open.filter(s=>!(s.occupant&&s.occupant.state==='hidden')),4);if(!e.length)return null;e.forEach(s=>{s.mark='miss';s.shake=.3});break}
+    case 'scatter':G.fx.scatter=true;hint={note:'Next guess also searches a neighbouring spot 💥'};break;
+    case 'lucky':G.fx.lucky=true;hint={note:'Lucky Charm active 🍀'};break;
+    case 'half':{const l=hid.filter(h=>h.spot.x<480).length;hint={note:`⚖️ Left: ${l}   Right: ${hid.length-l}`,nt:5};break}
+    case 'thermal':{if(!open.length)return null;const oc=open.filter(s=>s.occupant&&s.occupant.state==='hidden'),sel=oc.length?[pick(oc)]:[];
+      pickN(open.filter(s=>!sel.includes(s)),4-sel.length).forEach(s=>sel.push(s));hint={glow:sel.map(spotNo),gt:4};break}
+    case 'bird':{if(!hid.length)return null;hint={glow:[spotNo(pick(hid).spot)],gt:1.4};break}
+    case 'net':MAX_FAIL++;hint={note:'Safety Net: +1 round 🥅'};break;
+    case 'bounty':hint={bonus:2,note:'Bounty set 💰'};break;
+    case 'swap':{const f=freeSpots();if(!f.length)return null;relocate(p,pick(f));break}
+    case 'trap':{const f=freeSpots();if(!f.length)return null;const s=pick(f);s.trap=true;hint={trap:spotNo(s)};break}
+    case 'shield':p.shield=true;hint={note:'Shield ready 🛡️'};break;
+    case 'quick':{const f=G.spots.filter(s=>!s.occupant);if(!f.length)return null;f.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));relocate(p,f[0]);break}
+    case 'bait':{const f=freeSpots();if(!f.length)return null;pick(f).shake=1.2;break}
+    case 'smoke':G.fx.stun=3;say('💨 Smoke bomb! The seeker can\'t search',1500);break;
+    case 'phoenix':p.phoenix=true;hint={note:'Phoenix ready 🔥'};break;
+    case 'shuffle':{if(!hid.length)return null;const pool=G.spots.filter(s=>!s.mark&&(!s.occupant||hid.includes(s.occupant)));if(pool.length<hid.length)return null;
+      hid.forEach(h=>{h.spot.occupant=null;h.spot=null});const ps=pickN(pool,hid.length);hid.forEach((h,i)=>relocate(h,ps[i]));break}
+    case 'thief':G.chances=Math.max(1,G.chances-1);say('🦝 A chance was stolen!',1500);break;
+    case 'magnet':hint={bonus:2,note:'Coin Magnet set 🧲'};break;
+    default:return null;
+  }
+  p.usedRound=G.failed;
+  return {hint};
+}
+function pickN(a,n){const b=a.slice(),o=[];while(b.length&&o.length<n)o.push(b.splice(Math.floor(Math.random()*b.length),1)[0]);return o}
+function applyHint(h){
+  if(!h)return;
+  if(h.peek){G.peek=.5;G.blk=0}
+  if(h.note)G.note={text:h.note,t:h.nt||2.2};
+  if(h.glow)G.glow={idx:h.glow,t:+h.gt||3};
+  if(h.trap!=null){G.myTrap=G.myTrap||[];G.myTrap.push(h.trap|0)}
+  if(h.bonus)G.bonus=(G.bonus||0)+(h.bonus|0);
+}
+function commitCheat(c,r){
+  if(!(save.cheats[c.id]>0))return;
+  save.cheats[c.id]--;persist();G.usedRound=G.failed;G.pendingCx=0;applyHint(r.hint);
 }
 function useCheat(){
   const c=myCheat();if(!cheatReady(c))return;
-  save.cheats[c.id]--;persist();
-  if(c.id==='peek'){G.peek=.5;G.blk=0;G.peekRound=G.failed}
+  if(G.net==='client'){G.pendingCx=1;netSend({t:'cheat',id:c.id});setTimeout(()=>{if(G)G.pendingCx=0},2500);return}
+  const r=applyCheat(G.me,c.id);if(r)commitCheat(c,r);
+}
+function cheatAck(d){ // guest: the host answered a cheat request
+  if(!G)return;G.pendingCx=0;
+  const c=cheatInfo(d.id);if(!c||!d.ok)return;
+  commitCheat(c,{hint:d.hint&&typeof d.hint==='object'?d.hint:null});
 }
 function cheatUi(){
   const b=$('cheatBtn'),c=G&&G.phase!=='roles'?myCheat():null,ok=cheatReady(c);
@@ -1025,7 +1105,8 @@ function startHide(){
     p.prev=p.spot;p.spot=null;p.moving=false;p.state='idle';
     if(!p.me&&!p.human)after(G.mode.hideTime?rand(500,2600)+i*250:rand(900,3200)+i*350,()=>botHide(p));
   });
-  for(const s of G.spots){s.occupant=null;s.mark=null}
+  for(const s of G.spots){s.occupant=null;s.mark=null;s.trap=false}
+  G.myTrap=[];G.fx=G.fx||{};G.fx.scatter=G.fx.lucky=false;
 }
 function botHide(p){
   if(G.phase!=='hide'||p.spot)return;
@@ -1058,21 +1139,38 @@ function beginGuessing(){
 function botSeek(){
   after(rand(1000,1700),()=>{
     if(G.phase!=='seek'||G.busy)return;
+    if(stunned()){botSeek();return}
     const opts=G.spots.filter(s=>!s.mark);
     if(opts.length)seekClick(pick(opts));
   });
 }
 
 function seekClick(s){
-  if(G.phase!=='seek'||G.busy||s.mark)return;
+  if(G.phase!=='seek'||G.busy||s.mark||stunned())return;
   G.busy=true;
   const f=front(s);
   walk(G.seeker,f.x,f.y-14,()=>resolveGuess(s));
 }
 function resolveGuess(s){
-  G.chances--;
+  G.chances--;G.fx=G.fx||{};
+  const hidNow=()=>hiders().filter(h=>h.state==='hidden'&&h.spot&&!h.spot.mark);
+  if(G.fx.lucky){G.fx.lucky=false;const h=hidNow();if(h.length&&!(s.occupant&&s.occupant.state==='hidden'))s=pick(h).spot}
+  const spots=[s];
+  if(G.fx.scatter){G.fx.scatter=false;const o=G.spots.filter(x=>x!==s&&!x.mark).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(o)spots.push(o)}
+  for(const sp of spots)searchSpot(sp);
+  if(alive().length===0){after(900,()=>{G.busy=false;endMatch(true)});return}
+  after(1500,afterGuess);
+}
+function searchSpot(s){
   const occ=s.occupant;
   if(occ&&occ.state==='hidden'){
+    if(occ.shield){occ.shield=false;s.mark='miss';s.shake=.4;say('Nobody here… 😶',1200);return}
+    if(occ.phoenix){
+      occ.phoenix=false;s.mark='miss';s.shake=.5;say('A phoenix rises! 🔥',1400);
+      const f=freeSpots().filter(x=>x!==s);
+      after(800,()=>{if(f.length){const t=f.filter(x=>!x.occupant&&!x.mark);if(t.length)relocate(occ,pick(t))}});
+      return;
+    }
     s.mark='hit';s.shake=.5;occ.state='found';occ.justFound=1;
     G.foundSeries++;G.caught++;
     say(`Found ${occ.me?'YOU':occ.name}! 🎯`,1400);
@@ -1082,10 +1180,9 @@ function resolveGuess(s){
     });
   }else{
     s.mark='miss';s.shake=.3;
-    say('Nobody here… 😶',1200);
+    if(s.trap){s.trap=false;G.chances=Math.max(0,G.chances-1);say('Booby trap! 💥 Lost a chance',1500)}
+    else say('Nobody here… 😶',1200);
   }
-  if(alive().length===0){after(900,()=>{G.busy=false;endMatch(true)});return}
-  after(1500,afterGuess);
 }
 function afterGuess(){
   G.busy=false;
@@ -1110,7 +1207,7 @@ function endMatch(seekerWins){
   G.phase='end';G.over=true;G.seekers.forEach(p=>p.blind=false);
   const meSeeker=G.me.role==='seeker';
   const won=meSeeker===seekerWins;
-  const earned=(G.mode.killer&&meSeeker)?G.caught:(won?1:0);
+  const earned=((G.mode.killer&&meSeeker)?G.caught:(won?1:0))+(won&&G.bonus?G.bonus:0);
   if(earned){save.coins+=earned;persist()}
   const xpGain=25+(won?35:0)+(meSeeker?Math.min(5,G.caught)*10:0),bx=bpAddXp(xpGain);
   after(G.caught&&alive().length===0?700:1600,()=>{
@@ -1203,6 +1300,7 @@ function netMsg(from,d){
   if(!d||typeof d!=='object')return;
   if(G&&G.net==='host'){
     const p=G.players.find(x=>x.human&&x.peerId===from);if(!p)return;
+    if(d.t==='cheat'){const r=applyCheat(p,String(d.id));NET.room.send({[from]:{t:'cx',id:String(d.id),ok:r?1:0,hint:r?r.hint:null}});return}
     const s=G.spots[d.s|0];if(!s)return;
     if(d.t==='hide'){if(G.phase==='hide'&&p.role==='hider'&&p.state!=='found'&&!p.moving&&!s.occupant)hideIn(p,s)}
     else if(d.t==='seek'){if(G.phase==='seek'&&G.seeker===p&&!G.busy&&!s.mark)seekClick(s)}
@@ -1213,6 +1311,7 @@ function netMsg(from,d){
   else if(!G||G.net!=='client')return;
   else if(d.t==='roles')G.pendingRoles=d.roles;
   else if(d.t==='s')applySnap(d);
+  else if(d.t==='cx')cheatAck(d);
   else if(d.t==='end'&&G.phase!=='end')endMatch(!!d.sw);
 }
 
@@ -1246,7 +1345,7 @@ function snapFor(R){
     else if(oc&&!seekView)o.k=1; // "taken" is only shared with hiders
     return o;
   });
-  return {t:'s',ph:G.phase,f:G.failed,c:G.chances,hl:+G.hideLeft.toFixed(1),cg:G.caught,bz:G.busy?1:0,sk:G.seeker?G.seeker.id:-1,pl,sp,
+  return {t:'s',ph:G.phase,f:G.failed,mf:MAX_FAIL,sm:stunned()?1:0,c:G.chances,hl:+G.hideLeft.toFixed(1),cg:G.caught,bz:G.busy?1:0,sk:G.seeker?G.seeker.id:-1,pl,sp,
     ts:G.toast?{x:G.toast.text,t:+G.toast.t.toFixed(2),m:G.toast.max}:0};
 }
 function netTick(dt){
@@ -1283,7 +1382,7 @@ function applyRoles(){
 function applySnap(m){
   if(!Array.isArray(m.pl)||!Array.isArray(m.sp))return;
   if(G.phase==='roles'){if(m.ph==='roles')return;G.deal=null}
-  G.phase=m.ph;G.failed=m.f|0;G.chances=m.c|0;G.hideLeft=+m.hl||0;G.caught=m.cg|0;G.busy=!!m.bz;
+  G.phase=m.ph;G.failed=m.f|0;if(m.mf>0)MAX_FAIL=m.mf|0;G.stun=m.sm?1:0;if(m.ph==='hide')G.myTrap=[];G.chances=m.c|0;G.hideLeft=+m.hl||0;G.caught=m.cg|0;G.busy=!!m.bz;
   for(const o of m.pl){
     const p=G.players.find(q=>q.id===o.i);if(!p)continue;
     p.state=o.s;if(o.r)p.role=o.r;p.blind=!!o.b;p.justFound=+o.j||0;p.moving=!!o.mv;
@@ -1296,7 +1395,10 @@ function applySnap(m){
   G.me.spot=G.spots.find(s=>s.occupant===G.me)||null;
   G.toast=m.ts?{text:String(m.ts.x).slice(0,80),t:+m.ts.t||0,max:+m.ts.m||1}:null;
 }
-function blackout(dt){ // the seeker's screen goes black while the hiders hide; Split Second Peek lifts it briefly
+function blackout(dt){
+  if(G.glow){G.glow.t-=dt;if(G.glow.t<=0)G.glow=null}
+  if(G.note){G.note.t-=dt;if(G.note.t<=0)G.note=null}
+  if(G.fx&&G.fx.stun>0&&G.net!=='client')G.fx.stun-=dt; // the seeker's screen goes black while the hiders hide; Split Second Peek lifts it briefly
   if(G.peek>0){G.peek-=dt;G.blk=0;return}
   const tgt=(G.me.role==='seeker'&&G.phase==='hide')?1:0;G.blk=(G.blk||0)+(tgt-(G.blk||0))*Math.min(1,dt*(tgt?10:4));
 }
@@ -1368,7 +1470,7 @@ function clickable(s){
   if(!G||!s)return false;
   const me=G.me;
   if(G.phase==='hide'&&me.role==='hider'&&me.state!=='found'&&!me.moving)return !s.occupant&&!s.taken;
-  if(G.phase==='seek'&&G.seeker===me&&!G.busy)return !s.mark;
+  if(G.phase==='seek'&&G.seeker===me&&!G.busy&&!stunned())return !s.mark;
   return false;
 }
 cv.addEventListener('pointermove',e=>{if(!G)return;G.mouse=toLocal(e);
@@ -1447,6 +1549,8 @@ function render(){
       ctx.save();ctx.strokeStyle=s===hov?'#fff':'rgba(255,255,255,.35)';ctx.lineWidth=s===hov?4:2;ctx.setLineDash([8,6]);
       ctx.lineDashOffset=-t*20;ctx.beginPath();ctx.ellipse(s.x,s.y+10,52,44,0,0,7);ctx.stroke();ctx.restore();
     }
+    if(G.glow&&G.glow.idx.includes(spotNo(s))){ctx.save();ctx.strokeStyle='#ffa94d';ctx.lineWidth=5;ctx.globalAlpha=.6+.4*Math.sin(t*10);ctx.beginPath();ctx.ellipse(s.x,s.y+10,56,48,0,0,7);ctx.stroke();ctx.restore()}
+    if(G.phase==='seek'&&!s.mark&&me.role==='hider'&&((G.myTrap&&G.myTrap.includes(spotNo(s)))||(G.net!=='client'&&s.trap&&G.myTrap&&G.myTrap.includes(spotNo(s)))))text('💣',s.x,s.y-44,26);
     if(s.mark==='miss')text('✖',s.x,s.y+10,34,'#ffb3b3');
     if(s.mark==='hit'&&!s.occupant?.moving)G.mode.killer?text('💀',s.x,s.y-44,28):text('✔',s.x,s.y-44,26,'#b2f2bb');
     if(s.occupant&&s.occupant.me&&s.occupant.state==='hidden')text('YOU',s.x,s.y-42,14,'#ffd43b');
@@ -1490,6 +1594,8 @@ function render(){
     ctx.restore();
   }
   // toast
+  if(G.note)text(G.note.text,W/2,64,22,'#ffd43b');
+  if(stunned()&&G.phase==='seek')text('💨',W/2,H/2+60,64);
   if(G.toast){
     const k=Math.min(1,G.toast.t*4,(G.toast.max-G.toast.t)*6+.2);
     ctx.save();ctx.globalAlpha=Math.max(0,k);
@@ -1514,7 +1620,7 @@ function loop(now){
 requestAnimationFrame(loop);
 if(save.name)refreshName();else askName();
 menuScene();
-window.__hs={setMap,MAPS,get save(){return save},buyPack,MODES,get G(){return G},seekClick,hideIn,startMatch,endMatch,pickCard};
+window.__hs={setMap,MAPS,get save(){return save},buyPack,MODES,get G(){return G},seekClick,hideIn,startMatch,endMatch,pickCard,applyCheat,CHEATS,useCheat,get stunned(){return stunned}};
 })();
 </script>
 </body>
