@@ -13,6 +13,14 @@ database_id = "166d89f2-ec08-406b-84fa-9e912231c69a"
 name = "ROOMS"
 class_name = "Room"
 
+[[durable_objects.bindings]]
+name = "JJK"
+class_name = "JJKWorld"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["JJKWorld"]

@@ -1,5 +1,7 @@
 // Accounts + cloud saves for hpdvoid.com. Cloudflare Worker + D1, served at api.hpdvoid.com
 // Secret: SESSION_SECRET. Var: GOOGLE_CLIENT_ID (public, set in wrangler.toml)
+import { JJKWorld } from './jjk.js';
+export { JJKWorld };
 const SITE = 'https://hpdvoid.com';
 const OWNER = 'hpd_void'; // permanent admin; usernames are unique (case-insensitive), so only the real owner can hold this name
 const isOwner = n => String(n).toLowerCase() === OWNER;
@@ -106,6 +108,15 @@ export default {
     const u = new URL(req.url), ip = req.headers.get('CF-Connecting-IP') || '?';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Access-Control-Max-Age': '86400' } });
     ctx.waitUntil(env.DB.prepare('DELETE FROM attempts WHERE ts < ?').bind(Date.now() - 864e5).run());
+
+    if (u.pathname === '/ws') { // Jujutsu RPG online world
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('Jujutsu RPG server', { status: 426 });
+      const origin = req.headers.get('Origin');
+      if (origin !== SITE && origin !== 'https://www.hpdvoid.com' && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
+      if (await tooMany(env, 'jjk:' + ip, 20, 60000)) return new Response('Slow down', { status: 429 });
+      await note(env, 'jjk:' + ip);
+      return env.JJK.get(env.JJK.idFromName('main')).fetch(req);
+    }
 
     if (u.pathname.startsWith('/room/') && req.headers.get('Upgrade') === 'websocket') {
       const origin = req.headers.get('Origin');

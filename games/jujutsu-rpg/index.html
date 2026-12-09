@@ -630,7 +630,7 @@ const worldMsg=(msg,col)=>{chat('World',msg,col);netSend({t:'sys',msg,col})};
 function netUrl(){
  let v=((document.getElementById('srv')||{}).value||'').trim();
  if(v){try{localStorage.setItem('jjk_server',v)}catch(e){}
-  const secure=/^(https|wss):\/\//i.test(v);v=v.replace(/^[a-z]+:\/\//i,'').replace(/\/.*$/,'');return (secure?'wss://':'ws://')+v+'/ws'}
+  const secure=/^(https|wss):\/\//i.test(v)||(location.protocol==='https:'&&!/^(localhost|[\d.]+|\[.*\])(:|\/|$)/i.test(v.replace(/^[a-z]+:\/\//i,'')));v=v.replace(/^[a-z]+:\/\//i,'').replace(/\/.*$/,'');return (secure?'wss://':'ws://')+v+'/ws'}
  return (location.protocol==='file:'?'ws://localhost:3000':(location.protocol==='https:'?'wss://':'ws://')+location.host)+'/ws';
 }
 function connectNet(name,token){
@@ -3185,7 +3185,8 @@ document.getElementById('start').onclick=()=>begin(null);
  if(!srv.value)srv.style.display='none';   // the address box only shows once you press Join Online Server (or after you saved one)
  jb.onclick=()=>{
   const err=document.getElementById('err');
-  if(srv.style.display==='none'||!srv.value.trim()){srv.style.display='';srv.focus();err.style.color='#9ab';err.textContent='Type the server address, your username + password, then press JOIN ONLINE SERVER again.';return}
+  if(!srv.value.trim()&&/(^|\.)hpdvoid\.com$/i.test(location.hostname))srv.value='api.hpdvoid.com';   // on hpdvoid.com the official Void Games server is the default
+  srv.style.display='';if(!srv.value.trim()){srv.focus();err.style.color='#9ab';err.textContent='Type the server address, your username + password, then press JOIN ONLINE SERVER again.';return}
   begin(null,true)};
  srv.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')jb.onclick()});}
 document.getElementById('nm').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')begin(null)});
