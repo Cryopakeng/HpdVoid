@@ -94,9 +94,16 @@
     onchange: function (f) { listeners.push(f) },
     syncNow: function () { return push(false) },
     localCount: function () { return Object.keys(snapshot()).length },
-    register: function (u, p, website) { return auth('/auth/register', u, p, website) },
+    // reCAPTCHA v3: resolves with a token for the given action, rejects when the check cannot run
+    captcha: function (action) { return captcha(action) },
+    register: function (u, p, website) {
+      return captcha('signup').then(function (tok) { return auth('/auth/register', u, p, website, tok) },
+        function () { return { ok: false, error: 'The robot check could not run. Turn off any blocker and try again.' } });
+    },
     login: function (u, p) { return auth('/auth/login', u, p) },
-    google: function (credential) { return authBody('/auth/google', { credential: credential }) },
+    google: function (credential) {
+      return captcha('signup').catch(function () { return '' }).then(function (tok) { return authBody('/auth/google', { credential: credential, captcha: tok }) });
+    },
     logout: function () { return push(false).then(function () { signedOut() }) },
     // After a sign-in: resolve differences between this device and the cloud.
     // choose(cloudUpdated) is called only when both sides have progress; return 'cloud' or 'device'.
@@ -114,7 +121,27 @@
     }
   };
 
-  function auth(path, u, p, website) { return authBody(path, { username: u, password: p, website: website || '' }) }
+  function auth(path, u, p, website, tok) { return authBody(path, { username: u, password: p, website: website || '', captcha: tok || '' }) }
+
+  // ---- robot check (Google reCAPTCHA v3, invisible) ----
+  var RCK = '6Lct-EIuAAAAAMAXuVCABHVOKaQda1d7AX7sHmoA', capLoad = null;
+  function capReady() {
+    if (window.grecaptcha && window.grecaptcha.execute) return Promise.resolve();
+    if (capLoad) return capLoad;
+    capLoad = new Promise(function (ok, no) {
+      var sc = document.createElement('script'); sc.src = 'https://www.google.com/recaptcha/api.js?render=' + RCK; sc.async = true;
+      sc.onload = function () { ok() }; sc.onerror = function () { capLoad = null; no(new Error('load')) };
+      document.head.appendChild(sc);
+    });
+    return capLoad;
+  }
+  function captcha(action) {
+    return capReady().then(function () {
+      return new Promise(function (ok, no) {
+        window.grecaptcha.ready(function () { window.grecaptcha.execute(RCK, { action: action }).then(ok, no) });
+      });
+    });
+  }
   function authBody(path, body) {
     return call('POST', path, body).then(function (r) {
       if (!r.ok) return { ok: false, error: r.body.error || 'Something went wrong. Try again.' };

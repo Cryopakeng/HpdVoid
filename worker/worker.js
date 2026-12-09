@@ -20,6 +20,21 @@ async function rankOfName(env, row) { return rankOf(env, { id: row.id, name: row
 function validDuration(d) { d = Number(d); return Number.isFinite(d) && (d === 0 || (d >= 60000 && d <= 3.2e10)) ? d : null; }
 function banMsg(b) { return b.until >= PERM ? 'You are banned from commenting.' : 'You are banned from commenting until ' + new Date(b.until).toUTCString() + '.'; }
 const isHuman = async (env, id) => !env.RECAPTCHA_SECRET || !!(await env.DB.prepare('SELECT 1 AS o FROM humans WHERE user_id = ?').bind(id).first());
+// reCAPTCHA v3 check. Returns an error message, or null when the visitor passed (or no secret is configured).
+async function verifyCaptcha(env, token, ip, action) {
+  if (!env.RECAPTCHA_SECRET) return null;
+  token = String(token || '');
+  if (token.length < 20 || token.length > 4000) return 'Please complete the robot check again.';
+  let j = null;
+  try {
+    const r = await fetch(env.RECAPTCHA_VERIFY_URL || 'https://www.google.com/recaptcha/api/siteverify', { method: 'POST', body: new URLSearchParams({ secret: env.RECAPTCHA_SECRET, response: token, remoteip: ip }) });
+    j = await r.json();
+  } catch (e) { return 'Could not reach the check service. Try again.'; }
+  if (!j || !j.success) return 'The robot check failed. Please try again.';
+  if (!env.RECAPTCHA_VERIFY_URL && j.hostname && !/(^|\.)hpdvoid\.com$/.test(String(j.hostname))) return 'The robot check failed. Please try again.';
+  if ((typeof j.score === 'number' && j.score < 0.5) || (j.action && j.action !== action)) return 'The robot check could not confirm you are human. Try again later.';
+  return null;
+}
 const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
@@ -95,11 +110,13 @@ export default {
       if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) return json({ error: 'Username must be 3-20 letters, numbers, - or _.' }, 400);
       if (pw.length < 8 || pw.length > 200) return json({ error: 'Password must be at least 8 characters.' }, 400);
       if (await tooMany(env, 'reg:' + ip, 5, 36e5)) return json({ error: 'Too many sign-ups from here. Try again later.' }, 429);
+      { const bad = await verifyCaptcha(env, b.captcha, ip, 'signup'); if (bad) return json({ error: bad }, 400); }
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
       try {
         const r = await env.DB.prepare('INSERT INTO users (username, salt, hash, created) VALUES (?, ?, ?, ?)').bind(name, salt, await hashPw(pw, salt), Date.now()).run();
         await note(env, 'reg:' + ip);
         const user = { id: r.meta.last_row_id, username: name };
+        if (env.RECAPTCHA_SECRET) await env.DB.prepare('INSERT OR IGNORE INTO humans (user_id, at) VALUES (?, ?)').bind(user.id, Date.now()).run();
         return json({ token: await makeToken(env, user), username: name });
       } catch (e) { return json({ error: 'That username is taken.' }, 409); }
     }
@@ -122,6 +139,7 @@ export default {
       let link = await env.DB.prepare('SELECT u.id, u.username FROM google_links l JOIN users u ON u.id = l.user_id WHERE l.sub = ?').bind(g.sub).first();
       if (!link) {
         if (await tooMany(env, 'reg:' + ip, 5, 36e5)) return json({ error: 'Too many sign-ups from here. Try again later.' }, 429);
+        { const bad = await verifyCaptcha(env, b.captcha, ip, 'signup'); if (bad) return json({ error: bad }, 400); }
         let base = String(g.given_name || (g.email || '').split('@')[0] || 'player').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 14) || 'player';
         if (base.length < 3) base += 'xyz';
         let id = null, name = base;
@@ -132,6 +150,7 @@ export default {
         if (id === null) return json({ error: 'Could not create your account. Try again.' }, 500);
         await env.DB.prepare('INSERT INTO google_links (sub, user_id) VALUES (?, ?)').bind(g.sub, id).run();
         await note(env, 'reg:' + ip);
+        if (env.RECAPTCHA_SECRET) await env.DB.prepare('INSERT OR IGNORE INTO humans (user_id, at) VALUES (?, ?)').bind(id, Date.now()).run();
         link = { id, username: name };
       }
       return json({ token: await makeToken(env, link), username: link.username });
@@ -294,20 +313,21 @@ export default {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
       if (!env.RECAPTCHA_SECRET) return json({ ok: true });
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
-      const token = String(b.token || '');
-      if (token.length < 20 || token.length > 4000) return json({ error: 'Please complete the check again.' }, 400);
       if (await tooMany(env, 'cap:' + t.id, 10, 6e5)) return json({ error: 'Too many tries. Wait a few minutes.' }, 429);
       await note(env, 'cap:' + t.id);
-      let j = null;
-      try {
-        const r = await fetch(env.RECAPTCHA_VERIFY_URL || 'https://www.google.com/recaptcha/api/siteverify', { method: 'POST', body: new URLSearchParams({ secret: env.RECAPTCHA_SECRET, response: token, remoteip: ip }) });
-        j = await r.json();
-      } catch (e) { return json({ error: 'Could not reach the check service. Try again.' }, 502); }
-      if (!j || !j.success) return json({ error: 'The check failed. Please try again.' }, 400);
-      if ((typeof j.score === 'number' && j.score < 0.5) || (j.action && j.action !== 'first_comment')) return json({ error: 'The check could not confirm you are human. Try again later.' }, 400);
-      if (!env.RECAPTCHA_VERIFY_URL && j.hostname && !/(^|\.)hpdvoid\.com$/.test(String(j.hostname))) return json({ error: 'The check failed. Please try again.' }, 400);
+      const bad = await verifyCaptcha(env, b.token, ip, 'first_comment');
+      if (bad) return json({ error: bad }, 400);
       await env.DB.prepare('INSERT OR IGNORE INTO humans (user_id, at) VALUES (?, ?)').bind(t.id, Date.now()).run();
       return json({ ok: true });
+    }
+
+    if (u.pathname === '/captcha/visit' && req.method === 'POST') { // the silent check when someone first opens the site
+      if (!env.RECAPTCHA_SECRET) return json({ ok: true });
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      if (await tooMany(env, 'vis:' + ip, 30, 36e5)) return json({ error: 'Too many tries. Wait a while.' }, 429);
+      await note(env, 'vis:' + ip);
+      const bad = await verifyCaptcha(env, b.token, ip, 'visit');
+      return bad ? json({ error: bad }, 400) : json({ ok: true });
     }
 
     if (u.pathname === '/auth/me' && req.method === 'GET') {

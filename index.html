@@ -85,6 +85,7 @@ a.themebtn{text-decoration:none;display:inline-block}a.themebtn[hidden]{display:
 #modSec h4{margin:16px 0 6px;font-size:15px}#modSec ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#modSec li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
 #modSec li small{color:var(--dim);display:block}#modSec li button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 10px;cursor:pointer}#modSec li .ok{background:var(--accent);color:#fff;border-color:var(--accent)}
 #admBtn .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;text-align:center}
+#capBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;max-width:min(560px,94vw);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px #0006;font-size:14px}#capBar[hidden]{display:none}#capBar button{cursor:pointer}#capBarX{background:none;border:0;color:var(--dim);font-size:22px;line-height:1}
 dialog#capDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(380px,94vw);box-shadow:0 20px 60px #0008}dialog#capDlg::backdrop{background:#0009}dialog#capDlg h2{margin:0 0 8px;font-size:22px}dialog#capDlg .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}dialog#capDlg .err{color:#ff6b6b;min-height:1.2em;font-size:14px;margin:8px 0 0}#capBox{min-height:78px;display:flex;justify-content:center}#cmtCap .btn{margin-left:8px}
 dialog#notif,dialog#friends{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(480px,94vw);max-height:85vh;box-shadow:0 20px 60px #0008}
 dialog#notif::backdrop,dialog#friends::backdrop{background:#0009}dialog#notif h2,dialog#friends h2{margin:0 0 12px;font-size:22px}
@@ -162,6 +163,8 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
     <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
   </header>
+
+  <div id="capBar" role="status" hidden><span id="capBarT"></span><button type="button" id="capBarGo" class="btn ghost">Check again</button><button type="button" id="capBarX" aria-label="Dismiss">&times;</button></div>
 
   <div id="annBar" role="status" hidden><span id="annT"></span><button type="button" id="annX" aria-label="Dismiss announcement">&times;</button></div>
 
@@ -634,7 +637,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   $('cmtT').oninput=function(){$('cmtC').textContent=this.value.length+'/500'};
   $('cmtSign').onclick=function(){$('acctBtn').click()};
   /* first-comment check: Google reCAPTCHA v3 (runs invisibly when the button is pressed) */
-  var RCK='6Lct-EIuAAAAAMAXuVCABHVOKaQda1d7AX7sHmoA',capDlg=$('capDlg'),capLoading=false;
+  var capDlg=$('capDlg');
   function capErr(t){$('capErr').textContent=t||''}
   function capFail(t){
     capErr(t);var b=$('capBox');b.textContent='';var r=document.createElement('button');r.type='button';r.className='btn';r.textContent='Try again';r.onclick=capRun;b.appendChild(r);
@@ -646,18 +649,10 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     }).catch(function(){capFail('Could not reach the server.')});
   }
   function capRun(){
-    capErr('');$('capBox').textContent='Checking…';
-    try{window.grecaptcha.ready(function(){window.grecaptcha.execute(RCK,{action:'first_comment'}).then(capDone,function(){capFail('The check could not run. Check your connection and try again.')})})}
-    catch(e){capFail('The check could not start. Reload the page and try again.')}
+    capErr('');$('capBox').textContent='Checking\u2026';
+    V.captcha('first_comment').then(capDone,function(){capFail('The check could not run. Turn off any blocker, check your connection and try again.')});
   }
-  $('cmtCapBtn').onclick=function(){
-    capErr('');capDlg.showModal();
-    if(window.grecaptcha&&window.grecaptcha.execute){capRun();return}
-    $('capBox').textContent='Checking…';if(capLoading)return;capLoading=true;
-    var sc=document.createElement('script');sc.src='https://www.google.com/recaptcha/api.js?render='+RCK;sc.async=true;
-    sc.onload=function(){capLoading=false;capRun()};
-    sc.onerror=function(){capLoading=false;capFail('Could not load the check. Turn off any blocker and try again.')};document.head.appendChild(sc);
-  };
+  $('cmtCapBtn').onclick=function(){capDlg.showModal();capRun()};
   capDlg.addEventListener('click',function(e){if(e.target===capDlg)capDlg.close()});
 
   $('cmtForm').onsubmit=function(e){
@@ -848,5 +843,22 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   function show(){$id('frBtn').hidden=!V.signedIn()}
   window.addEventListener('vgfriends',function(){if(dlg.open)load()});
   V.onchange(function(){show();if(!V.signedIn()&&dlg.open)dlg.close()});show();
+})();
+
+/* ---- first visit: quiet robot check (once per device) ---- */
+(function(){
+  var V=window.VoidSync;function $i(i){return document.getElementById(i)}
+  if(!V||!V.captcha)return;
+  function ok(){try{localStorage.setItem('vg_visit','1')}catch(e){}$i('capBar').hidden=true}
+  function bar(t){$i('capBarT').textContent=t;$i('capBar').hidden=false}
+  function run(){
+    V.captcha('visit').then(function(tok){return fetch(V.API+'/captcha/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tok})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,b:j}})})})
+      .then(function(r){if(r.ok)ok();else bar(r.b.error||'We could not confirm your browser is human.')})
+      .catch(function(){/* offline or blocked: stay quiet, try again next visit */});
+  }
+  $i('capBarGo').onclick=function(){bar('Checking…');run()};
+  $i('capBarX').onclick=function(){$i('capBar').hidden=true};
+  var seen=null;try{seen=localStorage.getItem('vg_visit')}catch(e){}
+  if(!seen&&navigator.onLine!==false)setTimeout(run,800);
 })();
 </script>
