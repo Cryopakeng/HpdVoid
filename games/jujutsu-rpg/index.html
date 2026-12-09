@@ -94,10 +94,11 @@ canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;use
  <div id="buildTag" style="font-size:11px;opacity:.5">build 2026-11-22 · loop-guard</div>
  <input id="nm" placeholder="Choose a unique username" maxlength="14" autocomplete="off">
  <input id="pw" type="password" placeholder="Password (min 4) — same on any device" maxlength="40" autocomplete="off" style="padding:10px 14px;border-radius:8px;border:1px solid #556;background:#0c0c18;color:var(--fg);width:240px;text-align:center">
- <input id="srv" placeholder="Server address (optional) e.g. 192.168.1.5:3000" maxlength="80" autocomplete="off" style="padding:8px 14px;border-radius:8px;border:1px solid #445;background:#0c0c18;color:var(--fg);width:340px;text-align:center;font-size:13px">
+ <input id="srv" placeholder="Server address e.g. 192.168.1.5:3000 or play.example.com" maxlength="80" autocomplete="off" style="padding:8px 14px;border-radius:8px;border:1px solid #445;background:#0c0c18;color:var(--fg);width:340px;text-align:center;font-size:13px">
  <div id="err" style="color:#ff7a8a;min-height:18px;font-size:13px"></div>
  <div id="nojs" style="color:#ffd166;font-size:14px;max-width:520px;text-align:center">⚠ If this button does nothing, the page is not running scripts. Open this file in the Safari or Chrome app (not the Files / download preview), or open your server address (http://YOUR-PC-IP:3000).</div>
   <div><button class="go" id="start">ENTER JUJUTSU HIGH</button> <button class="go alt" id="cont" style="display:none">CONTINUE SAVE</button></div>
+ <div><button class="go alt" id="joinSrv" style="background:linear-gradient(90deg,#0b8f6a,#2bb3d6)">🌐 JOIN ONLINE SERVER</button></div>
  <div class="help"><kbd>WASD</kbd> move · <kbd>Mouse</kbd> aim &amp; hold <kbd>LMB</kbd> attack · <kbd>1</kbd>-<kbd>4</kbd> your equipped cursed techniques · <kbd>Space</kbd>/<kbd>RMB</kbd> dodge ·
  <kbd>Q</kbd> reverse-technique potion · <kbd>R</kbd> Domain Expansion (learn it from Sukuna first; fill the meter by fighting) · <kbd>E</kbd> interact · <kbd>I</kbd> gear · <kbd>K</kbd> skill tree · <kbd>F</kbd> AFK mode · <kbd>N</kbd> worlds menu · <kbd>P</kbd> players &amp; ally invites · <kbd>Enter</kbd> chat · <kbd>M</kbd> mute sound<br><b style="color:#7dff9a">Multiplayer:</b> run <code>node server.js</code> and open <code>http://localhost:3000</code> — without the server you play offline with bots.<br>
  <b style="color:#9fd">New or returning?</b> Enter your username + password: on a server your progress is saved online and loads on any device with the same login. You start with no techniques: visit <b>Cursed Techniques</b> and <b>Traits</b> in the hub for free rolls. Land basic attacks for a chance at a <b style="color:#f44">BLACK FLASH</b>. Clear zones, beat bosses, loot gear, and team up with the other sorcerers online.</div>
@@ -3139,7 +3140,7 @@ async function claimName(n,tok){
 try{const ss=localStorage.getItem('jjk_server');if(ss)document.getElementById('srv').value=ss}catch(e){}
 const sv=loadSave();
 if(sv){document.getElementById('cont').style.display='';document.getElementById('cont').textContent=`CONTINUE AS ${sv.name.toUpperCase()} (Lv ${sv.lvl})`}
-async function begin(s){
+async function begin(s,needOnline){
  const err=document.getElementById('err');err.textContent='';
  let name,token;
  if(s){name=s.name;token=s.token||newToken()}
@@ -3152,12 +3153,13 @@ async function begin(s){
  }
  err.style.color='#9ab';err.textContent='Connecting to server...';
  let net=await connectNet(name,token);
- if(!net.ok&&!net.msg&&location.protocol!=='file:'&&(document.getElementById('srv').value||'').trim()){   // a wrong typed address: fall back to the server this page came from
+ if(!net.ok&&!net.msg&&!needOnline&&location.protocol!=='file:'&&(document.getElementById('srv').value||'').trim()){   // a wrong typed address: fall back to the server this page came from
   document.getElementById('srv').value='';try{localStorage.removeItem('jjk_server')}catch(e){}
   err.textContent='That address did not answer — trying this page\'s own server...';net=await connectNet(name,token)}
  // server claims the name atomically (and rejects when full / taken / already online)
  err.style.color='';
  if(!net.ok&&net.msg){err.textContent=net.msg;return}
+ if(!net.ok&&needOnline){err.style.color='#ff7a8a';err.textContent='Could not join that server'+(NET.why?' ('+NET.why+')':'')+'. Check the address and that the server is running.';return}
  if(!net.ok){const c=await claimName(name,token);if(!c.ok){err.textContent=c.msg;return}} // offline: device-local claim
  err.textContent='';
  let sv=s;
@@ -3179,6 +3181,13 @@ async function begin(s){
  last=performance.now();
 }
 document.getElementById('start').onclick=()=>begin(null);
+{const srv=document.getElementById('srv'),jb=document.getElementById('joinSrv');
+ if(!srv.value)srv.style.display='none';   // the address box only shows once you press Join Online Server (or after you saved one)
+ jb.onclick=()=>{
+  const err=document.getElementById('err');
+  if(srv.style.display==='none'||!srv.value.trim()){srv.style.display='';srv.focus();err.style.color='#9ab';err.textContent='Type the server address, your username + password, then press JOIN ONLINE SERVER again.';return}
+  begin(null,true)};
+ srv.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')jb.onclick()});}
 document.getElementById('nm').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')begin(null)});
 document.getElementById('pw').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')begin(null)});
 addEventListener('beforeunload',()=>{if(G.state==='play'&&P)save()});
