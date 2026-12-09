@@ -46,6 +46,11 @@
   .pcard b{font-size:1.15em}
   .pcard small{font-size:.8em;opacity:.85;min-height:6em;display:block}
   .pcard button{font-size:1.05em;min-width:0;padding:.4em 1em}
+  .oddsBtn{font-size:.8em;min-width:0;padding:.25em .8em;background:#00000055;border-bottom:0;font-weight:normal}
+  .odds{width:100%;max-height:9.5em;overflow-y:auto;font-size:.78em;text-align:left;background:rgba(0,0,0,.3);border-radius:.6em;padding:.4em .5em}
+  .odds[hidden]{display:none}.odds h4{margin:.3em 0 .2em;font-size:.95em;color:#ffd43b}.odds h4:first-child{margin-top:0}
+  .odds .or{display:flex;align-items:center;gap:.4em;padding:.12em 0}.odds .or span{flex:1}.odds .or b{color:#9bd5ff}.odds .or.own{opacity:.55}.odds .or.own b{color:#98a39c}
+  .odds .dot{width:.9em;height:.9em;border-radius:50%;border:.1em solid #fff;display:inline-block}
   .pcard.m{border-color:#4dabf7}
   .pcard.k{border-color:#c0392b}.pcard.h{border-color:#7fbf4a}.pcard.r{border-color:#b266ff}.pcard.n{border-color:#d9a441}
   .mcard{width:17em;text-align:left;font-size:1em;padding:.6em 1em;border-radius:.8em;min-width:0;background:#2f7d44}
@@ -467,9 +472,34 @@ function buildPacks(){
     d.innerHTML=`<div class="em">${pk.emoji}</div><b>${pk.name}</b><small>${pk.desc}<br>${id==='modes'?(3-lockedModes(id).length)+'/3 modes':(packItems(id).length-pool.length)+'/'+packItems(id).length+' skins'}</small>`;
     const b=document.createElement('button');
     b.textContent=done?'Complete ✓':`Buy · 🪙 ${pk.price}`;b.disabled=done||save.coins<pk.price;
-    b.onclick=()=>buyPack(id);d.appendChild(b);g.appendChild(d);
+    b.onclick=()=>buyPack(id);d.appendChild(b);
+    // odds: every item that can drop from this pack and its chance (an unowned item is picked at random from the unowned ones)
+    const ob=document.createElement('button');ob.className='oddsBtn';
+    const pn=document.createElement('div');pn.className='odds';pn.hidden=!oddsOpen.has(id);
+    const fmt=x=>(Math.round(x*10)/10)+'%';
+    const rows=[],all=packItems(id),lm=lockedModes(id);
+    if(all.length){
+      rows.push('<h4>Skin (1 per pack)</h4>');
+      for(const it of all){
+        const own=hasItem(it.id),isCol=it.id.startsWith('color:'),ic=isCol?`<i class="dot" style="background:${it.id.slice(6)}"></i>`:'🎩';
+        rows.push(`<div class="or${own?' own':''}">${ic}<span>${it.name}</span><b>${own?'owned':fmt(100/pool.length)}</b></div>`);
+      }
+    }
+    const pm=packModes(id);
+    if(pm.length){
+      rows.push(id==='modes'?'<h4>Game mode (1 per pack)</h4>':'<h4>Game mode (first pack)</h4>');
+      for(const m of pm){
+        const open=save.modes.includes(m);
+        rows.push(`<div class="or${open?' own':''}"><span style="font-size:1.1em">${MODES[m].emoji}</span><span>${MODES[m].name}</span><b>${open?'unlocked':fmt(100/lm.length)}</b></div>`);
+      }
+    }
+    pn.innerHTML=rows.join('');
+    const label=()=>pn.hidden?'📊 Show odds':'📊 Hide odds';ob.textContent=label();
+    ob.onclick=()=>{pn.hidden=!pn.hidden;if(pn.hidden)oddsOpen.delete(id);else oddsOpen.add(id);ob.textContent=label()};
+    d.appendChild(ob);d.appendChild(pn);g.appendChild(d);
   }
 }
+const oddsOpen=new Set();
 function buyPack(id){
   const pk=PACKS[id];if(save.coins<pk.price)return;
   const pool=packItems(id).filter(e=>!hasItem(e.id));
