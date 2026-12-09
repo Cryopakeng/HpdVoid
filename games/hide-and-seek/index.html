@@ -299,6 +299,7 @@ const BP_TIERS=30,BP_COST=80,BP_MAX_XP=BP_TIERS*BP_COST;
 let save={coins:0,items:[],modes:['classic'],name:'',bp:{s:'',xp:0,c:[]},cheats:{},eq:{seeker:null,hider:null}};
 try{const d=JSON.parse(localStorage.getItem('hs_save')||'null');if(d&&typeof d.coins==='number')save={coins:d.coins|0,items:d.items||[],modes:[...new Set(['classic',...(d.modes||[])])],name:cleanName(d.name),bp:{s:'',xp:0,c:[]}};
   if(d&&d.bp&&typeof d.bp.s==='string'&&Number.isFinite(d.bp.xp)&&Array.isArray(d.bp.c))save.bp={s:d.bp.s.slice(0,7),xp:Math.max(0,Math.min(BP_MAX_XP,d.bp.xp|0)),c:[...new Set(d.bp.c.filter(n=>Number.isInteger(n)&&n>=1&&n<=BP_TIERS))]}}catch(e){}
+save.cheats={};save.eq={seeker:null,hider:null};
 try{const d=JSON.parse(localStorage.getItem('hs_save')||'null');if(d&&d.cheats&&typeof d.cheats==='object'){
   for(const c of CHEATS){const n=d.cheats[c.id]|0;if(n>0)save.cheats[c.id]=Math.min(n,999)}
   if(d.eq&&typeof d.eq==='object')for(const k of['seeker','hider']){const c=cheatInfo(d.eq[k]);if(c&&c.cat===k)save.eq[k]=c.id}}}catch(e){}
