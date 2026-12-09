@@ -96,6 +96,7 @@
     localCount: function () { return Object.keys(snapshot()).length },
     // reCAPTCHA v3: resolves with a token for the given action, rejects when the check cannot run
     captcha: function (action) { return captcha(action) },
+    captchaReady: function () { return capReady() },
     register: function (u, p, website) {
       return captcha('signup').then(function (tok) { return auth('/auth/register', u, p, website, tok) },
         function () { return { ok: false, error: 'The robot check could not run. Turn off any blocker and try again.' } });

@@ -271,7 +271,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <dialog id="capDlg" aria-labelledby="capT">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="capT">Are you a robot?</h2>
-  <p class="note">We run a quick automatic check. You only have to do this once.</p>
+  <p class="note">Tick the box below. You only have to do this once.</p>
   <div id="capBox"></div>
   <p class="note" style="font-size:12px;margin-top:10px">Protected by reCAPTCHA &middot; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy</a> &middot; <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a></p>
   <p id="capErr" class="err" role="alert"></p>
@@ -636,21 +636,27 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   }
   $('cmtT').oninput=function(){$('cmtC').textContent=this.value.length+'/500'};
   $('cmtSign').onclick=function(){$('acctBtn').click()};
-  /* first-comment check: Google reCAPTCHA v3 (runs invisibly when the button is pressed) */
-  var capDlg=$('capDlg');
+  /* first-comment check: Google reCAPTCHA v2 ("I'm not a robot" tick-box) */
+  var RCK2='6LdG-kIuAAAAALCmvGm6nyns77q2sL9SAQ-j9FjN',capDlg=$('capDlg'),capWid=null;
   function capErr(t){$('capErr').textContent=t||''}
-  function capFail(t){
+  function capRetry(t){
     capErr(t);var b=$('capBox');b.textContent='';var r=document.createElement('button');r.type='button';r.className='btn';r.textContent='Try again';r.onclick=capRun;b.appendChild(r);
   }
   function capDone(tok){
-    V.req('POST','/auth/captcha',{token:tok}).then(function(r){
+    capErr('');V.req('POST','/auth/captcha',{token:tok}).then(function(r){
       if(r.ok){window.__HUMAN=true;capDlg.close();ui();$('cmtT').focus()}
-      else capFail(r.body.error||'The check failed. Please try again.');
-    }).catch(function(){capFail('Could not reach the server.')});
+      else{capErr(r.body.error||'The check failed. Please try again.');try{window.grecaptcha.reset(capWid)}catch(e){}}
+    }).catch(function(){capErr('Could not reach the server.')});
   }
   function capRun(){
-    capErr('');$('capBox').textContent='Checking\u2026';
-    V.captcha('first_comment').then(capDone,function(){capFail('The check could not run. Turn off any blocker, check your connection and try again.')});
+    capErr('');
+    if(capWid===null)$('capBox').textContent='Loading…';
+    V.captchaReady().then(function(){window.grecaptcha.ready(function(){
+      if(capWid!==null){try{window.grecaptcha.reset(capWid)}catch(e){}return}
+      $('capBox').textContent='';
+      try{capWid=window.grecaptcha.render('capBox',{sitekey:RCK2,callback:capDone,'expired-callback':function(){capErr('The check expired. Tick the box again.')},'error-callback':function(){capErr('The check could not load. Check your connection.')}})}
+      catch(e){capRetry('The check could not start. Try again.')}
+    })},function(){capRetry('Could not load the check. Turn off any blocker and try again.')});
   }
   $('cmtCapBtn').onclick=function(){capDlg.showModal();capRun()};
   capDlg.addEventListener('click',function(e){if(e.target===capDlg)capDlg.close()});

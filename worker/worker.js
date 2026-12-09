@@ -19,7 +19,21 @@ async function activeBan(env, userId) {
 async function rankOfName(env, row) { return rankOf(env, { id: row.id, name: row.username }); }
 function validDuration(d) { d = Number(d); return Number.isFinite(d) && (d === 0 || (d >= 60000 && d <= 3.2e10)) ? d : null; }
 function banMsg(b) { return b.until >= PERM ? 'You are banned from commenting.' : 'You are banned from commenting until ' + new Date(b.until).toUTCString() + '.'; }
-const isHuman = async (env, id) => !env.RECAPTCHA_SECRET || !!(await env.DB.prepare('SELECT 1 AS o FROM humans WHERE user_id = ?').bind(id).first());
+const isHuman = async (env, id) => !env.RECAPTCHA_V2_SECRET || !!(await env.DB.prepare('SELECT 1 AS o FROM humans WHERE user_id = ?').bind(id).first());
+// reCAPTCHA v2 ("I'm not a robot" box) check, used before someone's first comment. Returns an error message or null.
+async function verifyCaptchaV2(env, token, ip) {
+  if (!env.RECAPTCHA_V2_SECRET) return null;
+  token = String(token || '');
+  if (token.length < 20 || token.length > 4000) return 'Please tick the box again.';
+  let j = null;
+  try {
+    const r = await fetch(env.RECAPTCHA_VERIFY_URL || 'https://www.google.com/recaptcha/api/siteverify', { method: 'POST', body: new URLSearchParams({ secret: env.RECAPTCHA_V2_SECRET, response: token, remoteip: ip }) });
+    j = await r.json();
+  } catch (e) { return 'Could not reach the check service. Try again.'; }
+  if (!j || !j.success) return 'The check failed. Please try again.';
+  if (!env.RECAPTCHA_VERIFY_URL && j.hostname && !/(^|\.)hpdvoid\.com$/.test(String(j.hostname))) return 'The check failed. Please try again.';
+  return null;
+}
 // reCAPTCHA v3 check. Returns an error message, or null when the visitor passed (or no secret is configured).
 async function verifyCaptcha(env, token, ip, action) {
   if (!env.RECAPTCHA_SECRET) return null;
@@ -116,7 +130,6 @@ export default {
         const r = await env.DB.prepare('INSERT INTO users (username, salt, hash, created) VALUES (?, ?, ?, ?)').bind(name, salt, await hashPw(pw, salt), Date.now()).run();
         await note(env, 'reg:' + ip);
         const user = { id: r.meta.last_row_id, username: name };
-        if (env.RECAPTCHA_SECRET) await env.DB.prepare('INSERT OR IGNORE INTO humans (user_id, at) VALUES (?, ?)').bind(user.id, Date.now()).run();
         return json({ token: await makeToken(env, user), username: name });
       } catch (e) { return json({ error: 'That username is taken.' }, 409); }
     }
@@ -150,7 +163,6 @@ export default {
         if (id === null) return json({ error: 'Could not create your account. Try again.' }, 500);
         await env.DB.prepare('INSERT INTO google_links (sub, user_id) VALUES (?, ?)').bind(g.sub, id).run();
         await note(env, 'reg:' + ip);
-        if (env.RECAPTCHA_SECRET) await env.DB.prepare('INSERT OR IGNORE INTO humans (user_id, at) VALUES (?, ?)').bind(id, Date.now()).run();
         link = { id, username: name };
       }
       return json({ token: await makeToken(env, link), username: link.username });
@@ -309,13 +321,13 @@ export default {
       return json({ error: 'Not found.' }, 404);
     }
 
-    if (u.pathname === '/auth/captcha' && req.method === 'POST') {
+    if (u.pathname === '/auth/captcha' && req.method === 'POST') { // the tick-box (v2) check before a first comment
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
-      if (!env.RECAPTCHA_SECRET) return json({ ok: true });
+      if (!env.RECAPTCHA_V2_SECRET) return json({ ok: true });
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
       if (await tooMany(env, 'cap:' + t.id, 10, 6e5)) return json({ error: 'Too many tries. Wait a few minutes.' }, 429);
       await note(env, 'cap:' + t.id);
-      const bad = await verifyCaptcha(env, b.token, ip, 'first_comment');
+      const bad = await verifyCaptchaV2(env, b.token, ip);
       if (bad) return json({ error: bad }, 400);
       await env.DB.prepare('INSERT OR IGNORE INTO humans (user_id, at) VALUES (?, ?)').bind(t.id, Date.now()).run();
       return json({ ok: true });
