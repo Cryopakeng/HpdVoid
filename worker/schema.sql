@@ -30,3 +30,5 @@ CREATE TABLE IF NOT EXISTS friend_requests (from_id INTEGER NOT NULL, to_id INTE
 CREATE INDEX IF NOT EXISTS friend_requests_to ON friend_requests (to_id);
 CREATE TABLE IF NOT EXISTS invites (from_id INTEGER NOT NULL, to_id INTEGER NOT NULL, game TEXT NOT NULL, code TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (from_id, to_id));
 CREATE INDEX IF NOT EXISTS invites_to ON invites (to_id);
+CREATE TABLE IF NOT EXISTS humans (user_id INTEGER PRIMARY KEY, at INTEGER NOT NULL);
+INSERT OR IGNORE INTO humans (user_id, at) SELECT DISTINCT user_id, 0 FROM comments;

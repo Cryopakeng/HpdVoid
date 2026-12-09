@@ -85,6 +85,7 @@ a.themebtn{text-decoration:none;display:inline-block}a.themebtn[hidden]{display:
 #modSec h4{margin:16px 0 6px;font-size:15px}#modSec ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#modSec li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
 #modSec li small{color:var(--dim);display:block}#modSec li button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 10px;cursor:pointer}#modSec li .ok{background:var(--accent);color:#fff;border-color:var(--accent)}
 #admBtn .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;text-align:center}
+dialog#capDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(380px,94vw);box-shadow:0 20px 60px #0008}dialog#capDlg::backdrop{background:#0009}dialog#capDlg h2{margin:0 0 8px;font-size:22px}dialog#capDlg .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}dialog#capDlg .err{color:#ff6b6b;min-height:1.2em;font-size:14px;margin:8px 0 0}#capBox{min-height:78px;display:flex;justify-content:center}#cmtCap .btn{margin-left:8px}
 dialog#notif,dialog#friends{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(480px,94vw);max-height:85vh;box-shadow:0 20px 60px #0008}
 dialog#notif::backdrop,dialog#friends::backdrop{background:#0009}dialog#notif h2,dialog#friends h2{margin:0 0 12px;font-size:22px}
 dialog#notif .x,dialog#friends .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}
@@ -243,6 +244,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     <section class="cmts" id="cmts" aria-labelledby="cmtH">
       <div class="sec"><h2 id="cmtH">Comments</h2><small id="cmtN"></small></div>
       <form id="cmtForm"><textarea id="cmtT" maxlength="500" rows="3" placeholder="Share a tip, a score, or what you thought..." aria-label="Write a comment"></textarea><div class="row"><span id="cmtC">0/500</span><button class="btn" type="submit" id="cmtGo">Post comment</button></div></form>
+      <p id="cmtCap" class="cn" hidden>Before your first comment, we need to check you are a real person. <button type="button" class="btn" id="cmtCapBtn">🤖 Prove you&rsquo;re not a robot</button></p>
       <p id="cmtIn" class="cn" hidden>Sign in to join the conversation. <button type="button" class="btn ghost" id="cmtSign">Sign in</button></p>
       <p id="cmtErr" class="ce" role="alert"></p>
       <ul id="cmtList"></ul>
@@ -262,6 +264,13 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <ul id="frRes"></ul>
   <h3 id="frH">Your friends</h3>
   <ul id="frList"></ul>
+</dialog>
+<dialog id="capDlg" aria-labelledby="capT">
+  <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
+  <h2 id="capT">Are you a robot?</h2>
+  <p class="note">Tick the box below. You only have to do this once.</p>
+  <div id="capBox"></div>
+  <p id="capErr" class="err" role="alert"></p>
 </dialog>
 <dialog id="notif" aria-labelledby="ntTitle">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
@@ -614,7 +623,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       li.appendChild(av);li.appendChild(bx);ul.appendChild(li);
     });
   }
-  function ui(){var on=V.signedIn(),bn=on&&window.__BAN;$('cmtForm').hidden=!on||!!bn;$('cmtIn').hidden=on;
+  function ui(){var on=V.signedIn(),bn=on&&window.__BAN,hum=window.__HUMAN!==false;$('cmtForm').hidden=!on||!!bn||!hum;$('cmtCap').hidden=!on||!!bn||hum;$('cmtIn').hidden=on;
     if(bn){$('cmtErr').textContent=bn.until>=4102444800000?'You are banned from commenting.':'You are banned from commenting until '+new Date(bn.until).toLocaleString()+'.'+(bn.reason?' Reason: '+bn.reason:'')}}
   window.__cmtUi=ui;window.addEventListener('vgrefresh',function(){load()});
   function load(){
@@ -623,10 +632,34 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   }
   $('cmtT').oninput=function(){$('cmtC').textContent=this.value.length+'/500'};
   $('cmtSign').onclick=function(){$('acctBtn').click()};
+  /* first-comment check: Google reCAPTCHA ("I'm not a robot") */
+  var RCK='6Lct-EIuAAAAAMAXuVCABHVOKaQda1d7AX7sHmoA',capDlg=$('capDlg'),capWid=null,capLoading=false;
+  function capErr(t){$('capErr').textContent=t||''}
+  function capDone(tok){
+    capErr('');V.req('POST','/auth/captcha',{token:tok}).then(function(r){
+      if(r.ok){window.__HUMAN=true;capDlg.close();ui();$('cmtT').focus()}
+      else{capErr(r.body.error||'The check failed. Please try again.');try{window.grecaptcha.reset(capWid)}catch(e){}}
+    }).catch(function(){capErr('Could not reach the server.')});
+  }
+  function capDraw(){
+    if(capWid!==null){try{window.grecaptcha.reset(capWid)}catch(e){}return}
+    try{capWid=window.grecaptcha.render('capBox',{sitekey:RCK,callback:capDone,'expired-callback':function(){capErr('The check expired. Tick the box again.')},'error-callback':function(){capErr('The check could not load. Check your connection.')}})}
+    catch(e){capErr('The check could not start. Reload the page and try again.')}
+  }
+  window.vgCapReady=function(){capLoading=false;capDraw()};
+  $('cmtCapBtn').onclick=function(){
+    capErr('');capDlg.showModal();
+    if(window.grecaptcha&&window.grecaptcha.render){capDraw();return}
+    if(capLoading)return;capLoading=true;
+    var sc=document.createElement('script');sc.src='https://www.google.com/recaptcha/api.js?onload=vgCapReady&render=explicit';sc.async=true;
+    sc.onerror=function(){capLoading=false;capErr('Could not load the check. Turn off any blocker and try again.')};document.head.appendChild(sc);
+  };
+  capDlg.addEventListener('click',function(e){if(e.target===capDlg)capDlg.close()});
+
   $('cmtForm').onsubmit=function(e){
     e.preventDefault();var t=$('cmtT').value.trim();if(!t)return;var b=$('cmtGo');b.disabled=true;$('cmtErr').textContent='';
     V.req('POST','/comments',{game:cur,text:t}).then(function(r){
-      b.disabled=false;if(!r.ok){$('cmtErr').textContent=r.body.error||'Could not post.';return}
+      b.disabled=false;if(!r.ok){if(r.body.captcha){window.__HUMAN=false;ui()}$('cmtErr').textContent=r.body.error||'Could not post.';return}
       $('cmtT').value='';$('cmtC').textContent='0/500';load();
     }).catch(function(){b.disabled=false;$('cmtErr').textContent='Could not reach the server.'});
   };
@@ -667,7 +700,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 
   function checkAdmin(){
     if(!V.signedIn()){setAdmin(false);return}
-    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;if(window.__cmtUi)window.__cmtUi();setAdmin(!!(r.ok&&r.body.admin));window.__PENDING=r.ok?((r.body.pending||0)+(r.body.reports||0)):0;if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
+    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;window.__HUMAN=r.ok?r.body.human!==false:true;if(window.__cmtUi)window.__cmtUi();setAdmin(!!(r.ok&&r.body.admin));window.__PENDING=r.ok?((r.body.pending||0)+(r.body.reports||0)):0;if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
   }
   function setAdmin(on){var was=!!window.__ADMIN;window.__ADMIN=on;$('admBtn').hidden=!on;if(on&&!was)loadAdmins();if(on!==was)window.dispatchEvent(new Event('hashchange'))}
   V.onchange(checkAdmin);checkAdmin();loadAnn();

@@ -19,6 +19,7 @@ async function activeBan(env, userId) {
 async function rankOfName(env, row) { return rankOf(env, { id: row.id, name: row.username }); }
 function validDuration(d) { d = Number(d); return Number.isFinite(d) && (d === 0 || (d >= 60000 && d <= 3.2e10)) ? d : null; }
 function banMsg(b) { return b.until >= PERM ? 'You are banned from commenting.' : 'You are banned from commenting until ' + new Date(b.until).toUTCString() + '.'; }
+const isHuman = async (env, id) => !env.RECAPTCHA_SECRET || !!(await env.DB.prepare('SELECT 1 AS o FROM humans WHERE user_id = ?').bind(id).first());
 const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
@@ -159,6 +160,7 @@ export default {
       }
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to comment.' }, 401);
       if (req.method === 'POST') { const b = await activeBan(env, t.id); if (b) return json({ error: banMsg(b), banned: true }, 403); }
+      if (req.method === 'POST' && !(await isHuman(env, t.id))) return json({ error: 'Prove you are not a robot before your first comment.', captcha: true }, 403);
       if (req.method === 'POST') {
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
         const g = String(b.game || ''), text = String(b.text || '').replace(/\s+/g, ' ').trim();
@@ -288,12 +290,31 @@ export default {
       return json({ error: 'Not found.' }, 404);
     }
 
+    if (u.pathname === '/auth/captcha' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      if (!env.RECAPTCHA_SECRET) return json({ ok: true });
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const token = String(b.token || '');
+      if (token.length < 20 || token.length > 4000) return json({ error: 'Please complete the check again.' }, 400);
+      if (await tooMany(env, 'cap:' + t.id, 10, 6e5)) return json({ error: 'Too many tries. Wait a few minutes.' }, 429);
+      await note(env, 'cap:' + t.id);
+      let j = null;
+      try {
+        const r = await fetch(env.RECAPTCHA_VERIFY_URL || 'https://www.google.com/recaptcha/api/siteverify', { method: 'POST', body: new URLSearchParams({ secret: env.RECAPTCHA_SECRET, response: token, remoteip: ip }) });
+        j = await r.json();
+      } catch (e) { return json({ error: 'Could not reach the check service. Try again.' }, 502); }
+      if (!j || !j.success) return json({ error: 'The check failed. Please try again.' }, 400);
+      if (!env.RECAPTCHA_VERIFY_URL && j.hostname && !/(^|\.)hpdvoid\.com$/.test(String(j.hostname))) return json({ error: 'The check failed. Please try again.' }, 400);
+      await env.DB.prepare('INSERT OR IGNORE INTO humans (user_id, at) VALUES (?, ?)').bind(t.id, Date.now()).run();
+      return json({ ok: true });
+    }
+
     if (u.pathname === '/auth/me' && req.method === 'GET') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Not signed in.' }, 401);
       const rk = await rankOf(env, t), bn = await activeBan(env, t.id);
       const pending = rk === 'owner' ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM ban_requests WHERE status = 'pending'").first()).n : 0;
       const reports = rk ? (await env.DB.prepare('SELECT COUNT(DISTINCT comment_id) AS n FROM reports').first()).n : 0;
-      return json({ username: t.name, admin: !!rk, rank: rk, pending, reports, ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
+      return json({ username: t.name, admin: !!rk, rank: rk, pending, reports, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
     if (u.pathname.startsWith('/friends')) {
