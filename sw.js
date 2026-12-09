@@ -1,5 +1,5 @@
 // Void Games service worker: installable + offline. Bump VERSION to force a refresh of the shell.
-const VERSION = 'v17';
+const VERSION = 'v18';
 const CACHE = 'void-games-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'sync.js', 'icon-192.png', 'icon-512.png', 'favicon.png'];
 const EXT = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -30,6 +30,10 @@ self.addEventListener('fetch', e => {
     if (req.mode === 'navigate') {            // pages: network first, cached copy when offline
       const r = await net; if (r) return r;
       return hit || (await cache.match('index.html')) || Response.error();
+    }
+    if (same && /\.(js|json)$/.test(url.pathname) && !req.headers.has('range')) {   // scripts: network first too, so a page never runs an older script than itself
+      const r = await net; if (r) return r;
+      return hit || Response.error();
     }
     if (hit) { e.waitUntil(net); return req.headers.has('range') ? rangeFrom(hit, req) : hit; }   // assets: cached first
     const r = await net; if (!r) return Response.error();
