@@ -56,7 +56,29 @@
   #nameIn{font:inherit;font-size:1.5em;text-align:center;padding:.4em .6em;border-radius:.6em;border:.15em solid #8fd19e;background:#12301b;color:#fff;width:12em;outline:none}
   #nameIn:focus{border-color:#ffd43b}
   #nameErr{color:#ffb3b3;min-height:1.2em;font-size:.95em}
-  #bName{font-size:1em;min-width:0;padding:.35em 1em;background:#00000055;border-bottom:0}
+  #bName{font-size:1em;min-width:0;padding:.35em 1em;background:#00000066;border-bottom:0}
+  #menu{background:#1f4a2a;overflow:hidden;gap:.5em}
+  #menuCv{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+  #menu>*:not(canvas){position:relative;z-index:1}
+  #logo{display:flex;align-items:center;justify-content:center;gap:.15em;animation:logoIn .7s cubic-bezier(.2,1.4,.4,1) both}
+  #logo h1{margin:0;font-size:4.4em;line-height:1;text-shadow:0 .06em 0 #174222,0 .14em 0 #0f2d17,0 .3em .5em rgba(0,0,0,.55)}
+  #logo h1 span{display:inline-block;animation:amp 2.4s ease-in-out infinite}
+  #logoMag{font-size:3.4em;transform-origin:30% 70%;animation:mag 3s ease-in-out infinite;filter:drop-shadow(0 .1em .15em rgba(0,0,0,.5))}
+  #menu .sub{text-shadow:0 .08em .3em rgba(0,0,0,.7);animation:fadeUp .6s .25s both}
+  #menuChips{display:flex;gap:.5em;flex-wrap:wrap;justify-content:center;max-width:34em;animation:fadeUp .6s .35s both}
+  #menuChips span{background:rgba(0,0,0,.4);border:.1em solid rgba(255,255,255,.25);border-radius:2em;padding:.2em .8em;font-size:.85em;font-weight:bold}
+  #menuPanel{display:flex;flex-direction:column;align-items:center;gap:.6em;background:rgba(8,26,13,.62);border:.12em solid rgba(143,209,158,.35);border-radius:1.2em;padding:.9em 1.1em;margin-top:.3em;backdrop-filter:blur(4px);box-shadow:0 .5em 1.6em rgba(0,0,0,.45);animation:fadeUp .6s .45s both}
+  #menuPanel #bPlay{font-size:2em;width:100%;min-width:0;padding:.35em 1em;background:linear-gradient(#52c26b,#2f9c4a);border-bottom-color:#1c6a31;animation:pulse 2s ease-in-out infinite}
+  #menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:.5em;width:100%}
+  #menuGrid button{font-size:1.1em;min-width:0;width:100%;padding:.5em .4em}
+  #menuGrid #bBP{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:.05em}
+  #bpSub{font-size:.62em;font-weight:normal;opacity:.9}
+  @keyframes logoIn{from{opacity:0;transform:translateY(-1.2em) scale(.85)}to{opacity:1;transform:none}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(.8em)}to{opacity:1;transform:none}}
+  @keyframes amp{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-.08em) rotate(5deg)}}
+  @keyframes mag{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(12deg) scale(1.06)}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,212,59,.0)}50%{box-shadow:0 0 1.1em .1em rgba(255,212,59,.45)}}
+  @media (prefers-reduced-motion:reduce){#logo,#menu .sub,#menuChips,#menuPanel,#logo h1 span,#logoMag,#menuPanel #bPlay{animation:none}}
   @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(8deg)}}
   @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
   .shake{animation:shake .45s infinite;font-size:6em}
@@ -98,14 +120,18 @@
   </div>
 
   <div id="menu" class="screen show">
-    <h1>Hide <span>&amp;</span> Seek</h1>
-    <p class="sub">One seeker. Everyone else hides. Can you stay out of sight?</p>
-    <div class="col" style="margin-top:.8em">
+    <canvas id="menuCv" width="960" height="600"></canvas>
+    <div id="logo"><h1>Hide <span>&amp;</span> Seek</h1><div id="logoMag">🔍</div></div>
+    <p class="sub" id="menuSub">One seeker. Everyone else hides. Can you stay out of sight?</p>
+    <div id="menuChips"><span>🌐 Online with friends</span><span>🗺️ 10 maps</span><span>🎟️ Monthly pass</span></div>
+    <div id="menuPanel">
       <button id="bPlay">▶ Play</button>
-      <button id="bSkins" class="alt">🎨 Skins</button>
+      <div id="menuGrid">
+        <button id="bSkins" class="alt">🎨 Skins</button>
+        <button id="bPacks" style="background:#d08a2b;border-bottom-color:#8c5a15">📦 Packs</button>
+        <button id="bBP" style="background:#8a4bd0;border-bottom-color:#55298a">🎟️ Battle Pass <span id="bpDot" class="tag" hidden></span><small id="bpSub"></small></button>
+      </div>
       <button id="bName">👤 Username</button>
-      <button id="bPacks" style="background:#d08a2b;border-bottom-color:#8c5a15">📦 Packs</button>
-      <button id="bBP" style="background:#8a4bd0;border-bottom-color:#55298a">🎟️ Battle Pass <span id="bpDot" class="tag" hidden></span></button>
     </div>
   </div>
 
@@ -259,6 +285,7 @@ const saveSkin=()=>{try{localStorage.setItem('hs_skin',JSON.stringify(skin))}cat
 
 /* ---------- screens ---------- */
 function show(id){
+  if(id==='menu'&&typeof menuScene==='function'&&!$('menu').classList.contains('show'))menuScene();
   for(const s of document.querySelectorAll('.screen'))s.classList.toggle('show',s.id===id);
   $('menuBtn').classList.toggle('show',id==null);
   $('coinChip').textContent='🪙 '+save.coins;
@@ -329,7 +356,7 @@ function bpSync(){ // new month: the old pass pays out what you earned, then the
 }
 let bpMsg=bpSync();
 function bpClaimable(){const tier=bpTier(save.bp.xp);return bpRewards(save.bp.s).filter(r=>r.t<=tier&&!save.bp.c.includes(r.t))}
-function bpDot(){const n=bpSync()?bpClaimable().length:bpClaimable().length,d=$('bpDot');d.textContent=n;d.hidden=!n}
+function bpDot(){bpSync();const n=bpClaimable().length,d=$('bpDot');d.textContent=n;d.hidden=!n;const th=THEMES[(parseInt(save.bp.s.slice(5),10)||1)-1];$('bpSub').textContent=th[1]+' '+th[0]+' · Tier '+bpTier(save.bp.xp)+'/'+BP_TIERS}
 function bpClaim(list){
   const got=[];let coins=0;for(const r of list){if(save.bp.c.includes(r.t)||r.t>bpTier(save.bp.xp))continue;save.bp.c.push(r.t);const t=bpGrant(r);if(r.coins)coins+=r.coins;else got.push(t)}
   if(coins)got.unshift(coins+' 🪙');
@@ -365,6 +392,49 @@ $('bBP').onclick=()=>{bpMsg=bpSync()||'';buildBP();show('bp');const f=$('bpGrid'
 $('bpBack').onclick=toMenu;
 $('bpAll').onclick=()=>bpClaim(bpClaimable());
 setTimeout(bpDot,0);
+
+
+/* ---------- animated main menu scene ---------- */
+const MS={bgc:null,spots:[],peek:[],parts:[],t:0,map:null};
+function menuScene(){
+  const m=pick(MAPS);MS.map=m;
+  const c=document.createElement('canvas');c.width=W;c.height=H;m.bg(c.getContext('2d'),seeded(7));MS.bgc=c;
+  const side=m.spots.filter(sp=>Math.abs(sp[0]-480)>230&&sp[1]>80);
+  const chosen=side.sort(()=>Math.random()-.5).slice(0,7).sort((a,b)=>a[1]-b[1]);
+  MS.spots=chosen.map(([x,y,type])=>({x,y,type}));
+  const cols=[...ALL_COLORS].sort(()=>Math.random()-.5);
+  MS.peek=MS.spots.map((sp,i)=>({i,side:sp[0]<480?1:-1,col:i===0?skin.color:cols[i],hat:i===0?skin.hat:pick(['none','cap','party','ears','crown','beanie','bow']),ph:Math.random()*6,show:Math.random()}));
+  MS.parts=Array.from({length:26},()=>({x:Math.random()*W,y:Math.random()*H,r:1.5+Math.random()*2.5,sp:8+Math.random()*18,ph:Math.random()*6}));
+  MS.seeker={x:-60,dir:1,col:'#d94141',y:H-30};
+}
+function menuLoop(ts){
+  requestAnimationFrame(menuLoop);
+  const mn=$('menu');if(!mn||!mn.classList.contains('show')||!MS.bgc)return;
+  const cv2=$('menuCv'),c=cv2.getContext('2d'),t=ts/1000,dt=Math.min(.05,t-MS.t);MS.t=t;
+  c.drawImage(MS.bgc,0,0);
+  const items=[];
+  MS.spots.forEach((sp,i)=>{
+    const pk=MS.peek[i];
+    // a hider leaning out from behind the spot, ducking back now and then
+    const cyc=(Math.sin(t*.8+pk.ph)+1)/2,out=cyc>.35?1:cyc/.35,bob=Math.sin(t*3+pk.ph)*2;
+    items.push({y:sp.y+24,draw:()=>{
+      c.save();c.beginPath();c.rect(0,0,W,H);c.clip();
+      drawChar(c,sp.x+pk.side*(26+out*26),sp.y+8+bob,{color:pk.col,hat:pk.hat},{t,scale:1.1,alpha:1});
+      drawSpot(c,{x:sp.x,y:sp.y,type:sp.type,shake:0},t);
+      c.restore();
+    }});
+  });
+  const sk=MS.seeker;sk.x+=sk.dir*38*dt;if(sk.x>W+60)sk.dir=-1;if(sk.x<-60)sk.dir=1;
+  items.push({y:sk.y,draw:()=>{drawChar(c,sk.x,sk.y,{color:sk.col,hat:'none'},{t,moving:true,scale:1.15});c.font='26px sans-serif';c.textAlign='center';c.fillText('🔍',sk.x+sk.dir*24,sk.y-22)}});
+  items.sort((a,b)=>a.y-b.y).forEach(i=>i.draw());
+  // fireflies / dust
+  for(const p of MS.parts){p.y-=p.sp*dt;p.x+=Math.sin(t+p.ph)*12*dt;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}
+    c.fillStyle='rgba(255,255,200,'+(.35+.35*Math.sin(t*2+p.ph))+')';c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fill()}
+  // vignette so the menu stays readable
+  const g=c.createRadialGradient(W/2,H/2,120,W/2,H/2,560);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,.65)');
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+}
+requestAnimationFrame(menuLoop);
 
 /* ---------- skins UI ---------- */
 function buildSkins(){
@@ -1323,6 +1393,7 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 if(save.name)refreshName();else askName();
+menuScene();
 window.__hs={setMap,MAPS,get save(){return save},buyPack,MODES,get G(){return G},seekClick,hideIn,startMatch,endMatch,pickCard};
 })();
 </script>
