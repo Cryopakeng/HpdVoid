@@ -66,6 +66,14 @@
   .sw{width:1.9em;height:1.9em}
   .sw:disabled{opacity:.35;cursor:not-allowed}
   .hatb:disabled{opacity:.45}
+  #bpBar{position:relative;width:min(30em,88%);height:1.5em;border-radius:1em;background:rgba(0,0,0,.4);overflow:hidden;border:.12em solid #b78aff}
+  #bpFill{height:100%;width:0;background:linear-gradient(90deg,#8a4bd0,#d0b3ff);transition:width .4s}
+  #bpTxt{position:absolute;inset:0;font-size:.85em;font-weight:bold;line-height:1.75em}
+  #bpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.4em,1fr));gap:.5em;width:min(46em,94%);max-height:44%;overflow-y:auto;padding:.3em}
+  .bpc{background:rgba(0,0,0,.3);border:.12em solid #5b6b60;border-radius:.7em;padding:.4em .2em;font-size:.8em;display:flex;flex-direction:column;align-items:center;gap:.25em}
+  .bpc.ok{border-color:#ffd43b;background:rgba(255,212,59,.15)}.bpc.done{opacity:.6}.bpc.lock{opacity:.85}
+  .bpc .n{font-size:.75em;opacity:.8}.bpc .ic{font-size:1.5em;line-height:1.2em;min-height:1.2em}.bpc .sw2{width:1.4em;height:1.4em;border-radius:50%;border:.1em solid #fff}
+  .bpc button{font-size:.85em;padding:.15em .6em;min-width:0;border-bottom-width:.12em}
   .mapPick{display:flex;align-items:center;gap:.5em;font-weight:bold;margin:.2em 0 .6em}.mapPick select{font:inherit;font-size:1em;padding:.35em .6em;border-radius:.6em;border:.15em solid #8fd19e;background:#12301b;color:#fff;outline:none}
   #codeIn{font:inherit;font-size:1.5em;text-align:center;letter-spacing:.3em;text-transform:uppercase;padding:.35em .5em;border-radius:.6em;border:.15em solid #8fd19e;background:#12301b;color:#fff;width:6.5em;outline:none}
   #codeIn:focus{border-color:#ffd43b}
@@ -97,6 +105,7 @@
       <button id="bSkins" class="alt">🎨 Skins</button>
       <button id="bName">👤 Username</button>
       <button id="bPacks" style="background:#d08a2b;border-bottom-color:#8c5a15">📦 Packs</button>
+      <button id="bBP" style="background:#8a4bd0;border-bottom-color:#55298a">🎟️ Battle Pass <span id="bpDot" class="tag" hidden></span></button>
     </div>
   </div>
 
@@ -141,6 +150,15 @@
     <button id="bModesBack" class="ghost" style="margin-top:.5em">← Back</button>
   </div>
 
+  <div id="bp" class="screen">
+    <h2 id="bpTitle">Battle Pass</h2>
+    <p class="sub" id="bpLeft"></p>
+    <div id="bpBar"><div id="bpFill"></div><span id="bpTxt"></span></div>
+    <p class="sub" id="bpNote" style="color:#ffd43b;font-weight:bold"></p>
+    <div id="bpGrid"></div>
+    <div class="row"><button id="bpAll" class="alt">Claim all</button><button id="bpBack" class="ghost">← Back</button></div>
+  </div>
+
   <div id="packs" class="screen">
     <h2>Packs</h2>
     <p class="sub">Win matches to earn 🪙 (1 per win; as the Killer, 1 per hider found), then spend them on packs.</p>
@@ -171,6 +189,7 @@
     <h2 id="endTitle"></h2>
     <p class="sub" id="endText"></p>
     <p class="sub" id="endCoin" style="color:#ffd43b;font-weight:bold;font-size:1.5em"></p>
+    <p class="sub" id="endXp" style="color:#d0b3ff;font-weight:bold;font-size:1.2em"></p>
     <p class="sub" id="endWait"></p>
     <div class="col" style="margin-top:.6em">
       <button id="bAgain">↻ Play again</button>
@@ -193,7 +212,12 @@ const EXTRA=[ // pack-only skins
   {id:'color:#a31616',name:'Blood Red',pack:'killer'},{id:'color:#2b2b33',name:'Shadow',pack:'killer'},
   {id:'hat:mask',name:'Slasher Mask',pack:'killer'},{id:'hat:horns',name:'Devil Horns',pack:'killer'},{id:'hat:hood',name:'Dark Hood',pack:'killer'}
 ];
-const ALL_COLORS=[...COLORS,...EXTRA.filter(e=>e.id.startsWith('color:')).map(e=>e.id.slice(6))];
+const SEASONAL=[ // battle pass exclusives, one per calendar month (Jan..Dec)
+  {id:'color:#b3e5fc',name:'Frost'},{id:'color:#ff4d8d',name:'Cupid Pink'},{id:'color:#2fbf71',name:'Clover'},{id:'color:#ffb7d5',name:'Blossom'},
+  {id:'color:#fff176',name:'Sunshine'},{id:'color:#00bcd4',name:'Lagoon'},{id:'color:#e63946',name:'Firework Red'},{id:'color:#2e7d32',name:'Jungle'},
+  {id:'color:#c97b2a',name:'Autumn Amber'},{id:'color:#ff6f00',name:'Pumpkin'},{id:'color:#8d5524',name:'Harvest Brown'},{id:'color:#1b7a5a',name:'Evergreen'}
+];
+const ALL_COLORS=[...COLORS,...EXTRA.filter(e=>e.id.startsWith('color:')).map(e=>e.id.slice(6)),...SEASONAL.map(e=>e.id.slice(6))];
 const ALL_HATS=[...HATS,...EXTRA.filter(e=>e.id.startsWith('hat:')).map(e=>e.id.slice(4))];
 const MODES={
   classic:{name:'Classic',emoji:'🌳',desc:'1 seeker, 3 hiders. 2 chances per search. Hiders win after 3 missed rounds.',players:4,chances:2,maxFail:3},
@@ -214,10 +238,12 @@ const PACKS={
 const packItems=id=>id==='random'?EXTRA:EXTRA.filter(e=>e.pack===id);
 const packModes=id=>{const pk=PACKS[id];return pk.modes||(pk.mode?[pk.mode]:[])};
 const lockedModes=id=>packModes(id).filter(m=>!save.modes.includes(m));
-const itemInfo=id=>EXTRA.find(e=>e.id===id);
+const itemInfo=id=>EXTRA.concat(SEASONAL).find(e=>e.id===id);
 const cleanName=n=>String(n||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,14);
-let save={coins:0,items:[],modes:['classic'],name:''};
-try{const d=JSON.parse(localStorage.getItem('hs_save')||'null');if(d&&typeof d.coins==='number')save={coins:d.coins|0,items:d.items||[],modes:[...new Set(['classic',...(d.modes||[])])],name:cleanName(d.name)}}catch(e){}
+const BP_TIERS=30,BP_COST=80,BP_MAX_XP=BP_TIERS*BP_COST;
+let save={coins:0,items:[],modes:['classic'],name:'',bp:{s:'',xp:0,c:[]}};
+try{const d=JSON.parse(localStorage.getItem('hs_save')||'null');if(d&&typeof d.coins==='number')save={coins:d.coins|0,items:d.items||[],modes:[...new Set(['classic',...(d.modes||[])])],name:cleanName(d.name),bp:{s:'',xp:0,c:[]}};
+  if(d&&d.bp&&typeof d.bp.s==='string'&&Number.isFinite(d.bp.xp)&&Array.isArray(d.bp.c))save.bp={s:d.bp.s.slice(0,7),xp:Math.max(0,Math.min(BP_MAX_XP,d.bp.xp|0)),c:[...new Set(d.bp.c.filter(n=>Number.isInteger(n)&&n>=1&&n<=BP_TIERS))]}}catch(e){}
 const persist=()=>{try{localStorage.setItem('hs_save',JSON.stringify(save))}catch(e){}};
 const hasItem=id=>save.items.includes(id);
 const hasColor=c=>COLORS.includes(c)||hasItem('color:'+c);
@@ -264,11 +290,87 @@ $('bPacksBack').onclick=toMenu;
 $('bEndMenu').onclick=toMenu;
 $('menuBtn').onclick=toMenu;
 
+
+/* ---------- battle pass: a new pass every calendar month ---------- */
+const THEMES=[['Frozen Frost','❄️'],['Lovebirds','💖'],['Lucky Clover','🍀'],['Blossom Bash','🌸'],['Sunny Days','🌞'],['Beach Party','🏖️'],
+  ['Firework Fest','🎆'],['Jungle Rush','🌴'],['Autumn Hunt','🍂'],['Spooky Season','🎃'],['Harvest Feast','🦃'],['Winter Wonderland','🎄']];
+const seasonKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const seasonEnd=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1)};
+function hashStr(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function bpRewards(key){ // same for everyone in a given month, different every month
+  let st=hashStr(key)||1;const rnd=()=>(st=(st*16807)%2147483647)/2147483647;
+  const mi=Math.max(0,Math.min(11,(parseInt(key.slice(5),10)||1)-1));
+  const pool=[...EXTRA];for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const out=[];let ci=0;
+  for(let t=1;t<=BP_TIERS;t++){
+    if(t===BP_TIERS)out.push({t,id:SEASONAL[mi].id,name:SEASONAL[mi].name,star:1});
+    else if(t%5===0){const it=pool[ci++%pool.length];out.push({t,id:it.id,name:it.name})}
+    else out.push({t,coins:t>=26?3:(t%3===0?2:1)});
+  }
+  return out;
+}
+const bpTier=xp=>Math.min(BP_TIERS,Math.floor(xp/BP_COST));
+function bpGrant(r){
+  if(r.coins){save.coins+=r.coins;return r.coins+' 🪙'}
+  const own=r.id.startsWith('color:')?hasColor(r.id.slice(6)):hasHat(r.id.slice(4));
+  if(own){save.coins+=3;return r.name+' (owned, +3 🪙)'}
+  save.items.push(r.id);return r.name;
+}
+function bpSync(){ // new month: the old pass pays out what you earned, then the new one starts
+  const key=seasonKey();if(save.bp.s===key)return '';
+  let msg='';
+  if(save.bp.s){
+    const rs=bpRewards(save.bp.s),tier=bpTier(save.bp.xp);let n=0;
+    for(const r of rs)if(r.t<=tier&&!save.bp.c.includes(r.t)){bpGrant(r);n++}
+    if(n)msg=`Last season ended: ${n} unclaimed reward${n===1?'':'s'} added to your account.`;
+  }
+  save.bp={s:key,xp:0,c:[]};persist();
+  return (msg?msg+' ':'')+'A new Battle Pass has started!';
+}
+let bpMsg=bpSync();
+function bpClaimable(){const tier=bpTier(save.bp.xp);return bpRewards(save.bp.s).filter(r=>r.t<=tier&&!save.bp.c.includes(r.t))}
+function bpDot(){const n=bpSync()?bpClaimable().length:bpClaimable().length,d=$('bpDot');d.textContent=n;d.hidden=!n}
+function bpClaim(list){
+  const got=[];let coins=0;for(const r of list){if(save.bp.c.includes(r.t)||r.t>bpTier(save.bp.xp))continue;save.bp.c.push(r.t);const t=bpGrant(r);if(r.coins)coins+=r.coins;else got.push(t)}
+  if(coins)got.unshift(coins+' 🪙');
+  if(got.length){persist();$('coinChip').textContent='🪙 '+save.coins;bpMsg='Got: '+got.join(', ')}
+  buildBP();bpDot();
+}
+function bpAddXp(n){bpSync();const b=bpTier(save.bp.xp);save.bp.xp=Math.min(BP_MAX_XP,save.bp.xp+n);persist();bpDot();return {before:b,after:bpTier(save.bp.xp)}}
+function buildBP(){
+  const m=bpSync();if(m)bpMsg=m;
+  const key=save.bp.s,th=THEMES[(parseInt(key.slice(5),10)||1)-1],rs=bpRewards(key),tier=bpTier(save.bp.xp);
+  $('bpTitle').textContent=th[1]+' '+th[0]+' Pass';
+  const ms=seasonEnd()-new Date(),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);
+  $('bpLeft').textContent=`Season ends in ${d}d ${h}h · a new pass with new rewards starts every month`;
+  const inT=save.bp.xp-tier*BP_COST;
+  $('bpFill').style.width=(tier>=BP_TIERS?100:inT/BP_COST*100)+'%';
+  $('bpTxt').textContent=tier>=BP_TIERS?'Season complete! 🎉':`Tier ${tier} · ${inT}/${BP_COST} XP to tier ${tier+1}`;
+  $('bpNote').textContent=bpMsg;
+  const g=$('bpGrid');g.innerHTML='';
+  for(const r of rs){
+    const done=save.bp.c.includes(r.t),ok=!done&&r.t<=tier;
+    const c=document.createElement('div');c.className='bpc '+(done?'done':ok?'ok':'lock');
+    let ic;if(r.coins)ic='<span class="ic">🪙 +'+r.coins+'</span>';
+    else if(r.id.startsWith('color:'))ic='<span class="ic"><div class="sw2" style="background:'+r.id.slice(6)+'"></div></span>';
+    else ic='<span class="ic">🎩</span>';
+    c.innerHTML='<span class="n">Tier '+r.t+(r.star?' ⭐':'')+'</span>'+ic+(r.coins?'':'<span>'+r.name+'</span>');
+    if(ok){const b=document.createElement('button');b.textContent='Claim';b.onclick=()=>bpClaim([r]);c.appendChild(b)}
+    else c.appendChild(Object.assign(document.createElement('span'),{textContent:done?'Claimed ✓':'🔒'}));
+    g.appendChild(c);
+  }
+  const n=bpClaimable().length;$('bpAll').textContent='Claim all'+(n?' ('+n+')':'');$('bpAll').disabled=!n;
+}
+$('bBP').onclick=()=>{bpMsg=bpSync()||'';buildBP();show('bp');const f=$('bpGrid').querySelector('.bpc.ok')||$('bpGrid').querySelector('.bpc.lock');if(f)f.scrollIntoView({block:'nearest'})};
+$('bpBack').onclick=toMenu;
+$('bpAll').onclick=()=>bpClaim(bpClaimable());
+setTimeout(bpDot,0);
+
 /* ---------- skins UI ---------- */
 function buildSkins(){
   const c=$('colors'),h=$('hats');c.innerHTML='';h.innerHTML='';
   ALL_COLORS.forEach(col=>{const b=document.createElement('button');const ok=hasColor(col);
-    b.className='sw'+(col===skin.color?' sel':'');b.style.background=ok?col:'#333';b.disabled=!ok;b.title=ok?'':'Find in a pack';if(!ok)b.textContent='🔒';b.style.fontSize='.7em';
+    b.className='sw'+(col===skin.color?' sel':'');b.style.background=ok?col:'#333';b.disabled=!ok;b.title=ok?'':(SEASONAL.some(e=>e.id==='color:'+col)?'Battle Pass reward':'Find in a pack');if(!ok)b.textContent='🔒';b.style.fontSize='.7em';
     b.onclick=()=>{skin.color=col;saveSkin();buildSkins()};c.appendChild(b)});
   ALL_HATS.forEach(ht=>{const b=document.createElement('button');const ok=hasHat(ht);
     b.className='hatb'+(ht===skin.hat?' sel':'');b.textContent=ok?HAT_LABEL[ht]:'🔒';b.disabled=!ok;b.title=ok?'':'Find in a pack';
@@ -825,7 +927,9 @@ function endMatch(seekerWins){
   const won=meSeeker===seekerWins;
   const earned=(G.mode.killer&&meSeeker)?G.caught:(won?1:0);
   if(earned){save.coins+=earned;persist()}
+  const xpGain=25+(won?35:0)+(meSeeker?Math.min(5,G.caught)*10:0),bx=bpAddXp(xpGain);
   after(G.caught&&alive().length===0?700:1600,()=>{
+    $('endXp').textContent=`+${xpGain} Battle Pass XP`+(bx.after>bx.before?` · Tier ${bx.after} reached! 🎟️`:'');
     $('endCoin').textContent=earned?`+${earned} 🪙${G.mode.killer&&meSeeker?' ('+earned+' found)':''}  (you have ${save.coins})`:'';
     $('endEmoji').textContent=won?'🏆':'😵';
     $('endTitle').textContent=won?'You win!':'You lose!';
