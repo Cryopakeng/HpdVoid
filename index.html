@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Void Games: play games made by Void.">
+<meta name="description" content="Void Games is a free collection of browser games by Void: action, fighting, shooters, platformers, party games like Hide &amp; Seek and more. Play instantly, no download.">
+<link rel="canonical" href="https://hpdvoid.com/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Void Games"><meta property="og:title" content="Void Games - free browser games"><meta property="og:description" content="Play free browser games made by Void: action, fighting, shooters, platformers and party games. No download needed."><meta property="og:url" content="https://hpdvoid.com/"><meta property="og:image" content="https://hpdvoid.com/icon-512.png"><meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Void Games","alternateName":"hpdvoid","url":"https://hpdvoid.com/","description":"Free browser games made by Void."}</script>
 <style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
-<title>Void Games</title>
+<title>Void Games - free browser games by Void</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -188,7 +191,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     <p id="none" hidden style="text-align:center;color:var(--dim);margin:30px 0">No games match. <a href="#games" id="clr" style="text-decoration:underline">Clear filters</a></p>
   </main>
 
-  <main id="admin" data-view="admin">
+  <main id="admin" data-view="admin" data-nosnippet>
     <div class="sec"><h2>Admin panel</h2><small><a href="#home" style="text-decoration:underline">Back to games</a></small></div>
     <section class="ap">
       <h3>Announcement</h3>
@@ -271,7 +274,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 </div>
 
 
-<dialog id="friends" aria-labelledby="frTitle">
+<dialog id="friends" data-nosnippet aria-labelledby="frTitle">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="frTitle">Friends</h2>
   <form id="frSearch" autocomplete="off"><input id="frQ" type="search" placeholder="Search a username" maxlength="20" aria-label="Search a username"><button type="submit">Search</button></form>
@@ -280,7 +283,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <h3 id="frH">Your friends</h3>
   <ul id="frList"></ul>
 </dialog>
-<dialog id="capDlg" aria-labelledby="capT">
+<dialog id="capDlg" data-nosnippet aria-labelledby="capT">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="capT">Are you a robot?</h2>
   <p class="note">Tick the box below. You only have to do this once.</p>
@@ -288,14 +291,14 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <p class="note" style="font-size:12px;margin-top:10px">Protected by reCAPTCHA &middot; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy</a> &middot; <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a></p>
   <p id="capErr" class="err" role="alert"></p>
 </dialog>
-<dialog id="notif" aria-labelledby="ntTitle">
+<dialog id="notif" data-nosnippet aria-labelledby="ntTitle">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="ntTitle">Notifications</h2>
   <div class="tabs" role="tablist"><button type="button" id="ntTabF" class="on" role="tab">Friend requests <span id="ntCF"></span></button><button type="button" id="ntTabG" role="tab">Game invites <span id="ntCG"></span></button><button type="button" id="ntTabS" role="tab">Friend accept pending <span id="ntCS"></span></button><button type="button" id="ntTabR" role="tab" hidden>Ban requests <span id="ntCR"></span></button><button type="button" id="ntTabB" role="tab" hidden>Banned people <span id="ntCB"></span></button><button type="button" id="ntTabP" role="tab" hidden>Reports <span id="ntCP"></span></button></div>
   <p id="ntMsg" class="err" role="alert"></p>
   <ul id="ntList"></ul>
 </dialog>
-<dialog id="acct" aria-labelledby="acctTitle">
+<dialog id="acct" data-nosnippet aria-labelledby="acctTitle">
   <form method="dialog" id="acctClose"><button class="x" aria-label="Close">&times;</button></form>
   <div id="acctOut">
     <h2 id="acctTitle">Save your progress</h2>
