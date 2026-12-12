@@ -51,6 +51,19 @@ async function verifyCaptcha(env, token, ip, action) {
   if ((typeof j.score === 'number' && j.score < 0.5) || (j.action && j.action !== action)) return 'The robot check could not confirm you are human. Try again later.';
   return null;
 }
+// Comments may not contain links or code (checked after removing hidden characters and look-alike letters)
+const TLDS = 'com|net|org|io|gg|ly|xyz|ru|tk|ml|to|tv|app|dev|gl|link|info|biz|uk|de|fr|cc|ws|vip|club|site|online|shop|store|live|fun|top|win|icu|cn|ga|cf|gq|sh|ai|page|cloud|tech|website|space|click|download|zip|mov';
+function badComment(text) {
+  const t = String(text).normalize('NFKC').replace(/[\u200b-\u200f\u2060\u202a-\u202e\ufeff\u00ad]/g, '').replace(/<3/g, '');
+  const flat = t.replace(/\s*(\(dot\)|\[dot\]|\{dot\}|\bdot\b)\s*/gi, '.').replace(/\s+\.\s*/g, '.');
+  if (/\b(https?|ftp|ftps|file|data|javascript|vbscript|mailto|wss?|tel|sms|blob):/i.test(t) || /\/\/[a-z0-9]/i.test(t) || /\bwww\s*\./i.test(t)
+    || new RegExp('(^|[^a-z0-9])[a-z0-9][a-z0-9-]{0,62}\\.(' + TLDS + ')(?![a-z0-9])', 'i').test(flat)
+    || /\b[a-z0-9-]{2,}\.[a-z]{2,}\/\S*/i.test(flat) || /\b\d{1,3}(\.\d{1,3}){3}\b/.test(flat) || /\b(discord|t)\s*\.\s*(gg|me)\b/i.test(flat) || /\b(bit\.ly|tinyurl|goo\.gl|youtu\.be)\b/i.test(flat)) return 'Links are not allowed in comments.';
+  if (/[<>`]/.test(t) || /\$\{/.test(t) || /&#?\w+;/.test(t) || /\\(x[0-9a-f]{2}|u[0-9a-f]{4})/i.test(t)
+    || (/[{}]/.test(t) && /[;=()]/.test(t))
+    || /(\bfunction\s*\w*\s*\(|=>|\b(const|let|var)\s+[\w$]+\s*=|<\?php|\bselect\b.+\bfrom\b|\bdrop\s+table\b|\bunion\s+select\b|\bon(error|load|click|focus|mouseover)\s*=|\beval\s*\(|\balert\s*\(|\bdocument\.|\bwindow\.|\bconsole\.|\bimport\s+.+\s+from\b|#include|\bSystem\.out|\bdef\s+\w+\(|\bprint\s*\(|\bexec\s*\(|;\s*\w+\s*\(.*\)\s*;)/i.test(t)) return 'Code is not allowed in comments.';
+  return null;
+}
 const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
@@ -297,6 +310,7 @@ export default {
         const g = String(b.game || ''), text = String(b.text || '').replace(/\s+/g, ' ').trim();
         if (!/^[a-z0-9-]{1,60}$/.test(g)) return json({ error: 'Bad game.' }, 400);
         if (!text || text.length > 500) return json({ error: 'Comments must be 1-500 characters.' }, 400);
+        { const bad = badComment(text); if (bad) return json({ error: bad }, 400); }
         if (await tooMany(env, 'cmt:' + t.id, 5, 300000)) return json({ error: 'Slow down: wait a few minutes before commenting again.' }, 429);
         const now = Date.now();
         const r = await env.DB.prepare('INSERT INTO comments (game, user_id, body, created) VALUES (?, ?, ?, ?)').bind(g, t.id, text, now).run();
