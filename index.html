@@ -62,6 +62,12 @@ dialog#acct #gBox{margin-bottom:12px;text-align:center}dialog#acct #gBtn{display
 .themebtn.signed{border-color:var(--hot)}
 .cmts{margin-top:36px}.cmts textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:16px var(--font-b);resize:vertical}
 .cmts .row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;color:var(--dim);font-size:13px}.cmts .btn{cursor:pointer}
+.rate{display:grid;grid-template-columns:auto 1fr;gap:10px 28px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:22px}
+.rsum{display:flex;align-items:center;gap:14px}.ravg{font-size:44px;font-weight:800;line-height:1}.rstars{color:#ffc53d;letter-spacing:2px;font-size:18px}
+.rbars{display:grid;gap:3px;font-size:12px;color:var(--dim)}.rb{display:grid;grid-template-columns:14px 1fr 28px;gap:8px;align-items:center}.rb i{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.rb i b{display:block;height:100%;background:#ffc53d}
+.rmine{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:12px}.rpick{display:inline-flex}
+.rpick button{background:none;border:0;padding:2px 3px;font-size:30px;line-height:1;color:var(--line);cursor:pointer;transition:transform .1s}.rpick button.on{color:#ffc53d}.rpick button:hover{transform:scale(1.15)}.rpick button:focus-visible{outline:2px solid #ffc53d;border-radius:6px}
+.rate .ce{grid-column:1/-1;margin:0}@media(max-width:560px){.rate{grid-template-columns:1fr}}
 .cmts .cn{color:var(--dim)}.cmts .ce{color:#ff6b6b;min-height:1.3em;font-size:14px;margin:4px 0}
 #cmtList{list-style:none;margin:0;padding:0;display:grid;gap:10px}#cmtList li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
 #cmtList .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 17px var(--font-b)}
@@ -245,6 +251,12 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       </div>
     </section>
     <section class="cmts" id="cmts" aria-labelledby="cmtH">
+      <div class="rate" id="rate">
+        <div class="rsum"><div class="ravg" id="rAvg">–</div><div><div class="rstars" id="rAvgStars" aria-hidden="true"></div><small id="rCnt">No ratings yet</small></div></div>
+        <div class="rbars" id="rBars"></div>
+        <div class="rmine"><span id="rMineT">Rate this game</span><span class="rpick" id="rPick" role="radiogroup" aria-label="Your rating"></span><button type="button" class="btn ghost" id="rClear" hidden>Remove</button></div>
+        <p class="ce" id="rErr" role="alert"></p>
+      </div>
       <div class="sec"><h2 id="cmtH">Comments</h2><small id="cmtN"></small></div>
       <form id="cmtForm"><textarea id="cmtT" maxlength="500" rows="3" placeholder="Share a tip, a score, or what you thought..." aria-label="Write a comment"></textarea><div class="row"><span id="cmtC">0/500</span><button class="btn" type="submit" id="cmtGo">Post comment</button></div></form>
       <p id="cmtCap" class="cn" hidden>Before your first comment, we need to check you are a real person. <button type="button" class="btn" id="cmtCapBtn">🤖 Prove you&rsquo;re not a robot</button></p>
@@ -640,11 +652,30 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       li.appendChild(av);li.appendChild(bx);ul.appendChild(li);
     });
   }
+  /* star ratings */
+  var rate={mine:0,busy:false};
+  function stars(n){var s='';for(var i=1;i<=5;i++)s+=i<=Math.round(n)?'★':'☆';return s}
+  function drawRate(d){
+    rate.mine=d.mine||0;$('rAvg').textContent=d.count?d.avg.toFixed(1):'–';$('rAvgStars').textContent=stars(d.avg||0);
+    $('rCnt').textContent=d.count?d.count+' rating'+(d.count===1?'':'s'):'No ratings yet';
+    var bx=$('rBars');bx.textContent='';for(var i=5;i>=1;i--){var n=d.dist[i-1]||0,r=document.createElement('div');r.className='rb';r.innerHTML='<span>'+i+'</span><i><b style="width:'+(d.count?Math.round(n/d.count*100):0)+'%"></b></i><span>'+n+'</span>';bx.appendChild(r)}
+    paintPick(0);$('rClear').hidden=!rate.mine;$('rMineT').textContent=rate.mine?'Your rating':(V.signedIn()?'Rate this game':'Sign in to rate this game');
+  }
+  function paintPick(h){var v=h||rate.mine;[].forEach.call($('rPick').children,function(b,i){b.classList.toggle('on',i<v);b.setAttribute('aria-checked',String(i+1===rate.mine))})}
+  (function(){var p=$('rPick');for(var i=1;i<=5;i++)(function(n){var b=document.createElement('button');b.type='button';b.textContent='★';b.setAttribute('role','radio');b.setAttribute('aria-label',n+' star'+(n>1?'s':''));
+    b.onmouseenter=function(){paintPick(n)};b.onmouseleave=function(){paintPick(0)};b.onfocus=function(){paintPick(n)};b.onblur=function(){paintPick(0)};
+    b.onclick=function(){
+      if(!V.signedIn()){$('acctBtn').click();return}
+      if(!cur||rate.busy)return;rate.busy=true;$('rErr').textContent='';
+      V.req('POST','/ratings',{game:cur,stars:n}).then(function(r){rate.busy=false;if(!r.ok){$('rErr').textContent=r.body.error||'Could not save your rating.';return}loadRate()}).catch(function(){rate.busy=false;$('rErr').textContent='Could not save your rating. Check your connection.'});
+    };p.appendChild(b)})(i)})();
+  $('rClear').onclick=function(){if(!cur)return;V.req('DELETE','/ratings?game='+encodeURIComponent(cur)).then(loadRate)};
+  function loadRate(){var g=cur;if(!g)return;V.req('GET','/ratings?game='+encodeURIComponent(g)).then(function(r){if(g===cur&&r.ok)drawRate(r.body)}).catch(function(){})}
   function ui(){var on=V.signedIn(),bn=on&&window.__BAN,hum=window.__HUMAN!==false;$('cmtForm').hidden=!on||!!bn||!hum;$('cmtCap').hidden=!on||!!bn||hum;$('cmtIn').hidden=on;
     if(bn){$('cmtErr').textContent=bn.until>=4102444800000?'You are banned from commenting.':'You are banned from commenting until '+new Date(bn.until).toLocaleString()+'.'+(bn.reason?' Reason: '+bn.reason:'')}}
   window.__cmtUi=ui;window.addEventListener('vgrefresh',function(){load()});
   function load(){
-    cur=gid();$('cmtErr').textContent='';ui();$('cmts').hidden=!cur;if(!cur)return;
+    cur=gid();$('cmtErr').textContent='';ui();$('cmts').hidden=!cur;if(!cur)return;loadRate();
     V.req('GET','/comments?game='+encodeURIComponent(cur)).then(function(r){if(cur===gid()){if(r.ok)draw(r.body.comments||[]);else $('cmtErr').textContent='Comments could not load right now.'}}).catch(function(){$('cmtErr').textContent='Comments need an internet connection.'});
   }
   $('cmtT').oninput=function(){$('cmtC').textContent=this.value.length+'/500'};

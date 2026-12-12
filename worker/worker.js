@@ -238,6 +238,36 @@ export default {
       return json({ token: await makeToken(env, link), username: link.username });
     }
 
+    if (u.pathname === '/ratings') { // 1-5 star ratings, one per account per game
+      const game = String(u.searchParams.get('game') || '');
+      if (req.method === 'GET') {
+        if (!/^[a-z0-9-]{1,60}$/.test(game)) return json({ error: 'Bad game.' }, 400);
+        const t = await readToken(env, req);
+        const rows = await env.DB.prepare('SELECT stars, COUNT(*) AS n FROM ratings WHERE game = ? GROUP BY stars').bind(game).all();
+        const dist = [0, 0, 0, 0, 0]; let sum = 0, count = 0;
+        for (const r of rows.results) { dist[r.stars - 1] = r.n; sum += r.stars * r.n; count += r.n; }
+        const mine = t ? await env.DB.prepare('SELECT stars FROM ratings WHERE game = ? AND user_id = ?').bind(game, t.id).first() : null;
+        return json({ avg: count ? Math.round(sum / count * 10) / 10 : 0, count, dist, mine: mine ? mine.stars : 0 });
+      }
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to rate this game.' }, 401);
+      if (req.method === 'POST') {
+        { const b = await activeBan(env, t.id); if (b) return json({ error: banMsg(b), banned: true }, 403); }
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const g = String(b.game || ''), stars = Number(b.stars);
+        if (!/^[a-z0-9-]{1,60}$/.test(g)) return json({ error: 'Bad game.' }, 400);
+        if (!Number.isInteger(stars) || stars < 1 || stars > 5) return json({ error: 'Pick 1 to 5 stars.' }, 400);
+        if (await tooMany(env, 'rate:' + t.id, 30, 36e5)) return json({ error: 'Too many ratings. Try again later.' }, 429);
+        await env.DB.prepare('INSERT INTO ratings (game, user_id, stars, created) VALUES (?, ?, ?, ?) ON CONFLICT(game, user_id) DO UPDATE SET stars = excluded.stars, created = excluded.created').bind(g, t.id, stars, Date.now()).run();
+        await note(env, 'rate:' + t.id);
+        return json({ ok: true });
+      }
+      if (req.method === 'DELETE') {
+        if (!/^[a-z0-9-]{1,60}$/.test(game)) return json({ error: 'Bad game.' }, 400);
+        await env.DB.prepare('DELETE FROM ratings WHERE game = ? AND user_id = ?').bind(game, t.id).run();
+        return json({ ok: true });
+      }
+    }
+
     if (u.pathname === '/comments/report' && req.method === 'POST') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to report.' }, 401);
       { const b = await activeBan(env, t.id); if (b) return json({ error: banMsg(b), banned: true }, 403); }

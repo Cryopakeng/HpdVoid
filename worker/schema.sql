@@ -37,3 +37,5 @@ CREATE TABLE IF NOT EXISTS email_pending (email TEXT PRIMARY KEY, username TEXT 
 -- one-time (not idempotent), run once on an existing database:
 -- ALTER TABLE users ADD COLUMN email TEXT;
 -- CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users (email) WHERE email IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS ratings (game TEXT NOT NULL, user_id INTEGER NOT NULL, stars INTEGER NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (game, user_id));
