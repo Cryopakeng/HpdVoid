@@ -24,3 +24,6 @@ new_sqlite_classes = ["Room"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["JJKWorld"]
+
+[vars]
+GOOGLE_CLIENT_ID = "692730197310-nj9j332od585l5u6ka78epqtavicgu7q.apps.googleusercontent.com"

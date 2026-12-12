@@ -683,7 +683,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   $('acOut').onclick=function(){V.logout().then(function(){paintBtn();view();dlg.close()})};
   V.onchange(function(){paintBtn();if(dlg.open)view()});
   /* Google sign-in: set the client ID from Google Cloud Console (it is public, not a secret) */
-  var GID='';
+  var GID='692730197310-nj9j332od585l5u6ka78epqtavicgu7q.apps.googleusercontent.com';
   function finish(r){
     if(!r.ok){$('acErr').textContent=r.error;return}
     return V.adopt(function(){return confirm('This device already has game progress, and your account has saved progress too.\n\nOK = use the progress saved in your account (replaces this device).\nCancel = keep this device\'s progress and overwrite the account.')?'cloud':'device'}).then(function(res){paintBtn();view();if(res==='downloaded')location.reload()});
