@@ -170,6 +170,12 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 [data-view]{display:none}
 [data-view].on{display:block}
 @media (max-width:760px){.detail{grid-template-columns:1fr;gap:20px}.facts li{grid-template-columns:90px 1fr}}
+#msgSec ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#msgSec li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}#msgSec li>div{flex:1 1 220px;min-width:0}#msgSec small{color:var(--dim)}#msgSec li button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 10px;cursor:pointer}
+/* phones and tablets */
+.bar,.nav{min-width:0}.nav{flex-wrap:wrap;justify-content:flex-end}.bar{flex-wrap:wrap;gap:10px}
+@media (max-width:420px){.nav .url{display:none}.themebtn{padding:6px 10px}}.themebtn{white-space:nowrap}
+@media (pointer:coarse){.themebtn,.chip,.btn,.vbtn{min-height:44px}.chip{display:inline-flex;align-items:center}.themebtn{display:inline-flex;align-items:center;justify-content:center}a.themebtn{display:inline-flex}.themebtn[hidden],a.themebtn[hidden]{display:none}#msgSec li button,#modSec li button,#adList button{min-height:40px}}
+img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 
@@ -218,6 +224,12 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       <h3>Ownership</h3>
       <p class="note">Hand the site over to someone else. You become the <b>retired owner</b> (no tag, no admin panel, can&rsquo;t be banned) and can take ownership back any time with your password.</p>
       <button class="btn" id="xferBtn" type="button">Transfer ownership</button>
+    </section>
+    <section class="ap" id="msgSec">
+      <h3>Messages <span id="msgN" class="note"></span></h3>
+      <p class="note">Messages sent from the contact page. Reply to the sender&rsquo;s email address.</p>
+      <p id="msgMsg" class="msg" role="status"></p>
+      <ul id="msgList" class="alist"></ul>
     </section>
     <section class="ap" id="modSec">
       <h3>Bans</h3>
@@ -281,7 +293,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     <div class="more"><div class="sec"><h2>More from Void Games</h2></div><div class="grid" id="gridMore"></div></div>
   </main>
 
-  <footer><span>&copy; Void Games &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a></span><span>Made by Void</span></footer>
+  <footer><span>&copy; Void Games &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/contact.html">Contact</a></span><span>Made by Void</span></footer>
 </div>
 
 
@@ -827,6 +839,20 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   V.onchange(checkAdmin);checkAdmin();loadAnn();
 })();
 
+/* ---- contact messages (admin panel) ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};
+  function load(){V.req('GET','/admin/messages').then(function(r){
+    var ul=$('msgList');ul.textContent='';if(!r.ok){$('msgMsg').textContent=r.body.error||'Could not load messages.';return}
+    $('msgMsg').textContent=r.body.messages.length?'':'No messages yet.';$('msgN').textContent=r.body.unread?'('+r.body.unread+' new)':'';
+    r.body.messages.forEach(function(m){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small'),p=document.createElement('p'),a=document.createElement('a');
+      b.textContent=(m.seen?'':'● ')+m.topic+' — '+m.name;s.textContent=new Date(m.at).toLocaleString()+' · ';a.textContent=m.email;a.href='mailto:'+m.email;s.appendChild(a);
+      p.textContent=m.text;p.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0';d.appendChild(b);d.appendChild(document.createElement('br'));d.appendChild(s);d.appendChild(p);li.appendChild(d);
+      var x=document.createElement('button');x.type='button';x.textContent=m.seen?'Mark new':'Mark read';x.onclick=function(){V.req('POST','/admin/messages/seen',{id:m.id,seen:!m.seen}).then(load)};li.appendChild(x);
+      var y=document.createElement('button');y.type='button';y.textContent='Delete';y.onclick=function(){if(confirm('Delete this message?'))V.req('DELETE','/admin/messages?id='+m.id).then(load)};li.appendChild(y);ul.appendChild(li)})
+  }).catch(function(){})}
+  window.addEventListener('vgadmin',load);
+})();
 /* ---- bans (admin panel) ---- */
 (function(){
   var V=window.VoidSync;if(!V)return;

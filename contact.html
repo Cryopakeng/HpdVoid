@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact - Void Games</title><meta name="description" content="Contact Void Games: send a message about a bug, your account, a report or a suggestion.">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="canonical" href="https://hpdvoid.com/contact.html">
+<style>:root{--bg:#f6f2ff;--fg:#1a1030;--dim:#5b4f78;--line:#d9cff2;--accent:#6a3df0}@media(prefers-color-scheme:dark){:root{--bg:#0b0618;--fg:#efe9ff;--dim:#a99fc7;--line:#2c2150;--accent:#a98bff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--accent)}h1{font-size:30px;margin:.2em 0}h2{font-size:19px;margin:1.6em 0 .3em}p,li{color:var(--fg)}small,.dim{color:var(--dim)}nav a{font-weight:600;text-decoration:none}form{display:grid;gap:14px;margin-top:18px}label{display:grid;gap:6px;font-weight:600;font-size:15px}input,select,textarea{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel,transparent);color:var(--fg);font:16px/1.4 system-ui,sans-serif}textarea{min-height:160px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}button{font:700 16px system-ui,sans-serif;padding:14px 22px;min-height:48px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer}button[disabled]{opacity:.6;cursor:wait}
+.msg{padding:12px 14px;border-radius:12px;font-size:15px}.ok{background:#1b7f4a22;border:1px solid #1b7f4a;color:var(--fg)}.err{background:#c0392b22;border:1px solid #c0392b;color:var(--fg)}.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}.row{display:grid;gap:14px;grid-template-columns:1fr 1fr}@media(max-width:560px){.row{grid-template-columns:1fr}h1{font-size:26px}}
+</style></head>
+<body><main><nav><a href="/">&larr; Void Games</a></nav>
+<h1>Contact us</h1>
+<p class="dim">Found a bug, need help with your account, want to report a player or comment, or have an idea? Send us a message and we&rsquo;ll reply by email. We usually answer within a few days.</p>
+<form id="cf" novalidate>
+  <div class="row"><label>Your name<input id="cName" name="name" autocomplete="name" maxlength="80" required></label>
+  <label>Your email<input id="cEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" required></label></div>
+  <label>What is it about?<select id="cTopic"><option>General question</option><option>Bug report</option><option>Account help</option><option>Report a player or comment</option><option>Suggestion</option><option>Privacy or data request</option><option>Business</option></select></label>
+  <label>Message<textarea id="cMsg" maxlength="3000" required placeholder="Tell us what happened. For bugs, include the game and your device (phone, tablet or computer)."></textarea></label>
+  <small class="dim" id="cCount">0/3000</small>
+  <input class="hp" id="cWeb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div id="cStatus" role="status" aria-live="polite"></div>
+  <button id="cGo" type="submit">Send message</button>
+  <small class="dim">Protected by reCAPTCHA &middot; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy</a> &middot; <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a>. We only use your email to reply. See our <a href="/privacy.html">Privacy Policy</a>.</small>
+</form>
+<p class="dim" style="margin-top:2em">You can also reach us through the <a href="https://www.youtube.com/@HPD_void" target="_blank" rel="noopener">HPD_void YouTube channel</a>.</p>
+<p class="dim" style="margin-top:1.5em">See also: <a href="/privacy.html">Privacy Policy</a> &middot; <a href="/terms.html">Terms of Service</a></p>
+</main>
+<script src="/sync.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},V=window.VoidSync,st=$('cStatus');
+  function show(cls,t){st.className='msg '+cls;st.textContent=t}
+  $('cMsg').addEventListener('input',function(){$('cCount').textContent=this.value.length+'/3000'});
+  $('cf').addEventListener('submit',function(e){
+    e.preventDefault();st.className='';st.textContent='';
+    var name=$('cName').value.trim(),email=$('cEmail').value.trim(),msg=$('cMsg').value.trim();
+    if(!name){show('err','Please enter your name.');$('cName').focus();return}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){show('err','Enter a valid email address so we can reply.');$('cEmail').focus();return}
+    if(msg.length<10){show('err','Please write a little more (at least 10 characters).');$('cMsg').focus();return}
+    var b=$('cGo');b.disabled=true;b.textContent='Sending...';
+    function done(){b.disabled=false;b.textContent='Send message'}
+    if(!V){done();show('err','Something went wrong loading the page. Please refresh and try again.');return}
+    V.captcha('contact').then(function(tok){
+      return V.req('POST','/contact',{name:name,email:email,subject:$('cTopic').value,message:msg,website:$('cWeb').value,captcha:tok});
+    },function(){return {ok:false,body:{error:'The robot check could not run. Turn off any blocker and try again.'}}}).then(function(r){
+      done();
+      if(r.ok){$('cf').reset();$('cCount').textContent='0/3000';show('ok','Thanks! Your message was sent. We will reply to '+email+'.')}
+      else show('err',(r.body&&r.body.error)||'Could not send your message. Please try again.');
+    }).catch(function(){done();show('err','Could not reach the server. Check your connection and try again.')});
+  });
+})();
+</script></body></html>

@@ -140,9 +140,9 @@ async function verifyGoogle(env, cred) {
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 const mailOn = env => !!env.RESEND_API_KEY;
 async function codeHash(env, email, code) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(code + ':' + email + ':' + env.SESSION_SECRET))); }
-async function sendMail(env, to, subject, html, text) {
+async function sendMail(env, to, subject, html, text, replyTo) {
   try {
-    const r = await fetch(env.MAIL_URL || 'https://api.resend.com/emails', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.RESEND_API_KEY }, body: JSON.stringify({ from: env.MAIL_FROM || 'Void Games <noreply@hpdvoid.com>', to: [to], subject, html, text }) });
+    const r = await fetch(env.MAIL_URL || 'https://api.resend.com/emails', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.RESEND_API_KEY }, body: JSON.stringify({ from: env.MAIL_FROM || 'Void Games <noreply@hpdvoid.com>', to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }) });
     return r.ok;
   } catch (e) { return false; }
 }
@@ -187,6 +187,25 @@ export default {
       if (await tooMany(env, 'room:' + ip, 30, 60000)) return new Response('Slow down', { status: 429 });
       await note(env, 'room:' + ip);
       return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(req);
+    }
+
+    if (u.pathname === '/contact' && req.method === 'POST') { // contact form: saved for the admin panel
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      if (b.website) return json({ ok: true }); // honeypot: pretend it worked
+      const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
+      const name = clean(b.name, 80).replace(/[\r\n]+/g, ' '), email = clean(b.email, 120).toLowerCase(), message = clean(b.message, 3000);
+      const topics = ['General question', 'Bug report', 'Account help', 'Report a player or comment', 'Suggestion', 'Privacy or data request', 'Business'];
+      const topic = topics.includes(b.subject) ? b.subject : 'General question';
+      if (!name) return json({ error: 'Please enter your name.' }, 400);
+      if (!EMAIL_RE.test(email)) return json({ error: 'Enter a valid email address so we can reply.' }, 400);
+      if (message.length < 10) return json({ error: 'Please write a little more (at least 10 characters).' }, 400);
+      if (await tooMany(env, 'ct:' + ip, 3, 36e5)) return json({ error: 'You sent a few messages already. Please try again later.' }, 429);
+      if (await tooMany(env, 'cte:' + email, 3, 864e5)) return json({ error: 'You sent a few messages already today. Please try again tomorrow.' }, 429);
+      { const bad = await verifyCaptcha(env, b.captcha, ip, 'contact'); if (bad) return json({ error: bad }, 400); }
+      await note(env, 'ct:' + ip); await note(env, 'cte:' + email);
+      await env.DB.prepare('INSERT INTO contact_msgs (name, email, topic, body, created, seen) VALUES (?, ?, ?, ?, ?, 0)').bind(name, email, topic, message, Date.now()).run();
+      await env.DB.prepare('DELETE FROM contact_msgs WHERE id NOT IN (SELECT id FROM contact_msgs ORDER BY id DESC LIMIT 500)').run();
+      return json({ ok: true });
     }
 
     if (u.pathname === '/auth/config' && req.method === 'GET') return json({ emailVerify: mailOn(env), google: !!env.GOOGLE_CLIENT_ID });
@@ -554,6 +573,19 @@ export default {
           if (row) await env.DB.prepare('DELETE FROM admins WHERE user_id = ?').bind(row.id).run();
           return json({ ok: true });
         }
+      }
+      if (u.pathname === '/admin/messages' && req.method === 'GET') {
+        const rows = await env.DB.prepare('SELECT id, name, email, topic, body, created, seen FROM contact_msgs ORDER BY id DESC LIMIT 100').all();
+        return json({ me, unread: rows.results.filter(r => !r.seen).length, messages: rows.results.map(r => ({ id: r.id, name: r.name, email: r.email, topic: r.topic, text: r.body, at: r.created, seen: !!r.seen })) });
+      }
+      if (u.pathname === '/admin/messages/seen' && req.method === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        await env.DB.prepare('UPDATE contact_msgs SET seen = ? WHERE id = ?').bind(b.seen === false ? 0 : 1, Number(b.id)).run();
+        return json({ ok: true });
+      }
+      if (u.pathname === '/admin/messages' && req.method === 'DELETE') {
+        await env.DB.prepare('DELETE FROM contact_msgs WHERE id = ?').bind(Number(u.searchParams.get('id'))).run();
+        return json({ ok: true });
       }
       if (u.pathname === '/admin/reports' && req.method === 'GET') {
         const rows = await env.DB.prepare('SELECT c.id, c.game, c.body, c.created, u.username, COUNT(r.user_id) AS n FROM reports r JOIN comments c ON c.id = r.comment_id JOIN users u ON u.id = c.user_id GROUP BY c.id ORDER BY n DESC, c.id DESC LIMIT 50').all();
