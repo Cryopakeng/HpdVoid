@@ -103,6 +103,20 @@ async function verifyGoogle(env, cred) {
   } catch (e) { return null; }
 }
 
+
+// ---- email sign-up with a 6-digit code ----
+const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
+const mailOn = env => !!env.RESEND_API_KEY;
+async function codeHash(env, email, code) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(code + ':' + email + ':' + env.SESSION_SECRET))); }
+async function sendCode(env, email, code) {
+  const from = env.MAIL_FROM || 'Void Games <noreply@hpdvoid.com>';
+  const html = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto"><h2>Void Games</h2><p>Your verification code is:</p><p style="font-size:34px;letter-spacing:8px;font-weight:800">' + code + '</p><p>It expires in 10 minutes. If you did not try to sign up, you can ignore this email.</p></div>';
+  try {
+    const r = await fetch(env.MAIL_URL || 'https://api.resend.com/emails', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.RESEND_API_KEY }, body: JSON.stringify({ from, to: [email], subject: 'Your Void Games code: ' + code, html, text: 'Your Void Games verification code is ' + code + '. It expires in 10 minutes.' }) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url), ip = req.headers.get('CF-Connecting-IP') || '?';
@@ -128,8 +142,52 @@ export default {
       return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(req);
     }
 
+    if (u.pathname === '/auth/config' && req.method === 'GET') return json({ emailVerify: mailOn(env), google: !!env.GOOGLE_CLIENT_ID });
+
+    if (u.pathname === '/auth/register/start' && req.method === 'POST') {
+      if (!mailOn(env)) return json({ error: 'Email sign-up is not available right now.' }, 503);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      if (b.website) return json({ error: 'Bad request.' }, 400);
+      const name = String(b.username || '').trim(), pw = String(b.password || ''), email = String(b.email || '').trim().toLowerCase();
+      if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) return json({ error: 'Username must be 3-20 letters, numbers, - or _.' }, 400);
+      if (pw.length < 8 || pw.length > 200) return json({ error: 'Password must be at least 8 characters.' }, 400);
+      if (!EMAIL_RE.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
+      if (await tooMany(env, 'regs:' + ip, 8, 36e5)) return json({ error: 'Too many sign-ups from here. Try again later.' }, 429);
+      if (await tooMany(env, 'mail:' + email, 3, 36e5)) return json({ error: 'A code was already sent to that email a few times. Try again in an hour.' }, 429);
+      { const bad = await verifyCaptcha(env, b.captcha, ip, 'signup'); if (bad) return json({ error: bad }, 400); }
+      if (await env.DB.prepare('SELECT 1 FROM users WHERE username = ?').bind(name).first()) return json({ error: 'That username is taken.' }, 409);
+      if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first()) return json({ error: 'An account with that email already exists. Try signing in.' }, 409);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+      await env.DB.prepare('INSERT OR REPLACE INTO email_pending (email, username, salt, hash, code_hash, expires, tries, created) VALUES (?, ?, ?, ?, ?, ?, 0, ?)')
+        .bind(email, name, salt, await hashPw(pw, salt), await codeHash(env, email, code), Date.now() + 600000, Date.now()).run();
+      await note(env, 'regs:' + ip); await note(env, 'mail:' + email);
+      if (!await sendCode(env, email, code)) return json({ error: 'Could not send the email. Check the address and try again.' }, 502);
+      return json({ ok: true, pending: true });
+    }
+
+    if (u.pathname === '/auth/register/verify' && req.method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const email = String(b.email || '').trim().toLowerCase(), code = String(b.code || '').replace(/\s/g, '');
+      if (!/^\d{6}$/.test(code)) return json({ error: 'Enter the 6-digit code.' }, 400);
+      const row = await env.DB.prepare('SELECT * FROM email_pending WHERE email = ?').bind(email).first();
+      if (!row || row.expires < Date.now()) return json({ error: 'That code expired. Go back and request a new one.' }, 400);
+      if (row.tries >= 5) { await env.DB.prepare('DELETE FROM email_pending WHERE email = ?').bind(email).run(); return json({ error: 'Too many wrong tries. Request a new code.' }, 429); }
+      if (!same(await codeHash(env, email, code), row.code_hash)) {
+        await env.DB.prepare('UPDATE email_pending SET tries = tries + 1 WHERE email = ?').bind(email).run();
+        return json({ error: 'Wrong code. Check the email and try again.' }, 400);
+      }
+      try {
+        const r = await env.DB.prepare('INSERT INTO users (username, salt, hash, created, email) VALUES (?, ?, ?, ?, ?)').bind(row.username, row.salt, row.hash, Date.now(), email).run();
+        await env.DB.prepare('DELETE FROM email_pending WHERE email = ?').bind(email).run();
+        const user = { id: r.meta.last_row_id, username: row.username };
+        return json({ token: await makeToken(env, user), username: row.username });
+      } catch (e) { return json({ error: 'That username or email was just taken. Start again.' }, 409); }
+    }
+
     if (u.pathname === '/auth/register' && req.method === 'POST') {
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      if (mailOn(env)) return json({ error: 'Please sign up with your email.' }, 400);
       if (b.website) return json({ error: 'Bad request.' }, 400);
       const name = String(b.username || '').trim(), pw = String(b.password || '');
       if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) return json({ error: 'Username must be 3-20 letters, numbers, - or _.' }, 400);
@@ -150,7 +208,7 @@ export default {
       const name = String(b.username || '').trim(), pw = String(b.password || '');
       const key = 'login:' + name.toLowerCase() + ':' + ip;
       if (await tooMany(env, key, 8, 600000)) return json({ error: 'Too many tries. Wait 10 minutes and try again.' }, 429);
-      const row = await env.DB.prepare('SELECT id, username, salt, hash FROM users WHERE username = ?').bind(name).first();
+      const row = await env.DB.prepare(name.includes('@') ? 'SELECT id, username, salt, hash FROM users WHERE email = ?' : 'SELECT id, username, salt, hash FROM users WHERE username = ?').bind(name.includes('@') ? name.toLowerCase() : name).first();
       const h = await hashPw(pw.slice(0, 200), row ? row.salt : '00'.repeat(16));
       if (!row || !same(h, row.hash)) { await note(env, key); return json({ error: 'Wrong username or password.' }, 401); }
       return json({ token: await makeToken(env, row), username: row.username });
@@ -173,6 +231,7 @@ export default {
         }
         if (id === null) return json({ error: 'Could not create your account. Try again.' }, 500);
         await env.DB.prepare('INSERT INTO google_links (sub, user_id) VALUES (?, ?)').bind(g.sub, id).run();
+        if (g.email && g.email_verified) { try { await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(String(g.email).toLowerCase(), id).run(); } catch (e) {} }
         await note(env, 'reg:' + ip);
         link = { id, username: name };
       }

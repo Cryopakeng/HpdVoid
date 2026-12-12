@@ -291,8 +291,11 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     <div class="tabs" role="tablist"><button type="button" id="tabIn" class="on" role="tab">Sign in</button><button type="button" id="tabUp" role="tab">Create account</button></div>
     <div id="gBox" hidden><div id="gBtn"></div><p class="or">or use a username</p></div>
     <form id="acctForm" autocomplete="on">
-      <label>Username<input id="acU" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required></label>
-      <label>Password<input id="acP" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <label id="acUL">Username<input id="acU" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required></label>
+      <label id="acPL">Password<input id="acP" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <label id="acEmL" hidden>Email<input id="acEm" name="email" type="email" autocomplete="email" maxlength="120"></label>
+      <label id="acCodeL" hidden>6-digit code from your email<input id="acCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" style="letter-spacing:.4em;font-size:1.3em;text-align:center"></label>
+      <p class="note" id="acCodeN" hidden></p>
       <input id="acW" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p class="note" id="acHint">3&ndash;20 letters, numbers, _ or -. Password: at least 8 characters.</p>
       <p class="warn" id="acWarn" hidden><b>No email is collected</b>, so a forgotten password can&rsquo;t be reset. Write it down somewhere safe.</p>
@@ -565,22 +568,32 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 /* ---- account / cloud saves ---- */
 (function(){
   var V=window.VoidSync,dlg=document.getElementById('acct');if(!V||!dlg||!dlg.showModal){var ab=document.getElementById('acctBtn');if(ab)ab.hidden=true;return}
-  var $=function(i){return document.getElementById(i)},mode='in';
+  var $=function(i){return document.getElementById(i)},mode='in',EV=false,step=0,pend='';
+  V.config().then(function(c){EV=!!c.emailVerify;setMode(mode)});
   function paintBtn(){var u=V.user(),b=$('acctBtn');b.textContent=u?'☁ '+u:'Sign in';b.classList.toggle('signed',!!u)}
   function view(){var u=V.user();$('acctOut').hidden=!!u;$('acctIn').hidden=!u;if(u){$('acName').textContent=u;var at=V.status().at;$('acStat').textContent=at?'Last saved '+new Date(at).toLocaleString()+'. Progress saves automatically while you play.':'Progress saves automatically while you play.'}}
-  function setMode(m){mode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('acGo').textContent=m==='in'?'Sign in':'Create account';$('acWarn').hidden=m==='in';$('acHint').hidden=m==='in';$('acP').setAttribute('autocomplete',m==='in'?'current-password':'new-password');$('acErr').textContent=''}
+  function setMode(m){mode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('acGo').textContent=m==='in'?'Sign in':'Create account';$('acWarn').hidden=m==='in'||EV;$('acHint').hidden=m==='in';$('acEmL').hidden=!(m==='up'&&EV);step=0;pend='';$('acUL').hidden=$('acPL').hidden=false;$('acCodeL').hidden=$('acCodeN').hidden=true;$('acU').required=$('acP').required=true;$('acP').setAttribute('autocomplete',m==='in'?'current-password':'new-password');$('acErr').textContent=''}
   $('tabIn').onclick=function(){setMode('in')};$('tabUp').onclick=function(){setMode('up')};
   $('acctBtn').onclick=function(){view();setMode('in');dlg.showModal()};
   dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
   $('acctForm').onsubmit=function(e){
     e.preventDefault();var u=$('acU').value.trim(),p=$('acP').value,go=$('acGo');$('acErr').textContent='';go.disabled=true;go.textContent='Please wait...';
-    (mode==='up'?V.register(u,p,$('acW').value):V.login(u,p)).then(function(r){
+    var run;
+    if(mode==='up'&&EV&&step===0){
+      run=V.registerStart(u,p,$('acEm').value.trim(),$('acW').value).then(function(r){
+        if(!r.ok){$('acErr').textContent=r.error;return null}
+        step=1;pend=$('acEm').value.trim().toLowerCase();$('acUL').hidden=$('acPL').hidden=$('acEmL').hidden=true;$('acU').required=$('acP').required=false;
+        $('acCodeL').hidden=$('acCodeN').hidden=false;$('acCodeN').textContent='We emailed a 6-digit code to '+pend+'. It expires in 10 minutes. Check spam if you do not see it.';$('acCode').value='';$('acCode').focus();go.textContent='Verify and create account';return null});
+    }else if(mode==='up'&&EV&&step===1){run=V.registerVerify(pend,$('acCode').value)}
+    else run=mode==='up'?V.register(u,p,$('acW').value):V.login(u,p);
+    Promise.resolve(run).then(function(r){
+      if(!r)return;
       if(!r.ok){$('acErr').textContent=r.error;return}
       return V.adopt(function(){return confirm('This device already has game progress, and your account has saved progress too.\n\nOK = use the progress saved in your account (replaces this device).\nCancel = keep this device\'s progress and overwrite the account.')?'cloud':'device'}).then(function(res){
         $('acP').value='';paintBtn();view();
         if(res==='downloaded'){location.reload()}
       });
-    }).then(function(){go.disabled=false;go.textContent=mode==='in'?'Sign in':'Create account'});
+    }).then(function(){go.disabled=false;go.textContent=mode==='in'?'Sign in':(step===1?'Verify and create account':'Create account')});
   };
   $('acSave').onclick=function(){var b=this;b.disabled=true;V.syncNow().then(function(ok){b.disabled=false;$('acStat').textContent=ok?'Saved just now.':'Could not save. Check your connection.'})};
   $('acOut').onclick=function(){V.logout().then(function(){paintBtn();view();dlg.close()})};

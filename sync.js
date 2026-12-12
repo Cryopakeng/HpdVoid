@@ -101,6 +101,14 @@
       return captcha('signup').then(function (tok) { return auth('/auth/register', u, p, website, tok) },
         function () { return { ok: false, error: 'The robot check could not run. Turn off any blocker and try again.' } });
     },
+    config: function () { return call('GET', '/auth/config').then(function (r) { return r.ok ? r.body : {} }).catch(function () { return {} }) },
+    // email sign-up: step 1 sends a 6-digit code, step 2 checks it and signs you in
+    registerStart: function (u, p, email, website) {
+      return captcha('signup').then(function (tok) {
+        return call('POST', '/auth/register/start', { username: u, password: p, email: email, website: website || '', captcha: tok }).then(function (r) { return r.ok ? { ok: true } : { ok: false, error: r.body.error || 'Something went wrong. Try again.' } }).catch(function () { return { ok: false, error: 'Could not reach the server. Check your connection.' } });
+      }, function () { return { ok: false, error: 'The robot check could not run. Turn off any blocker and try again.' } });
+    },
+    registerVerify: function (email, code) { return authBody('/auth/register/verify', { email: email, code: code }) },
     login: function (u, p) { return auth('/auth/login', u, p) },
     google: function (credential) {
       return captcha('signup').catch(function () { return '' }).then(function (tok) { return authBody('/auth/google', { credential: credential, captcha: tok }) });

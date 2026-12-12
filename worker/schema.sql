@@ -32,3 +32,8 @@ CREATE TABLE IF NOT EXISTS invites (from_id INTEGER NOT NULL, to_id INTEGER NOT 
 CREATE INDEX IF NOT EXISTS invites_to ON invites (to_id);
 CREATE TABLE IF NOT EXISTS humans (user_id INTEGER PRIMARY KEY, at INTEGER NOT NULL);
 INSERT OR IGNORE INTO humans (user_id, at) SELECT DISTINCT user_id, 0 FROM comments;
+
+CREATE TABLE IF NOT EXISTS email_pending (email TEXT PRIMARY KEY, username TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, code_hash TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
+-- one-time (not idempotent), run once on an existing database:
+-- ALTER TABLE users ADD COLUMN email TEXT;
+-- CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users (email) WHERE email IS NOT NULL;
