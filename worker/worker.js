@@ -4,14 +4,33 @@ import { JJKWorld } from './jjk.js';
 export { JJKWorld };
 const SITE = 'https://hpdvoid.com';
 const OWNER = 'hpd_void'; // permanent admin; usernames are unique (case-insensitive), so only the real owner can hold this name
-const isOwner = n => String(n).toLowerCase() === OWNER;
-// Ranks: owner (HPD_void, only one, permanent) > trusted (can add admins) > admin (can use the panel)
+// Ranks: owner (only one) > trusted (can add admins) > admin (can use the panel).
+// The owner starts as HPD_void and can be handed over (see /admin/transfer). The previous owner becomes the "retired owner":
+// no tag, no panel, can never be banned or set by anyone, and can take ownership back with their password.
+async function getOwn(env) {
+  const r = await env.DB.prepare('SELECT owner_id, retired_id, prior_rank FROM ownership WHERE id = 1').first();
+  if (r) return { ownerId: r.owner_id, retiredId: r.retired_id || null, prior: r.prior_rank || null };
+  const o = await env.DB.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').bind(OWNER).first();
+  return { ownerId: o ? o.id : -1, retiredId: null, prior: null };
+}
+async function userName(env, id) { const r = await env.DB.prepare('SELECT username FROM users WHERE id = ?').bind(id).first(); return r ? r.username : ''; }
 async function rankOf(env, t) {
   if (!t) return null;
-  if (isOwner(t.name)) return 'owner';
+  const own = await getOwn(env);
+  if (t.id === own.ownerId) return 'owner';
+  if (t.id === own.retiredId) return null; // retired owners have no powers and no tag
   const r = await env.DB.prepare('SELECT rank FROM admins WHERE user_id = ?').bind(t.id).first();
   return r ? (r.rank === 'trusted' ? 'trusted' : 'admin') : null;
 }
+async function checkPw(env, userId, pw) { // 'ok' | 'wrong' | 'nopw' | 'slow'
+  const key = 'ownpw:' + userId;
+  if (await tooMany(env, key, 5, 600000)) return 'slow';
+  const row = await env.DB.prepare('SELECT salt, hash FROM users WHERE id = ?').bind(userId).first();
+  if (!row || row.hash === '!') return 'nopw';
+  if (same(await hashPw(String(pw || '').slice(0, 200), row.salt), row.hash)) return 'ok';
+  await note(env, key); return 'wrong';
+}
+const maskEmail = e => { const [a, b] = String(e).split('@'); return (a.slice(0, 1) + '***@' + b); };
 const LEVEL = { owner: 3, trusted: 2, admin: 1 };
 const lvl = r => LEVEL[r] || 0;
 const PERM = 4102444800000; // "permanent" = year 2100
@@ -314,8 +333,9 @@ export default {
       if (req.method === 'GET') {
         if (!/^[a-z0-9-]{1,60}$/.test(game)) return json({ error: 'Bad game.' }, 400);
         const t = await readToken(env, req);
+        const own = await getOwn(env);
         const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, c.body, c.created, (SELECT rank FROM admins a WHERE a.user_id = c.user_id) AS rk FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? AND (SELECT COUNT(*) FROM reports r WHERE r.comment_id = c.id) < 3 ORDER BY c.id DESC LIMIT 50').bind(game).all();
-        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, rank: isOwner(r.username) ? 'owner' : (r.rk ? (r.rk === 'trusted' ? 'trusted' : 'admin') : null), mine: !!t && t.id === r.user_id })) });
+        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, rank: r.user_id === own.ownerId ? 'owner' : (r.user_id === own.retiredId ? null : (r.rk ? (r.rk === 'trusted' ? 'trusted' : 'admin') : null)), mine: !!t && t.id === r.user_id })) });
       }
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to comment.' }, 401);
       if (req.method === 'POST') { const b = await activeBan(env, t.id); if (b) return json({ error: banMsg(b), banned: true }, 403); }
@@ -347,6 +367,115 @@ export default {
       return json({ text: r ? r.text : '', at: r ? r.created : 0 });
     }
 
+    // ---- ownership: transfer (owner) / accept (target) / regain (retired owner) ----
+    if (u.pathname.startsWith('/admin/transfer') || u.pathname.startsWith('/ownership/') || u.pathname.startsWith('/retired/')) {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      const P = u.pathname, M = req.method, own = await getOwn(env), now = Date.now();
+      let b = {}; if (M === 'POST') { try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); } }
+      const pend = async () => { const r = await env.DB.prepare('SELECT * FROM own_transfer WHERE id = 1').first(); if (r && r.expires < now) { await env.DB.prepare('DELETE FROM own_transfer WHERE id = 1').run(); return null; } return r; };
+      const WINDOW = 5 * 60000, bothOk = r => !!(r.from_cap && r.to_cap && Math.abs(r.from_cap - r.to_cap) <= WINDOW);
+      const status = async r => r ? { pending: true, target: await userName(env, r.to_id), ownerCheck: !!r.from_cap, targetCheck: !!r.to_cap, ready: bothOk(r), passwordOk: !!r.pw_ok, codeSent: !!r.code_hash, emailMasked: r.email ? maskEmail(r.email) : '', expires: r.expires } : { pending: false };
+
+      // --- the owner ---
+      if (P.startsWith('/admin/transfer')) {
+        if (t.id !== own.ownerId) return json({ error: 'Only the owner can transfer ownership.' }, 403);
+        if (P === '/admin/transfer' && M === 'GET') return json(await status(await pend()));
+        if (P === '/admin/transfer' && M === 'DELETE') { await env.DB.prepare('DELETE FROM own_transfer WHERE id = 1').run(); return json({ ok: true }); }
+        if (P === '/admin/transfer/start' && M === 'POST') {
+          if (own.retiredId) return json({ error: 'A retired owner exists. Ownership can only be transferred again after they regain it.' }, 409);
+          const row = await env.DB.prepare('SELECT id, username FROM users WHERE username = ? COLLATE NOCASE').bind(String(b.username || '').trim().slice(0, 30)).first();
+          if (!row) return json({ error: 'No account has that username.' }, 404);
+          if (row.id === t.id) return json({ error: 'You already own it.' }, 400);
+          if (await activeBan(env, row.id)) return json({ error: row.username + ' is banned.' }, 400);
+          { const bad = await verifyCaptchaV2(env, b.captcha, ip); if (bad) return json({ error: bad }, 400); }
+          await env.DB.prepare('INSERT OR REPLACE INTO own_transfer (id, from_id, to_id, from_cap, to_cap, pw_ok, email, code_hash, expires, tries, created) VALUES (1, ?, ?, ?, NULL, 0, NULL, NULL, ?, 0, ?)').bind(t.id, row.id, now, now + 15 * 60000, now).run();
+          return json({ ok: true, ...(await status(await pend())) });
+        }
+        const r = await pend(); if (!r || r.from_id !== t.id) return json({ error: 'There is no transfer in progress. Start again.' }, 404);
+        if (P === '/admin/transfer/captcha' && M === 'POST') { // refresh your robot check (both checks must be within 5 minutes of each other)
+          { const bad = await verifyCaptchaV2(env, b.captcha, ip); if (bad) return json({ error: bad }, 400); }
+          await env.DB.prepare('UPDATE own_transfer SET from_cap = ? WHERE id = 1').bind(now).run();
+          return json({ ok: true, ...(await status(await pend())) });
+        }
+        if (!bothOk(r)) return json({ error: 'Both robot checks must be completed within 5 minutes of each other.' }, 400);
+        if (P === '/admin/transfer/password' && M === 'POST') {
+          const pw = await checkPw(env, t.id, b.password);
+          if (pw === 'slow') return json({ error: 'Too many wrong passwords. Wait 10 minutes.' }, 429);
+          if (pw === 'nopw') return json({ error: 'This account has no password (it signs in with Google). Set a password account first.' }, 400);
+          if (pw !== 'ok') return json({ error: 'Wrong password.' }, 401);
+          let email = (await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(t.id).first() || {}).email || '';
+          if (!email) {
+            email = String(b.email || '').trim().toLowerCase();
+            if (!email) return json({ ok: true, needEmail: true });
+            if (!EMAIL_RE.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
+            if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ? AND id != ?').bind(email, t.id).first()) return json({ error: 'That email belongs to another account.' }, 409);
+          }
+          if (!mailOn(env)) return json({ error: 'Email is not set up on the server.' }, 503);
+          if (await tooMany(env, 'mail:' + email, 3, 36e5)) return json({ error: 'A code was sent a few times already. Try again in an hour.' }, 429);
+          const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+          await env.DB.prepare('UPDATE own_transfer SET pw_ok = 1, email = ?, code_hash = ?, tries = 0, expires = ? WHERE id = 1').bind(email, await codeHash(env, 'own:' + email, code), now + 10 * 60000).run();
+          await note(env, 'mail:' + email);
+          if (!(await sendMail(env, email, 'Void Games ownership transfer code: ' + code, '<div style="font-family:system-ui,sans-serif;max-width:440px;margin:auto"><h2>Ownership transfer</h2><p>Your code to transfer Void Games ownership to <b>' + escHtml(await userName(env, r.to_id)) + '</b> is:</p><p style="font-size:34px;letter-spacing:8px;font-weight:800">' + code + '</p><p>It expires in 10 minutes. If this was not you, change your password now.</p></div>', 'Your Void Games ownership transfer code is ' + code + '. It expires in 10 minutes.'))) return json({ error: 'Could not send the email. Check the address and try again.' }, 502);
+          return json({ ok: true, emailMasked: maskEmail(email) });
+        }
+        if (P === '/admin/transfer/confirm' && M === 'POST') {
+          if (!r.pw_ok || !r.code_hash) return json({ error: 'Enter your password first.' }, 400);
+          if (r.tries >= 5) { await env.DB.prepare('DELETE FROM own_transfer WHERE id = 1').run(); return json({ error: 'Too many wrong codes. Start again.' }, 429); }
+          const code = String(b.code || '').replace(/\s/g, '');
+          if (!/^\d{6}$/.test(code)) return json({ error: 'Enter the 6-digit code.' }, 400);
+          if (!same(await codeHash(env, 'own:' + r.email, code), r.code_hash)) { await env.DB.prepare('UPDATE own_transfer SET tries = tries + 1 WHERE id = 1').run(); return json({ error: 'Wrong code. Check the email and try again.' }, 400); }
+          const tr = await env.DB.prepare('SELECT rank FROM admins WHERE user_id = ?').bind(r.to_id).first();
+          try { await env.DB.prepare('UPDATE users SET email = ? WHERE id = ? AND email IS NULL').bind(r.email, t.id).run(); } catch (e) {}
+          await env.DB.batch([
+            env.DB.prepare('INSERT OR REPLACE INTO ownership (id, owner_id, retired_id, prior_rank) VALUES (1, ?, ?, ?)').bind(r.to_id, t.id, tr ? tr.rank : null),
+            env.DB.prepare('DELETE FROM admins WHERE user_id IN (?, ?)').bind(r.to_id, t.id),
+            env.DB.prepare('DELETE FROM own_transfer WHERE id = 1'),
+          ]);
+          return json({ ok: true, newOwner: await userName(env, r.to_id) });
+        }
+        return json({ error: 'Not found.' }, 404);
+      }
+
+      // --- the person being offered ownership ---
+      if (P === '/ownership/accept' && M === 'POST') {
+        const r = await pend(); if (!r || r.to_id !== t.id) return json({ error: 'There is no ownership offer for you.' }, 404);
+        { const bad = await verifyCaptchaV2(env, b.captcha, ip); if (bad) return json({ error: bad }, 400); }
+        await env.DB.prepare('UPDATE own_transfer SET to_cap = ? WHERE id = 1').bind(now).run();
+        return json({ ok: true });
+      }
+      if (P === '/ownership/decline' && M === 'POST') {
+        const r = await pend(); if (r && r.to_id === t.id) await env.DB.prepare('DELETE FROM own_transfer WHERE id = 1').run();
+        return json({ ok: true });
+      }
+
+      // --- the retired owner ---
+      if (P.startsWith('/retired/')) {
+        if (t.id !== own.retiredId) return json({ error: 'Only the retired owner can do this.' }, 403);
+        if (P === '/retired/info' && M === 'GET') {
+          const ownName = await userName(env, own.ownerId);
+          const rows = await env.DB.prepare('SELECT u.username, a.rank FROM admins a JOIN users u ON u.id = a.user_id ORDER BY u.username').all();
+          const admins = [{ username: ownName, rank: 'owner' }, ...rows.results.filter(r => r.username !== ownName).map(r => ({ username: r.username, rank: r.rank === 'trusted' ? 'trusted' : 'admin' }))];
+          admins.sort((x, y) => lvl(y.rank) - lvl(x.rank) || x.username.localeCompare(y.username));
+          return json({ owner: ownName, admins, becomes: own.prior || 'a regular player' });
+        }
+        if (P === '/retired/regain' && M === 'POST') {
+          const pw = await checkPw(env, t.id, b.password);
+          if (pw === 'slow') return json({ error: 'Too many wrong passwords. Wait 10 minutes.' }, 429);
+          if (pw === 'nopw') return json({ error: 'This account has no password.' }, 400);
+          if (pw !== 'ok') return json({ error: 'Wrong password.' }, 401);
+          const stmts = [
+            env.DB.prepare('INSERT OR REPLACE INTO ownership (id, owner_id, retired_id, prior_rank) VALUES (1, ?, NULL, NULL)').bind(t.id),
+            env.DB.prepare('DELETE FROM admins WHERE user_id IN (?, ?)').bind(own.ownerId, t.id),
+            env.DB.prepare('DELETE FROM own_transfer WHERE id = 1'),
+          ];
+          if (own.prior) stmts.push(env.DB.prepare('INSERT INTO admins (user_id, by_user, created, rank) VALUES (?, ?, ?, ?)').bind(own.ownerId, t.id, now, own.prior));
+          await env.DB.batch(stmts);
+          return json({ ok: true });
+        }
+      }
+      return json({ error: 'Not found.' }, 404);
+    }
+
     if (u.pathname.startsWith('/admin/')) {
       const t = await readToken(env, req);
       const me = await rankOf(env, t);
@@ -361,10 +490,11 @@ export default {
       }
       if (u.pathname === '/admin/admins') {
         if (req.method === 'GET') {
-          const rows = await env.DB.prepare('SELECT u.username, a.rank FROM admins a JOIN users u ON u.id = a.user_id ORDER BY u.username').all();
-          const others = rows.results.filter(r => !isOwner(r.username)).map(r => ({ username: r.username, rank: r.rank === 'trusted' ? 'trusted' : 'admin' }));
+          const rows = await env.DB.prepare('SELECT u.username, u.id AS user_id, a.rank FROM admins a JOIN users u ON u.id = a.user_id ORDER BY u.username').all();
+          const own = await getOwn(env), ownName = await userName(env, own.ownerId);
+          const others = rows.results.filter(r => r.username !== ownName && r.user_id !== own.retiredId).map(r => ({ username: r.username, rank: r.rank === 'trusted' ? 'trusted' : 'admin' }));
           others.sort((x, y) => (x.rank === y.rank ? 0 : x.rank === 'trusted' ? -1 : 1));
-          return json({ me, admins: [{ username: 'HPD_void', rank: 'owner' }, ...others] });
+          return json({ me, admins: [{ username: ownName || 'HPD_void', rank: 'owner' }, ...others] });
         }
         if (req.method === 'POST') {
           if (me === 'admin') return json({ error: 'Only trusted admins and the owner can add admins.' }, 403);
@@ -373,7 +503,9 @@ export default {
           if (want === 'trusted' && me !== 'owner') return json({ error: 'Only the owner can make trusted admins.' }, 403);
           const row = await env.DB.prepare('SELECT id, username FROM users WHERE username = ?').bind(name).first();
           if (!row) return json({ error: 'No account has that username.' }, 404);
-          if (isOwner(row.username)) return json({ error: 'The owner already has the highest rank.' }, 400);
+          { const own = await getOwn(env);
+            if (row.id === own.ownerId) return json({ error: 'The owner already has the highest rank.' }, 400);
+            if (row.id === own.retiredId) return json({ error: 'That person cannot be given a rank.' }, 400); }
           const cur = await env.DB.prepare('SELECT rank FROM admins WHERE user_id = ?').bind(row.id).first();
           if (cur && me !== 'owner') return json({ error: row.username + ' is already an admin. Only the owner can change ranks.' }, 403);
           await env.DB.prepare('INSERT INTO admins (user_id, by_user, created, rank) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET rank = excluded.rank').bind(row.id, t.id, Date.now(), want).run();
@@ -382,8 +514,8 @@ export default {
         if (req.method === 'DELETE') {
           if (me !== 'owner') return json({ error: 'Only the owner can remove admins.' }, 403);
           const name = String(u.searchParams.get('username') || '').trim();
-          if (isOwner(name)) return json({ error: 'The owner cannot be removed.' }, 400);
           const row = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(name).first();
+          { const own = await getOwn(env); if (row && (row.id === own.ownerId || row.id === own.retiredId)) return json({ error: 'The owner cannot be removed.' }, 400); }
           if (row) await env.DB.prepare('DELETE FROM admins WHERE user_id = ?').bind(row.id).run();
           return json({ ok: true });
         }
@@ -409,6 +541,7 @@ export default {
         const row = await env.DB.prepare('SELECT id, username FROM users WHERE username = ?').bind(name).first();
         if (!row) return json({ error: 'No account has that username.' }, 404);
         if (row.id === t.id) return json({ error: "You can't ban yourself." }, 400);
+        if (row.id === (await getOwn(env)).retiredId) return json({ error: "You can't ban someone of that rank." }, 403);
         const tl = lvl(await rankOfName(env, row));
         if (tl >= 3 || tl >= lvl(me)) return json({ error: "You can't ban someone of that rank." }, 403);
         if (await activeBan(env, row.id)) return json({ error: row.username + ' is already banned.' }, 409);
@@ -440,6 +573,7 @@ export default {
         const r = await env.DB.prepare("SELECT id, target_id, duration, reason FROM ban_requests WHERE id = ? AND status = 'pending'").bind(Number(b.id)).first();
         if (!r) return json({ error: 'That request was already handled.' }, 404);
         const now = Date.now();
+        if (b.accept && r.target_id === (await getOwn(env)).retiredId) return json({ error: "You can't ban someone of that rank." }, 403);
         if (b.accept) {
           const until = r.duration === 0 ? PERM : now + r.duration;
           await env.DB.prepare('INSERT INTO bans (user_id, until, reason, by_user, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET until = excluded.until, reason = excluded.reason, by_user = excluded.by_user, created = excluded.created').bind(r.target_id, until, r.reason, t.id, now).run();
@@ -476,7 +610,9 @@ export default {
       const rk = await rankOf(env, t), bn = await activeBan(env, t.id);
       const pending = rk === 'owner' ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM ban_requests WHERE status = 'pending'").first()).n : 0;
       const reports = rk ? (await env.DB.prepare('SELECT COUNT(DISTINCT comment_id) AS n FROM reports').first()).n : 0;
-      return json({ username: t.name, admin: !!rk, rank: rk, pending, reports, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
+      const own = await getOwn(env);
+      const off = await env.DB.prepare('SELECT from_id FROM own_transfer WHERE to_id = ? AND to_cap IS NULL AND expires > ?').bind(t.id, Date.now()).first();
+      return json({ username: t.name, admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
     if (u.pathname.startsWith('/friends')) {

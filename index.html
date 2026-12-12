@@ -98,6 +98,9 @@ a.themebtn{text-decoration:none;display:inline-block}a.themebtn[hidden]{display:
 #modSec li small{color:var(--dim);display:block}#modSec li button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 10px;cursor:pointer}#modSec li .ok{background:var(--accent);color:#fff;border-color:var(--accent)}
 #admBtn .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;text-align:center}
 #capBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;max-width:min(560px,94vw);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px #0006;font-size:14px}#capBar[hidden]{display:none}#capBar button{cursor:pointer}#capBarX{background:none;border:0;color:var(--dim);font-size:22px;line-height:1}
+dialog.own{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(440px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #0008}dialog.own::backdrop{background:#0009}dialog.own h2{margin:0 0 8px;font-size:22px}
+dialog.own .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}dialog.own .note{color:var(--dim);font-size:14px;margin:6px 0 12px}dialog.own label{display:block;font-size:14px;margin-bottom:10px;color:var(--dim)}
+dialog.own input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px var(--font-b)}dialog.own .err{color:#ff6b6b;min-height:1.3em;font-size:14px;margin:6px 0}dialog.own .btn{cursor:pointer;margin-right:6px}dialog.own .st{font-size:14px;margin:8px 0}dialog.own .adl{list-style:none;padding:0;margin:8px 0;max-height:220px;overflow:auto}dialog.own .adl li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}dialog.own .cap{margin:10px 0;min-height:78px}
 dialog#capDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(380px,94vw);box-shadow:0 20px 60px #0008}dialog#capDlg::backdrop{background:#0009}dialog#capDlg h2{margin:0 0 8px;font-size:22px}dialog#capDlg .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}dialog#capDlg .err{color:#ff6b6b;min-height:1.2em;font-size:14px;margin:8px 0 0}#capBox{min-height:78px;display:flex;justify-content:center}#cmtCap .btn{margin-left:8px}
 dialog#notif,dialog#friends{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(480px,94vw);max-height:85vh;box-shadow:0 20px 60px #0008}
 dialog#notif::backdrop,dialog#friends::backdrop{background:#0009}dialog#notif h2,dialog#friends h2{margin:0 0 12px;font-size:22px}
@@ -173,7 +176,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
   </header>
 
   <div id="capBar" role="status" hidden><span id="capBarT"></span><button type="button" id="capBarGo" class="btn ghost">Check again</button><button type="button" id="capBarX" aria-label="Dismiss">&times;</button></div>
@@ -210,6 +213,11 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       <form id="adForm"><input id="adU" placeholder="Username" autocomplete="off" aria-label="Username to promote" required><select id="adR" aria-label="Rank" hidden><option value="admin">Admin</option><option value="trusted">Trusted admin</option></select><button class="btn" type="submit">Add</button></form>
       <p class="note" id="adNo" hidden>Only trusted admins and the owner can add admins.</p>
       <p id="adMsg" class="msg" role="status"></p>
+    </section>
+    <section class="ap" id="ownSec" hidden>
+      <h3>Ownership</h3>
+      <p class="note">Hand the site over to someone else. You become the <b>retired owner</b> (no tag, no admin panel, can&rsquo;t be banned) and can take ownership back any time with your password.</p>
+      <button class="btn" id="xferBtn" type="button">Transfer ownership</button>
     </section>
     <section class="ap" id="modSec">
       <h3>Bans</h3>
@@ -285,6 +293,34 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   <ul id="frRes"></ul>
   <h3 id="frH">Your friends</h3>
   <ul id="frList"></ul>
+</dialog>
+<dialog id="xfer" class="own" data-nosnippet aria-labelledby="xT">
+  <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
+  <h2 id="xT">Transfer ownership</h2>
+  <div id="xS1"><p class="note">Type the username of the person who will become the new owner. You both have to complete a robot check at the same time, then you enter your password and an email code.</p>
+    <label>New owner&rsquo;s username<input id="xU" autocomplete="off" maxlength="30"></label><button class="btn" id="xGo1" type="button">Transfer ownership</button></div>
+  <div id="xS2" hidden><p class="note" id="xN2">Step 1: complete your robot check.</p><div class="cap" id="xCap"></div><p class="st" id="xWait"></p></div>
+  <div id="xS3" hidden><p class="note">Step 2: enter your account password.</p><label>Your password<input id="xP" type="password" autocomplete="current-password"></label><button class="btn" id="xGo3" type="button">Continue</button></div>
+  <div id="xS4" hidden><p class="note" id="xN4">Step 3: enter the 6-digit code we emailed you.</p>
+    <label id="xEmL" hidden>Your email address (none is saved on your account yet)<input id="xEm" type="email" autocomplete="email" maxlength="120"></label><button class="btn" id="xGoEm" type="button" hidden>Send code</button>
+    <label id="xCL">Code<input id="xC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="letter-spacing:.4em;font-size:1.3em;text-align:center"></label><button class="btn" id="xGo4" type="button">Transfer ownership</button></div>
+  <div id="xS5" hidden><p class="st" id="xDone"></p></div>
+  <p class="err" id="xErr" role="alert"></p>
+  <button class="btn ghost" id="xCancel" type="button">Cancel transfer</button>
+</dialog>
+<dialog id="ownOffer" class="own" data-nosnippet aria-labelledby="oT">
+  <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
+  <h2 id="oT">Ownership offer</h2>
+  <p class="note" id="oN"></p><div class="cap" id="oCap"></div><p class="st" id="oSt"></p><p class="err" id="oErr" role="alert"></p>
+  <button class="btn ghost" id="oNo" type="button">Decline</button>
+</dialog>
+<dialog id="retDlg" class="own" data-nosnippet aria-labelledby="rT">
+  <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
+  <h2 id="rT">Retired owner</h2>
+  <p class="note" id="rN"></p><ul class="adl" id="rList"></ul>
+  <div id="rPw" hidden><label>Your password<input id="rP" type="password" autocomplete="current-password"></label></div>
+  <p class="err" id="rErr" role="alert"></p>
+  <button class="btn" id="rGo" type="button">Regain ownership</button>
 </dialog>
 <dialog id="capDlg" data-nosnippet aria-labelledby="capT">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
@@ -916,5 +952,127 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   $i('capBarX').onclick=function(){$i('capBar').hidden=true};
   var seen=null;try{seen=localStorage.getItem('vg_visit')}catch(e){}
   if(!seen&&navigator.onLine!==false)setTimeout(run,800);
+})();
+
+/* ---- ownership: transfer, offer, retired owner ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;
+  var $=function(i){return document.getElementById(i)},RCK2='6LdG-kIuAAAAALCmvGm6nyns77q2sL9SAQ-j9FjN';
+  function widget(el,cb){
+    el._cb=cb;
+    return V.captchaReady().then(function(){return new Promise(function(ok){window.grecaptcha.ready(function(){
+      if(el._w!==undefined){try{window.grecaptcha.reset(el._w)}catch(e){}return ok()}
+      el.textContent='';el._w=window.grecaptcha.render(el,{sitekey:RCK2,callback:function(t){el._cb(t)}});ok()})})}).catch(function(){el.textContent='Could not load the robot check. Turn off any blocker and reopen this window.'});
+  }
+  function backdrop(d){var dn=false;d.addEventListener('mousedown',function(e){dn=e.target===d});d.addEventListener('click',function(e){if(e.target===d&&dn)d.close();dn=false})}
+  ['xfer','ownOffer','retDlg'].forEach(function(i){backdrop($(i))});
+  function err(id,t){$(id).textContent=t||''}
+  var RL={owner:'Owner',trusted:'Trusted admin',admin:'Admin'};
+
+  /* --- owner: transfer --- */
+  var X=$('xfer'),xPoll=null,xTarget='',xPw='';
+  function step(n){for(var i=1;i<=5;i++)$('xS'+i).hidden=i!==n;$('xCancel').hidden=n===5||n===1;err('xErr','')}
+  function xStop(){clearInterval(xPoll);xPoll=null}
+  function xOwnCaptcha(refresh){
+    step(2);$('xN2').textContent=refresh?'Your robot check is out of date. Do it again (both checks must be within 5 minutes of each other).':'Step 1: complete your robot check. Then '+xTarget+' must complete theirs.';
+    $('xWait').textContent='';
+    widget($('xCap'),function(tok){
+      err('xErr','');
+      var p=refresh?V.req('POST','/admin/transfer/captcha',{captcha:tok}):V.req('POST','/admin/transfer/start',{username:xTarget,captcha:tok});
+      p.then(function(r){if(!r.ok){err('xErr',r.body.error||'The check failed.');try{window.grecaptcha.reset($('xCap')._w)}catch(e){}return}xWatch()}).catch(function(){err('xErr','Could not reach the server.')});
+    });
+  }
+  function xWatch(){
+    xStop();step(2);$('xCap').hidden=true;$('xN2').textContent='Waiting for the other person…';
+    function tick(){V.req('GET','/admin/transfer').then(function(r){
+      if(!r.ok||!r.body.pending){xStop();$('xCap').hidden=false;xBegin();return}
+      var s=r.body;xTarget=s.target;
+      $('xWait').textContent='You: '+(s.ownerCheck?'✓ robot check done':'…')+'   '+s.target+': '+(s.targetCheck?'✓ robot check done':'waiting — they see an offer when they open Void Games');
+      if(s.ready){xStop();if(s.passwordOk&&s.codeSent){step(4);$('xN4').textContent='Step 3: enter the 6-digit code we emailed to '+s.emailMasked+'.';$('xEmL').hidden=$('xGoEm').hidden=true;$('xCL').hidden=$('xGo4').hidden=false}else step(3)}
+      else if(s.ownerCheck&&s.targetCheck){xStop();$('xCap').hidden=false;xOwnCaptcha(true)}
+    }).catch(function(){})}
+    tick();xPoll=setInterval(tick,2500);
+  }
+  function xBegin(){step(1);if(!$('xU').value)$('xU').value=xTarget||''}
+  $('xferBtn').onclick=function(){xTarget='';xPw='';$('xU').value='';$('xCap').hidden=false;X.showModal();
+    V.req('GET','/admin/transfer').then(function(r){if(r.ok&&r.body.pending){xTarget=r.body.target;xWatch()}else xBegin()}).catch(xBegin)};
+  X.addEventListener('close',xStop);
+  $('xGo1').onclick=function(){var u=$('xU').value.trim();if(!u){err('xErr','Enter a username.');return}xTarget=u;xOwnCaptcha(false)};
+  $('xU').addEventListener('keydown',function(e){if(e.key==='Enter')$('xGo1').click()});
+  $('xGo3').onclick=function(){
+    xPw=$('xP').value;err('xErr','');if(!xPw){err('xErr','Enter your password.');return}var b=this;b.disabled=true;
+    V.req('POST','/admin/transfer/password',{password:xPw}).then(function(r){b.disabled=false;
+      if(!r.ok){err('xErr',r.body.error||'Could not continue.');return}
+      step(4);
+      if(r.body.needEmail){$('xN4').textContent='Step 3: your account has no email yet. Enter one to receive the code (it is saved after you confirm).';$('xEmL').hidden=$('xGoEm').hidden=false;$('xCL').hidden=$('xGo4').hidden=true}
+      else{$('xN4').textContent='Step 3: enter the 6-digit code we emailed to '+r.body.emailMasked+'.';$('xEmL').hidden=$('xGoEm').hidden=true;$('xCL').hidden=$('xGo4').hidden=false;$('xC').focus()}
+    }).catch(function(){b.disabled=false;err('xErr','Could not reach the server.')});
+  };
+  $('xP').addEventListener('keydown',function(e){if(e.key==='Enter')$('xGo3').click()});
+  $('xGoEm').onclick=function(){
+    var b=this;b.disabled=true;err('xErr','');
+    V.req('POST','/admin/transfer/password',{password:xPw,email:$('xEm').value.trim()}).then(function(r){b.disabled=false;
+      if(!r.ok){err('xErr',r.body.error||'Could not send the code.');return}
+      $('xN4').textContent='Step 3: enter the 6-digit code we emailed to '+r.body.emailMasked+'.';$('xEmL').hidden=$('xGoEm').hidden=true;$('xCL').hidden=$('xGo4').hidden=false;$('xC').focus();
+    }).catch(function(){b.disabled=false;err('xErr','Could not reach the server.')});
+  };
+  $('xGo4').onclick=function(){
+    var b=this;b.disabled=true;err('xErr','');
+    V.req('POST','/admin/transfer/confirm',{code:$('xC').value}).then(function(r){b.disabled=false;
+      if(!r.ok){err('xErr',r.body.error||'Could not transfer.');return}
+      step(5);$('xDone').textContent='Done! '+r.body.newOwner+' is now the owner and you are the retired owner. Reloading…';setTimeout(function(){location.hash='#home';location.reload()},2000);
+    }).catch(function(){b.disabled=false;err('xErr','Could not reach the server.')});
+  };
+  $('xC').addEventListener('keydown',function(e){if(e.key==='Enter')$('xGo4').click()});
+  $('xCancel').onclick=function(){V.req('DELETE','/admin/transfer').then(function(){xStop();X.close()})};
+
+  /* --- the person offered ownership --- */
+  var O=$('ownOffer'),oFrom='',oPoll=null;
+  function oOpen(from){
+    if(O.open&&oFrom===from)return;oFrom=from;$('oN').textContent=from+' wants to transfer ownership of Void Games to you. Complete the robot check to accept. They have to finish theirs within 5 minutes of yours.';
+    $('oSt').textContent='';err('oErr','');$('oCap').hidden=false;if(!O.open)O.showModal();
+    widget($('oCap'),function(tok){
+      V.req('POST','/ownership/accept',{captcha:tok}).then(function(r){
+        if(!r.ok){err('oErr',r.body.error||'The check failed.');try{window.grecaptcha.reset($('oCap')._w)}catch(e){}return}
+        $('oCap').hidden=true;$('oSt').textContent='Accepted. Waiting for '+from+' to enter their password and email code…';
+        clearInterval(oPoll);oPoll=setInterval(function(){V.req('GET','/auth/me').then(function(m){
+          if(!m.ok)return;if(m.body.rank==='owner'){clearInterval(oPoll);$('oSt').textContent='You are now the owner! Reloading…';setTimeout(function(){location.reload()},1500)}
+          else if(!m.body.offer){clearInterval(oPoll);$('oSt').textContent='The transfer was cancelled or expired.'}
+        })},3000);
+      }).catch(function(){err('oErr','Could not reach the server.')});
+    });
+  }
+  O.addEventListener('close',function(){clearInterval(oPoll)});
+  $('oNo').onclick=function(){V.req('POST','/ownership/decline',{}).then(function(){O.close()})};
+
+  /* --- retired owner --- */
+  var R=$('retDlg');
+  $('retBtn').onclick=function(){
+    err('rErr','');$('rPw').hidden=true;$('rP').value='';$('rGo').textContent='Regain ownership';R.showModal();
+    V.req('GET','/retired/info').then(function(r){
+      if(!r.ok){err('rErr',r.body.error||'Could not load.');return}
+      $('rN').textContent='You are the retired owner. The current owner is '+r.body.owner+'. If you regain ownership, '+r.body.owner+' goes back to: '+(RL[r.body.becomes]||r.body.becomes)+'.';
+      var ul=$('rList');ul.textContent='';r.body.admins.forEach(function(a){var li=document.createElement('li'),n=document.createElement('span'),k=document.createElement('span');n.textContent=a.username;k.textContent=RL[a.rank]||a.rank;k.style.color='var(--dim)';li.appendChild(n);li.appendChild(k);ul.appendChild(li)});
+    }).catch(function(){err('rErr','Could not reach the server.')});
+  };
+  $('rGo').onclick=function(){
+    if($('rPw').hidden){$('rPw').hidden=false;$('rGo').textContent='Confirm and regain ownership';$('rP').focus();return}
+    var b=this;b.disabled=true;err('rErr','');
+    V.req('POST','/retired/regain',{password:$('rP').value}).then(function(r){b.disabled=false;
+      if(!r.ok){err('rErr',r.body.error||'Could not regain ownership.');return}
+      $('rN').textContent='You are the owner again. Reloading…';setTimeout(function(){location.reload()},1200);
+    }).catch(function(){b.disabled=false;err('rErr','Could not reach the server.')});
+  };
+  $('rP').addEventListener('keydown',function(e){if(e.key==='Enter')$('rGo').click()});
+
+  /* --- keep the buttons and offers up to date --- */
+  function me(){
+    if(!V.signedIn()){$('retBtn').hidden=true;$('ownSec').hidden=true;return}
+    V.req('GET','/auth/me').then(function(r){
+      if(!r.ok)return;var b=r.body;$('retBtn').hidden=!b.retired;$('ownSec').hidden=b.rank!=='owner';
+      if(b.offer&&!X.open)oOpen(b.offer);
+    }).catch(function(){});
+  }
+  V.onchange(me);me();setInterval(function(){if(!document.hidden)me()},15000);
 })();
 </script>
