@@ -575,7 +575,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   function setMode(m){mode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('acGo').textContent=m==='in'?'Sign in':'Create account';$('acWarn').hidden=m==='in'||EV;$('acHint').hidden=m==='in';$('acEmL').hidden=!(m==='up'&&EV);step=0;pend='';$('acUL').hidden=$('acPL').hidden=false;$('acCodeL').hidden=$('acCodeN').hidden=true;$('acU').required=$('acP').required=true;$('acP').setAttribute('autocomplete',m==='in'?'current-password':'new-password');$('acErr').textContent=''}
   $('tabIn').onclick=function(){setMode('in')};$('tabUp').onclick=function(){setMode('up')};
   $('acctBtn').onclick=function(){view();setMode('in');dlg.showModal()};
-  dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+  var dlg_dn=false;dlg.addEventListener('mousedown',function(e){dlg_dn=e.target===dlg});dlg.addEventListener('click',function(e){if(e.target===dlg&&dlg_dn)dlg.close();dlg_dn=false});
   $('acctForm').onsubmit=function(e){
     e.preventDefault();var u=$('acU').value.trim(),p=$('acP').value,go=$('acGo');$('acErr').textContent='';go.disabled=true;go.textContent='Please wait...';
     var run;
@@ -672,7 +672,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
     })},function(){capRetry('Could not load the check. Turn off any blocker and try again.')});
   }
   $('cmtCapBtn').onclick=function(){capDlg.showModal();capRun()};
-  capDlg.addEventListener('click',function(e){if(e.target===capDlg)capDlg.close()});
+  var capDlg_dn=false;capDlg.addEventListener('mousedown',function(e){capDlg_dn=e.target===capDlg});capDlg.addEventListener('click',function(e){if(e.target===capDlg&&capDlg_dn)capDlg.close();capDlg_dn=false});
 
   $('cmtForm').onsubmit=function(e){
     e.preventDefault();var t=$('cmtT').value.trim();if(!t)return;var b=$('cmtGo');b.disabled=true;$('cmtErr').textContent='';
@@ -819,7 +819,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   function decide(id,acc){V.req('POST','/admin/ban-requests/decide',{id:id,accept:acc}).then(function(r){if(!r.ok)err(r.body.error||'Could not save.');load(true)})}
   $id('ntTabF').onclick=function(){tab='f';draw()};$id('ntTabS').onclick=function(){tab='s';draw()};$id('ntTabG').onclick=function(){tab='g';draw()};$id('ntTabR').onclick=function(){tab='r';draw()};$id('ntTabB').onclick=function(){tab='b';draw()};$id('ntTabP').onclick=function(){tab='p';draw()};
   $id('notifBtn').onclick=function(){err('');load().then(function(){dlg.showModal()})};
-  dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+  var dlg_dn=false;dlg.addEventListener('mousedown',function(e){dlg_dn=e.target===dlg});dlg.addEventListener('click',function(e){if(e.target===dlg&&dlg_dn)dlg.close();dlg_dn=false});
   // show the bell to admins and keep the badge fresh
   function show(){$id('notifBtn').hidden=!V.signedIn()}
   function refreshBadge(){if(!V.signedIn()){fr={friends:[],incoming:[],outgoing:[],invites:[]};paintBadge(0);return}loadF().then(function(){paintBadge(Math.max(pendingCount(),fr.incoming.length+fr.invites.length+(window.__ADMIN?(window.__PENDING||0):0)));if(dlg.open)draw()})}
@@ -858,7 +858,7 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   $id('frSearch').onsubmit=function(e){e.preventDefault();var q=$id('frQ').value.trim();if(q.length<2){msg('Type at least 2 letters.');return}
     msg('');V.req('GET','/friends/search?q='+encodeURIComponent(q)).then(function(r){if(!r.ok){msg(r.body.error||'Search failed.');return}res=r.body.users;draw();if(!res.length)msg('No players found for “'+q+'”.')})};
   $id('frBtn').onclick=function(){msg('');res=[];$id('frQ').value='';load().then(function(){dlg.showModal()})};
-  dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+  var dlg_dn=false;dlg.addEventListener('mousedown',function(e){dlg_dn=e.target===dlg});dlg.addEventListener('click',function(e){if(e.target===dlg&&dlg_dn)dlg.close();dlg_dn=false});
   function show(){$id('frBtn').hidden=!V.signedIn()}
   window.addEventListener('vgfriends',function(){if(dlg.open)load()});
   V.onchange(function(){show();if(!V.signedIn()&&dlg.open)dlg.close()});show();
