@@ -355,6 +355,15 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
       <p class="warn" id="acWarn" hidden><b>No email is collected</b>, so a forgotten password can&rsquo;t be reset. Write it down somewhere safe.</p>
       <p class="err" id="acErr" role="alert"></p>
       <button class="btn" id="acGo" type="submit">Sign in</button>
+      <p style="margin:12px 0 0"><button class="btn ghost" id="acForgot" type="button" style="font-size:13px">Forgot password?</button></p>
+    </form>
+    <form id="acFg" hidden autocomplete="on">
+      <p class="note" id="fgN">Enter the email address of your account and we&rsquo;ll send you a 6-digit code.</p>
+      <label id="fgEL">Email<input id="fgE" type="email" autocomplete="email" maxlength="120" required></label>
+      <label id="fgCL" hidden>6-digit code<input id="fgC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="letter-spacing:.4em;font-size:1.3em;text-align:center"></label>
+      <label id="fgPL" hidden>New password<input id="fgP" type="password" autocomplete="new-password" minlength="8"></label>
+      <p class="err" id="fgErr" role="alert"></p>
+      <button class="btn" id="fgGo" type="submit">Send code</button> <button class="btn ghost" id="fgBack" type="button">Back to sign in</button>
     </form>
   </div>
   <div id="acctIn" hidden>
@@ -627,7 +636,28 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
   function paintBtn(){var u=V.user(),b=$('acctBtn');b.textContent=u?'☁ '+u:'Sign in';b.classList.toggle('signed',!!u)}
   function view(){var u=V.user();$('acctOut').hidden=!!u;$('acctIn').hidden=!u;if(u){$('acName').textContent=u;var at=V.status().at;$('acStat').textContent=at?'Last saved '+new Date(at).toLocaleString()+'. Progress saves automatically while you play.':'Progress saves automatically while you play.'}}
   function setMode(m){mode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('acGo').textContent=m==='in'?'Sign in':'Create account';$('acWarn').hidden=m==='in'||EV;$('acHint').hidden=m==='in';$('acEmL').hidden=!(m==='up'&&EV);step=0;pend='';$('acUL').hidden=$('acPL').hidden=false;$('acCodeL').hidden=$('acCodeN').hidden=true;$('acU').required=$('acP').required=true;$('acP').setAttribute('autocomplete',m==='in'?'current-password':'new-password');$('acErr').textContent=''}
-  $('tabIn').onclick=function(){setMode('in')};$('tabUp').onclick=function(){setMode('up')};
+  $('tabIn').onclick=function(){fgClose();setMode('in')};$('tabUp').onclick=function(){fgClose();setMode('up')};
+  /* forgot password: email -> 6-digit code -> new password */
+  var fgStep=0,fgMail='';
+  function fgClose(){fgStep=0;$('acFg').hidden=true;$('acctForm').hidden=false;$('gBox')&&0}
+  function fgOpen(){fgStep=0;fgMail='';$('acctForm').hidden=true;$('acFg').hidden=false;$('fgEL').hidden=false;$('fgCL').hidden=$('fgPL').hidden=true;$('fgE').required=true;$('fgN').textContent='Enter the email address of your account and we\u2019ll send you a 6-digit code.';$('fgErr').textContent='';$('fgGo').textContent='Send code';$('fgE').value=$('acU').value.indexOf('@')>0?$('acU').value:'';$('fgE').focus()}
+  $('acForgot').onclick=fgOpen;$('fgBack').onclick=fgClose;
+  $('acFg').onsubmit=function(e){
+    e.preventDefault();var go=$('fgGo');$('fgErr').textContent='';go.disabled=true;
+    if(fgStep===0){
+      fgMail=$('fgE').value.trim().toLowerCase();go.textContent='Please wait...';
+      V.forgot(fgMail).then(function(r){go.disabled=false;
+        if(!r.ok){go.textContent='Send code';$('fgErr').textContent=r.error;return}
+        fgStep=1;$('fgEL').hidden=true;$('fgE').required=false;$('fgCL').hidden=$('fgPL').hidden=false;$('fgN').textContent='If an account uses '+fgMail+', we sent it a 6-digit code (it expires in 10 minutes). Check spam too. Enter the code and a new password.';go.textContent='Reset password';$('fgC').focus();
+      });
+    }else{
+      go.textContent='Please wait...';
+      V.reset(fgMail,$('fgC').value,$('fgP').value).then(function(r){go.disabled=false;go.textContent='Reset password';
+        if(!r.ok){$('fgErr').textContent=r.error;return}
+        return V.adopt(function(){return confirm('This device already has game progress, and your account has saved progress too.\n\nOK = use the progress saved in your account (replaces this device).\nCancel = keep this device\u2019s progress and replace the saved copy.')?'cloud':'device'}).then(function(res){$('fgP').value='';fgClose();paintBtn();view();if(res==='downloaded')location.reload()});
+      });
+    }
+  };
   $('acctBtn').onclick=function(){view();setMode('in');dlg.showModal()};
   var dlg_dn=false;dlg.addEventListener('mousedown',function(e){dlg_dn=e.target===dlg});dlg.addEventListener('click',function(e){if(e.target===dlg&&dlg_dn)dlg.close();dlg_dn=false});
   $('acctForm').onsubmit=function(e){

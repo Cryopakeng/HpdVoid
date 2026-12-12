@@ -108,6 +108,12 @@
         return call('POST', '/auth/register/start', { username: u, password: p, email: email, website: website || '', captcha: tok }).then(function (r) { return r.ok ? { ok: true } : { ok: false, error: r.body.error || 'Something went wrong. Try again.' } }).catch(function () { return { ok: false, error: 'Could not reach the server. Check your connection.' } });
       }, function () { return { ok: false, error: 'The robot check could not run. Turn off any blocker and try again.' } });
     },
+    forgot: function (email) {
+      return captcha('forgot').then(function (tok) {
+        return call('POST', '/auth/forgot', { email: email, captcha: tok }).then(function (r) { return r.ok ? { ok: true } : { ok: false, error: r.body.error || 'Something went wrong. Try again.' } }).catch(function () { return { ok: false, error: 'Could not reach the server. Check your connection.' } });
+      }, function () { return { ok: false, error: 'The robot check could not run. Turn off any blocker and try again.' } });
+    },
+    reset: function (email, code, password) { return authBody('/auth/reset', { email: email, code: code, password: password }) },
     registerVerify: function (email, code) { return authBody('/auth/register/verify', { email: email, code: code }) },
     login: function (u, p) { return auth('/auth/login', u, p) },
     google: function (credential) {

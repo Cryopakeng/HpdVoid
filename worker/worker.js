@@ -232,6 +232,41 @@ export default {
       } catch (e) { return json({ error: 'That username or email was just taken. Start again.' }, 409); }
     }
 
+    if (u.pathname === '/auth/forgot' && req.method === 'POST') { // emails a reset code (same answer whether or not the email exists)
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      if (!mailOn(env)) return json({ error: 'Password reset is not available right now.' }, 503);
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) return json({ error: 'Enter the email address of your account.' }, 400);
+      if (await tooMany(env, 'fgi:' + ip, 10, 36e5)) return json({ error: 'Too many requests from here. Try again later.' }, 429);
+      if (await tooMany(env, 'fge:' + email, 3, 36e5)) return json({ error: 'A code was already sent a few times. Try again in an hour.' }, 429);
+      { const bad = await verifyCaptcha(env, b.captcha, ip, 'forgot'); if (bad) return json({ error: bad }, 400); }
+      await note(env, 'fgi:' + ip); await note(env, 'fge:' + email);
+      const row = await env.DB.prepare('SELECT id, username FROM users WHERE email = ?').bind(email).first();
+      if (row) {
+        const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+        await env.DB.prepare('INSERT OR REPLACE INTO pw_reset (email, user_id, code_hash, expires, tries) VALUES (?, ?, ?, ?, 0)').bind(email, row.id, await codeHash(env, 'pw:' + email, code), Date.now() + 600000).run();
+        await sendMail(env, email, 'Your Void Games password reset code: ' + code, '<div style="font-family:system-ui,sans-serif;max-width:440px;margin:auto"><h2>Reset your password</h2><p>Hi ' + escHtml(row.username) + ', your reset code is:</p><p style="font-size:34px;letter-spacing:8px;font-weight:800">' + code + '</p><p>It expires in 10 minutes. If you did not ask for this, ignore this email, your password has not changed.</p></div>', 'Your Void Games password reset code is ' + code + '. It expires in 10 minutes. If you did not ask for this, ignore this email.');
+      }
+      return json({ ok: true });
+    }
+
+    if (u.pathname === '/auth/reset' && req.method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const email = String(b.email || '').trim().toLowerCase(), code = String(b.code || '').replace(/\s/g, ''), pw = String(b.password || '');
+      if (!/^\d{6}$/.test(code)) return json({ error: 'Enter the 6-digit code.' }, 400);
+      if (pw.length < 8 || pw.length > 200) return json({ error: 'Password must be at least 8 characters.' }, 400);
+      const row = await env.DB.prepare('SELECT * FROM pw_reset WHERE email = ?').bind(email).first();
+      if (!row || row.expires < Date.now()) return json({ error: 'That code expired. Request a new one.' }, 400);
+      if (row.tries >= 5) { await env.DB.prepare('DELETE FROM pw_reset WHERE email = ?').bind(email).run(); return json({ error: 'Too many wrong tries. Request a new code.' }, 429); }
+      if (!same(await codeHash(env, 'pw:' + email, code), row.code_hash)) { await env.DB.prepare('UPDATE pw_reset SET tries = tries + 1 WHERE email = ?').bind(email).run(); return json({ error: 'Wrong code. Check the email and try again.' }, 400); }
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+      await env.DB.prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').bind(salt, await hashPw(pw, salt), row.user_id).run();
+      await env.DB.prepare('DELETE FROM pw_reset WHERE email = ?').bind(email).run();
+      const u2 = await env.DB.prepare('SELECT id, username FROM users WHERE id = ?').bind(row.user_id).first();
+      await env.DB.prepare('DELETE FROM attempts WHERE k LIKE ?').bind('login:' + u2.username.toLowerCase() + ':%').run(); // lift any "too many tries" lock for this account
+      return json({ token: await makeToken(env, u2), username: u2.username });
+    }
+
     if (u.pathname === '/auth/register' && req.method === 'POST') {
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
       if (mailOn(env)) return json({ error: 'Please sign up with your email.' }, 400);
