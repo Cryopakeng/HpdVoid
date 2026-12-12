@@ -121,13 +121,28 @@ async function verifyGoogle(env, cred) {
 const EMAIL_RE = /^[^\s@<>"']{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/;
 const mailOn = env => !!env.RESEND_API_KEY;
 async function codeHash(env, email, code) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(code + ':' + email + ':' + env.SESSION_SECRET))); }
-async function sendCode(env, email, code) {
-  const from = env.MAIL_FROM || 'Void Games <noreply@hpdvoid.com>';
-  const html = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto"><h2>Void Games</h2><p>Your verification code is:</p><p style="font-size:34px;letter-spacing:8px;font-weight:800">' + code + '</p><p>It expires in 10 minutes. If you did not try to sign up, you can ignore this email.</p></div>';
+async function sendMail(env, to, subject, html, text) {
   try {
-    const r = await fetch(env.MAIL_URL || 'https://api.resend.com/emails', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.RESEND_API_KEY }, body: JSON.stringify({ from, to: [email], subject: 'Your Void Games code: ' + code, html, text: 'Your Void Games verification code is ' + code + '. It expires in 10 minutes.' }) });
+    const r = await fetch(env.MAIL_URL || 'https://api.resend.com/emails', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.RESEND_API_KEY }, body: JSON.stringify({ from: env.MAIL_FROM || 'Void Games <noreply@hpdvoid.com>', to: [to], subject, html, text }) });
     return r.ok;
   } catch (e) { return false; }
+}
+async function sendCode(env, email, code) {
+  const html = '<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto"><h2>Void Games</h2><p>Your verification code is:</p><p style="font-size:34px;letter-spacing:8px;font-weight:800">' + code + '</p><p>It expires in 10 minutes. If you did not try to sign up, you can ignore this email.</p></div>';
+  return sendMail(env, email, 'Your Void Games code: ' + code, html, 'Your Void Games verification code is ' + code + '. It expires in 10 minutes.');
+}
+const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// tell someone they have a new friend (only if their account has a verified email)
+async function emailNewFriend(env, userId, friendName) {
+  if (!mailOn(env)) return;
+  try {
+    const row = await env.DB.prepare('SELECT username, email FROM users WHERE id = ?').bind(userId).first();
+    if (!row || !row.email) return;
+    const n = escHtml(friendName);
+    await sendMail(env, row.email, n + ' is now your friend on Void Games',
+      '<div style="font-family:system-ui,sans-serif;max-width:460px;margin:auto"><h2>You have a new friend!</h2><p>Hi ' + escHtml(row.username) + ', <b>' + n + '</b> is now on your friends list on Void Games.</p><p>Open <a href="https://hpdvoid.com">hpdvoid.com</a> and press <b>Friends</b> to invite them to a game.</p><p style="color:#888;font-size:12px">You get this email because you have an account at hpdvoid.com.</p></div>',
+      'Hi ' + row.username + ', ' + friendName + ' is now on your friends list on Void Games. Open https://hpdvoid.com and press Friends to invite them to a game.');
+  } catch (e) {}
 }
 
 export default {
@@ -469,7 +484,15 @@ export default {
       const P = u.pathname, M = req.method;
       const find = async name => env.DB.prepare('SELECT id, username FROM users WHERE username = ? COLLATE NOCASE').bind(String(name || '').trim().slice(0, 30)).first();
       const areFriends = async (x, y) => !!(await env.DB.prepare('SELECT 1 AS o FROM friends WHERE a_id = ? AND b_id = ?').bind(Math.min(x, y), Math.max(x, y)).first());
-      const makeFriends = async (x, y) => env.DB.prepare('INSERT OR IGNORE INTO friends (a_id, b_id, created) VALUES (?, ?, ?)').bind(Math.min(x, y), Math.max(x, y), Date.now()).run();
+      const makeFriends = async (x, y) => {
+        const r = await env.DB.prepare('INSERT OR IGNORE INTO friends (a_id, b_id, created) VALUES (?, ?, ?)').bind(Math.min(x, y), Math.max(x, y), Date.now()).run();
+        if (r.meta.changes) { // a brand new friendship: email both people
+          const names = await env.DB.prepare('SELECT id, username FROM users WHERE id IN (?, ?)').bind(x, y).all();
+          const nm = id => (names.results.find(q => q.id === id) || {}).username || 'Someone';
+          ctx.waitUntil(Promise.all([emailNewFriend(env, x, nm(y)), emailNewFriend(env, y, nm(x))]));
+        }
+        return r;
+      };
       if (P === '/friends' && M === 'GET') {
         const f = await env.DB.prepare('SELECT u.username FROM friends x JOIN users u ON u.id = (CASE WHEN x.a_id = ?1 THEN x.b_id ELSE x.a_id END) WHERE x.a_id = ?1 OR x.b_id = ?1 ORDER BY u.username COLLATE NOCASE LIMIT 300').bind(t.id).all();
         const inc = await env.DB.prepare('SELECT u.username, r.created FROM friend_requests r JOIN users u ON u.id = r.from_id WHERE r.to_id = ? ORDER BY r.created DESC LIMIT 100').bind(t.id).all();
