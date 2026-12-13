@@ -225,8 +225,15 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     </section>
     <section class="ap" id="rwSec" hidden>
       <h3>Big subscriber rewards</h3>
-      <p class="note">Start a giveaway and choose when it ends. One entered subscriber wins 1,000,000 V Coins.</p>
-      <a class="btn" href="#rewardsadmin">Open big subscriber rewards</a>
+      <p class="note">Start a giveaway with a prize of <b>1,000,000 V Coins</b> and choose when it ends. One entered subscriber is picked as the winner.</p>
+      <p class="note" id="raState">Loading...</p>
+      <form id="raForm" hidden>
+        <label style="display:grid;gap:6px;margin:10px 0">When should it end?<input id="raEnd" type="datetime-local" required style="font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"></label>
+        <p class="note" style="margin:0 0 8px">Prize: <b>1,000,000 V Coins</b> for one randomly picked entered subscriber.</p><button class="btn" type="submit">Start giveaway</button>
+      </form>
+      <div class="actions" id="raRun" hidden><button class="btn" id="raNow" type="button">End now and pick a winner</button><button class="btn ghost" id="raCancel" type="button">Cancel giveaway</button></div>
+      <p id="raMsg" class="msg" role="status"></p>
+      <p style="margin:10px 0 0"><a href="#rewardsadmin">See past giveaways</a></p>
     </section>
     <section class="ap" id="ownSec" hidden>
       <h3>Ownership</h3>
@@ -314,15 +321,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <main id="rewardsadmin" data-view="rewardsadmin" data-nosnippet>
     <a class="back" href="#admin">&larr; Admin panel</a>
     <section class="hero">
-      <h2>Big subscriber rewards giveaway</h2>
-      <p class="note" id="raState">Loading...</p>
-      <form id="raForm" hidden>
-        <label style="display:grid;gap:6px;margin:10px 0">When should it end?<input id="raEnd" type="datetime-local" required style="font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"></label>
-        <button class="btn" type="submit">Start giveaway</button>
-      </form>
-      <div class="actions" id="raRun" hidden><button class="btn" id="raNow" type="button">End now and pick a winner</button><button class="btn ghost" id="raCancel" type="button">Cancel giveaway</button></div>
-      <p id="raMsg" class="msg" role="status"></p>
-      <h3>Past giveaways</h3>
+      <h2>Past giveaways</h2>
+      <p class="note">Start or end a giveaway from the Big subscriber rewards section of the admin panel.</p>
       <ul id="raPast" style="list-style:none;margin:0;padding:0;display:grid;gap:6px"></ul>
     </section>
   </main>
@@ -1089,7 +1089,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     V.req('POST','/rewards/admin/start',{ends:t}).then(function(r){if(r.ok){msg('Giveaway started.');load()}else msg(r.body.error||'Could not start.',1)})};
   $('raNow').onclick=function(){if(confirm('End the giveaway now and pick a winner?'))V.req('POST','/rewards/admin/end',{}).then(function(r){if(r.ok){msg('Winner picked. They will see a pop-up next time they open the site.');load()}else msg(r.body.error||'Could not end.',1)})};
   $('raCancel').onclick=function(){if(confirm('Cancel the giveaway? No winner will be picked.'))V.req('POST','/rewards/admin/end',{cancel:true}).then(function(r){if(r.ok){msg('Giveaway cancelled.');load()}else msg(r.body.error||'Could not cancel.',1)})};
-  window.addEventListener('vgrewadmin',function(){msg('');var d=new Date(Date.now()+7*864e5);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('raEnd').value=d.toISOString().slice(0,16);load()});
+  function initRa(){msg('');var d=new Date(Date.now()+7*864e5);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('raEnd').value=d.toISOString().slice(0,16);load()}
+  window.addEventListener('vgrewadmin',initRa);window.addEventListener('vgadmin',initRa);
 })();
 /* ---- bans (admin panel) ---- */
 (function(){
