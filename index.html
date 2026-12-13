@@ -183,7 +183,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><span class="themebtn" id="vcBadge" hidden title="Your Void Coins">🪙 <b id="vcN">0</b> Void Coins</span><a class="themebtn" id="vcNav" href="#subrewards">🎁 Subscriber rewards</a><a class="themebtn" id="rwNav" href="#rewards">🏆 Big subscriber rewards</a><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><span class="themebtn" id="vcBadge" hidden title="Your V Coins">🪙 <b id="vcN">0</b> V Coins</span><a class="themebtn" id="vcNav" href="#subrewards">🎁 Subscriber rewards</a><a class="themebtn" id="rwNav" href="#rewards">🏆 Big subscriber rewards</a><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
   </header>
 
   <div id="capBar" role="status" hidden><span id="capBarT"></span><button type="button" id="capBarGo" class="btn ghost">Check again</button><button type="button" id="capBarX" aria-label="Dismiss">&times;</button></div>
@@ -257,8 +257,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     <a class="back" href="#home">&larr; All games</a>
     <section class="hero">
       <h2>Subscriber rewards</h2>
-      <p>Subscribe to my YouTube channel and get <b>100 Void Coins</b>, the new currency for this website. You can claim it once per Google account. I&rsquo;ll tell you soon what Void Coins are for.</p>
-      <p style="font-size:20px;font-weight:700">🪙 Your Void Coins: <span id="vcBal">0</span></p>
+      <p>Subscribe to my YouTube channel and get <b>100 V Coins</b>, the new currency for this website. You can claim it once per Google account. I&rsquo;ll tell you soon what V Coins are for.</p>
+      <p style="font-size:20px;font-weight:700">🪙 Your V Coins: <span id="vcBal">0</span></p>
       <div class="actions"><button class="btn" id="vcSub" type="button">Subscribe</button></div>
       <p id="vcMsg" aria-live="polite" style="min-height:1.6em"></p>
       <p style="color:var(--dim);font-size:14px">You need to be signed in. Signing in with Google lets the site check that you subscribed (it can only see whether you follow this channel).</p>
@@ -931,7 +931,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   function slot(){var best=null;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^voidCity\.slot\.\d+$/.test(k)&&(best===null||k<best)&&jget(k))best=k}}catch(e){}return best}
   var tok='',poll=null,win=null,entered=false,kind='big',mid='rwMsg',coins=0,granted=false;
   function msg(t,bad){var e=$(mid);e.textContent=t;e.style.color=bad?'#e5484d':''}
-  function paintC(){var n=V.signedIn();$('vcBadge').hidden=!n;$('vcN').textContent=coins.toLocaleString();$('vcBal').textContent=coins.toLocaleString();var b=$('vcSub');b.textContent=granted?'\u2713 Claimed':'Subscribe';b.disabled=granted;if(granted&&!$('vcMsg').textContent)$('vcMsg').textContent='You already claimed your Void Coins.'}
+  function paintC(){var n=V.signedIn();$('vcBadge').hidden=!n;$('vcN').textContent=coins.toLocaleString();$('vcBal').textContent=coins.toLocaleString();var b=$('vcSub');b.textContent=granted?'\u2713 Claimed':'Subscribe';b.disabled=granted;if(granted&&!$('vcMsg').textContent)$('vcMsg').textContent='You already claimed your V Coins.'}
   function paint(){paintC();var b=$('rwSub');if(!b)return;b.textContent=entered?'✓ You’re in':'Subscribe';b.disabled=entered;if(entered)$('rwMsg').textContent='You’re in! The winner is picked when the giveaway ends. If you win, you’ll see a pop-up here.'}
   function status(){if(!V.signedIn()){entered=false;coins=0;granted=false;paint();return Promise.resolve()}
     return V.req('GET','/rewards/status').then(function(r){if(!r.ok)return;entered=!!r.body.entered;coins=r.body.coins|0;granted=!!r.body.coinGrant;$('rwRun').textContent=r.body.active?'Giveaway running now \u2014 ends '+new Date(r.body.active.ends).toLocaleString()+'.':'No giveaway is running right now. You can still subscribe to be entered for the next one.';paint();if(r.body.win)offer(r.body.win)}).catch(function(){})}
@@ -948,7 +948,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
       li.appendChild(b);ul.appendChild(li)});ul.hidden=false;$('rwChoose').hidden=true};
   function check(){if(!tok)return;V.req('POST','/rewards/enter',{token:tok,kind:kind}).then(function(r){
     if(!r.ok){msg(r.body.error||'Could not check.',1);return}
-    if(r.body.entered){clearInterval(poll);poll=null;if(kind==='coins'){granted=true;coins=r.body.coins|0;msg('You got 100 Void Coins!')}else entered=true;try{if(win&&!win.closed)win.close()}catch(e){}paint();window.focus()}}).catch(function(){})}
+    if(r.body.entered){clearInterval(poll);poll=null;if(kind==='coins'){granted=true;coins=r.body.coins|0;msg('You got 100 V Coins!')}else entered=true;try{if(win&&!win.closed)win.close()}catch(e){}paint();window.focus()}}).catch(function(){})}
   function begin(){
     if(poll)clearInterval(poll);var n=0;check();poll=setInterval(function(){if(++n>90){clearInterval(poll);poll=null;msg('Still not seeing your subscription. Press Subscribe to try again.',1);return}check()},4000);
     try{win=window.open(YT,'vgyt','width=520,height=720')}catch(e){win=null}

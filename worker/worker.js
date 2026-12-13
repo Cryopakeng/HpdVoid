@@ -91,7 +91,7 @@ async function inboxCounts(env, uid) {
   return { messages: m, comments: c, last: row.comment_id };
 }
 const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city'];
-const VC_BONUS = 100; // Void Coins for subscribing
+const VC_BONUS = 100; // V Coins for subscribing
 const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
@@ -305,7 +305,7 @@ export default {
           if (!sr.ok) return json({ error: (sj && sj.error && sj.error.message) || 'YouTube did not answer. Try again.' }, 502);
           if (!sj.items || !sj.items.length) return json({ ok: true, entered: false });
           if (kind === 'coins') {
-            if (await env.DB.prepare('SELECT 1 FROM vc_grants WHERE sub = ?').bind(ui.sub).first()) return json({ error: 'That Google account already claimed Void Coins with another Void Games account.' }, 409);
+            if (await env.DB.prepare('SELECT 1 FROM vc_grants WHERE sub = ?').bind(ui.sub).first()) return json({ error: 'That Google account already claimed V Coins with another Void Games account.' }, 409);
             await env.DB.prepare('INSERT INTO vc_grants (user_id, sub, created) VALUES (?, ?, ?)').bind(t.id, ui.sub, Date.now()).run();
             await env.DB.prepare('INSERT INTO vcoins (user_id, coins) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET coins = coins + excluded.coins').bind(t.id, VC_BONUS).run();
             return json({ ok: true, entered: true, coins: ((await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 }).coins });
