@@ -797,6 +797,12 @@ export default {
         await env.DB.prepare('DELETE FROM reports WHERE comment_id = ?').bind(Number(b.id)).run();
         return json({ ok: true });
       }
+      if (u.pathname === '/admin/players' && req.method === 'GET') { // everyone, with rank and ban state (V Coins only for the owner)
+        const q = String(u.searchParams.get('q') || '').trim().slice(0, 20).replace(/[%_\\]/g, c => '\\' + c);
+        const rows = await env.DB.prepare("SELECT u.id, u.username, u.created, a.rank AS rk, b.until, v.coins FROM users u LEFT JOIN admins a ON a.user_id = u.id LEFT JOIN bans b ON b.user_id = u.id AND b.until > ?1 LEFT JOIN vcoins v ON v.user_id = u.id WHERE u.username LIKE ?2 ESCAPE '\\' ORDER BY u.username COLLATE NOCASE LIMIT 300").bind(Date.now(), '%' + q + '%').all();
+        const own = await getOwn(env), total = (await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first()).n;
+        return json({ me, total, players: rows.results.map(r => ({ username: r.username, joined: r.created, rank: r.id === own.ownerId ? 'owner' : r.id === own.retiredId ? 'retired' : (r.rk === 'trusted' ? 'trusted' : r.rk ? 'admin' : 'player'), banned: !!r.until, until: r.until || 0, permanent: !!r.until && r.until >= PERM, coins: me === 'owner' ? (r.coins || 0) : null })) });
+      }
       if (u.pathname === '/admin/bans' && req.method === 'GET') {
         const rows = await env.DB.prepare('SELECT u.username, b.until, b.reason FROM bans b JOIN users u ON u.id = b.user_id WHERE b.until > ? ORDER BY b.until DESC').bind(Date.now()).all();
         return json({ me, bans: rows.results.map(r => ({ username: r.username, until: r.until, permanent: r.until >= PERM, reason: r.reason || '' })) });

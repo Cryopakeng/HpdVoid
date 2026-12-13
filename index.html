@@ -224,6 +224,11 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
       <p class="note" id="adNo" hidden>Only trusted admins and the owner can add admins.</p>
       <p id="adMsg" class="msg" role="status"></p>
     </section>
+    <section class="ap">
+      <h3>All players</h3>
+      <p class="note">See everyone with an account. Click a player to ban them, and the owner can also give V Coins or set their rank.</p>
+      <button class="btn" type="button" id="plOpen">Open players list</button>
+    </section>
     <section class="ap" id="rwSec" hidden>
       <h3>Big subscriber rewards</h3>
       <p class="note">Start a giveaway with a prize of <b>1,000,000 V Coins</b> and choose when it ends. One entered subscriber is picked as the winner.</p>
@@ -384,6 +389,35 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 </div>
 
 
+<dialog id="plDlg" data-nosnippet aria-labelledby="plT" style="max-width:640px;width:calc(100% - 24px);max-height:90vh">
+  <button class="x" type="button" id="plX" aria-label="Close">&times;</button>
+  <h3 id="plT">All players</h3>
+  <div id="plList">
+    <input id="plQ" type="search" placeholder="Search a username" maxlength="20" aria-label="Search players" style="width:100%;box-sizing:border-box;font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
+    <p class="note" id="plCount" style="margin:8px 0"></p>
+    <ul id="plUl" style="list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:52vh;overflow:auto"></ul>
+  </div>
+  <div id="plOne" hidden>
+    <button class="btn ghost" type="button" id="plBack">&larr; Everyone</button>
+    <h3 id="plName" style="margin:12px 0 4px"></h3>
+    <p class="note" id="plInfo"></p>
+    <div id="plBan" style="display:grid;gap:8px;margin:12px 0">
+      <b>Ban</b>
+      <select id="plDur" aria-label="Ban length" style="font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"><option value="3600000">1 hour</option><option value="86400000">1 day</option><option value="259200000">3 days</option><option value="604800000">7 days</option><option value="2592000000">30 days</option><option value="0">Permanent</option></select>
+      <input id="plWhy" maxlength="200" placeholder="Reason (optional)" aria-label="Ban reason" style="font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="plDoBan">Ban</button><button class="btn ghost" type="button" id="plUnban" hidden>Lift ban</button></div>
+    </div>
+    <div id="plCoin" style="display:grid;gap:8px;margin:12px 0" hidden>
+      <b>Give V Coins</b>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="plAmt" type="number" min="1" max="1000000000" placeholder="Amount" aria-label="V Coins amount" style="flex:1;min-width:140px;font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"><button class="btn" type="button" id="plGive">Give</button></div>
+    </div>
+    <div id="plRank" style="display:grid;gap:8px;margin:12px 0" hidden>
+      <b>Rank</b>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="plRk" aria-label="Rank" style="flex:1;min-width:140px;font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"><option value="player">Player (no rank)</option><option value="admin">Admin</option><option value="trusted">Trusted admin</option></select><button class="btn" type="button" id="plSetRk">Set rank</button></div>
+    </div>
+  </div>
+  <p id="plMsg" class="msg" role="status"></p>
+</dialog>
 <dialog id="friends" data-nosnippet aria-labelledby="frTitle">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="frTitle">Friends</h2>
@@ -1602,4 +1636,38 @@ window.__bothCaptcha=function(el,action,submit,onTick){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box)end()});
 })();
 document.getElementById('stTour').onclick=function(){var d=document.getElementById('acct');if(d&&d.open)d.close();window.__startTour()};
+/* ---- admin: all players ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)},d=$('plDlg');if(!d||!d.showModal)return;
+  var me='',cur=null,timer=null;
+  function msg(t,bad){var e=$('plMsg');e.textContent=t||'';e.className='msg'+(bad?' bad':'')}
+  var RL={owner:'Owner',trusted:'Trusted admin',admin:'Admin',retired:'Retired owner',player:'Player'};
+  function load(){var q=$('plQ').value.trim();V.req('GET','/admin/players?q='+encodeURIComponent(q)).then(function(r){
+    if(!r.ok){msg(r.body.error||'Could not load players.',1);return}msg('');me=r.body.me;var ul=$('plUl');ul.textContent='';
+    $('plCount').textContent=r.body.total+' account'+(r.body.total===1?'':'s')+(r.body.players.length<r.body.total?' (showing '+r.body.players.length+')':'');
+    r.body.players.forEach(function(p){var li=document.createElement('li'),b=document.createElement('button');b.type='button';
+      b.style.cssText='width:100%;text-align:left;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 15px var(--font-b);cursor:pointer;min-height:44px';
+      var n=document.createElement('span');n.textContent=p.username;var t=document.createElement('small');t.style.color='var(--dim)';t.textContent=(p.banned?'BANNED · ':'')+RL[p.rank];
+      b.appendChild(n);b.appendChild(t);b.onclick=function(){open(p)};li.appendChild(b);ul.appendChild(li)})
+  }).catch(function(){msg('Could not reach the server.',1)})}
+  function open(p){cur=p;msg('');$('plList').hidden=true;$('plOne').hidden=false;$('plName').textContent=p.username;
+    $('plInfo').textContent=RL[p.rank]+' · joined '+new Date(p.joined).toLocaleDateString()+(p.coins!==null?' · '+p.coins.toLocaleString()+' V Coins':'')+(p.banned?' · banned '+(p.permanent?'permanently':'until '+new Date(p.until).toLocaleString()):'');
+    var lv={player:0,admin:1,trusted:2,owner:3,retired:3}, mine=lv[me]||0, canBan=lv[p.rank]<3&&lv[p.rank]<mine&&!p.banned;
+    $('plBan').hidden=!(canBan||(p.banned&&mine>=2));$('plDoBan').hidden=!canBan;$('plDur').hidden=$('plWhy').hidden=!canBan;$('plUnban').hidden=!(p.banned&&mine>=2);
+    $('plBan').firstElementChild.textContent=me==='admin'?'Ban (sent to the owner to approve)':'Ban';
+    $('plCoin').hidden=me!=='owner';$('plRank').hidden=!(me==='owner'&&p.rank!=='owner'&&p.rank!=='retired');
+    if(!$('plRank').hidden)$('plRk').value=p.rank}
+  function back(){$('plOne').hidden=true;$('plList').hidden=false;msg('');load()}
+  $('plOpen').onclick=function(){$('plQ').value='';back();d.showModal()};
+  $('plX').onclick=function(){d.close()};$('plBack').onclick=back;
+  $('plQ').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(load,300)});
+  var dn=false;d.addEventListener('mousedown',function(e){dn=e.target===d});d.addEventListener('click',function(e){if(e.target===d&&dn)d.close();dn=false});
+  $('plDoBan').onclick=function(){if(!cur||!confirm('Ban '+cur.username+'?'))return;V.req('POST','/admin/ban',{username:cur.username,duration:parseInt($('plDur').value,10),reason:$('plWhy').value}).then(function(r){
+    if(!r.ok){msg(r.body.error||'Could not ban.',1);return}msg(r.body.requested?'Sent to the owner for approval.':cur.username+' is banned.');cur.banned=!r.body.requested;window.dispatchEvent(new Event('vgadmin'));setTimeout(back,900)})};
+  $('plUnban').onclick=function(){if(!cur)return;V.req('DELETE','/admin/ban?username='+encodeURIComponent(cur.username)).then(function(r){if(!r.ok){msg(r.body.error||'Could not lift the ban.',1);return}msg('Ban lifted.');window.dispatchEvent(new Event('vgadmin'));setTimeout(back,700)})};
+  $('plGive').onclick=function(){var n=parseInt($('plAmt').value,10);if(!cur||!(n>=1)){msg('Enter an amount.',1);return}
+    V.req('POST','/vcoins/give',{username:cur.username,amount:n}).then(function(r){if(!r.ok){msg(r.body.error||'Could not give V Coins.',1);return}msg('Gave '+n.toLocaleString()+' V Coins to '+cur.username+'.');$('plAmt').value='';if(cur.coins!==null){cur.coins+=n;open(cur);msg('Gave '+n.toLocaleString()+' V Coins to '+cur.username+'.')}})};
+  $('plSetRk').onclick=function(){if(!cur)return;var rk=$('plRk').value,p=rk==='player'?V.req('DELETE','/admin/admins?username='+encodeURIComponent(cur.username)):V.req('POST','/admin/admins',{username:cur.username,rank:rk});
+    p.then(function(r){if(!r.ok){msg(r.body.error||'Could not change the rank.',1);return}cur.rank=rk;open(cur);msg(cur.username+' is now '+RL[rk]+'.');window.dispatchEvent(new Event('vgadmin'))})};
+})();
 </script>
