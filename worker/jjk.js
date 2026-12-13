@@ -42,7 +42,12 @@ export class JJKWorld {
     if (!NAME_RE.test(name) || token.length < 8) return fail('Invalid username or password');
     const key = name.toLowerCase();
     if (['admin', 'system', 'world', 'instructor', 'shopkeeper', 'moderator', 'mod', 'gm', 'sorcerer'].includes(key)) return fail('That username is taken');
-    if (this.all().some(p => p.key === key)) return fail('That sorcerer is already online');
+    const old = this.all().find(p => p.key === key);
+    if (old) {   // same login again (stale tab / dropped connection): replace the old session instead of locking the player out
+      if (old.token !== token) return fail('That sorcerer is already online');
+      try { old.ws.send(JSON.stringify({ t: 'error', msg: 'Signed in from another tab or device' })); } catch (e) {}
+      this.drop(old); try { old.ws.close(); } catch (e) {}
+    }
     if (this.players.size >= MAX_PLAYERS) return fail('The server is full, try again soon');
     let a = await this.acct(key);
     if (a && a.token !== token) return fail('That username is taken (wrong password)');
