@@ -67,6 +67,7 @@ let save={best:1};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s
 save.best=Math.max(1,save.best|0);save.coins=save.coins|0;if(!Array.isArray(save.owned)||!save.owned.length)save.owned=['pistol'];if(!save.gun||!save.owned.includes(save.gun))save.gun='pistol';
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const RW=4,rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1));
+const EB_V=22,ebul=[];
 let level=1,state='menu',dist=0,n=6,rate=0,px=0,tx=0,objs=[],bullets=[],floats=[],fireT=0,flash=0,speed=6,boss=null,shake=0;
 const BULLET_V=24;
 const MAXL=50;
@@ -141,6 +142,7 @@ function makeWorld(len,bm){while(world.children.length)world.remove(world.childr
 // squad
 const squad=new THREE.Group();scene.add(squad);const sf=[];for(let i=0;i<36;i++){const f=figure(SQ,false);f.visible=false;squad.add(f);sf.push(f)}
 const sLab=label('5','#6fd0ff',2.2,1.1);sLab.position.y=3;squad.add(sLab);
+const ebM=[];for(let i=0;i<60;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:0xff3030}));b.visible=false;scene.add(b);ebM.push(b)}
 const bulM=[];for(let i=0;i<420;i++){const b=new THREE.Mesh(geo.bul,mats.bul);b.visible=false;scene.add(b);bulM.push(b)}
 // ---------- level building
 const EK={grunt:{set:EN,sp:2.2,sc:1,col:'#ff9a5a',cnt:l=>ri(8,12)+l*4,fig:14,dmg:1},
@@ -149,7 +151,7 @@ const EK={grunt:{set:EN,sp:2.2,sc:1,col:'#ff9a5a',cnt:l=>ri(8,12)+l*4,fig:14,dmg
  gunner:{set:GN,sp:2.2,sc:1,col:'#d8f060',cnt:l=>ri(6,9)+l*3,fig:10,dmg:1,shoot:true}};
 function clearDyn(){while(dyn.children.length)dyn.remove(dyn.children[0])}
 function build(){
-  objs=[];bullets=[];clearDyn();for(const f of floats)f.el.remove();floats=[];boss=null;dist=0;px=tx=0;fireT=0;flash=0;shake=0;
+  objs=[];bullets=[];ebul.length=0;clearDyn();for(const f of floats)f.el.remove();floats=[];boss=null;dist=0;px=tx=0;fireT=0;flash=0;shake=0;
   let z=30;const segs=Math.min(5+Math.floor(level/2),14),bm=biome(level);
   const pool=level<2?['grunt']:level<4?['grunt','runner']:level<6?['grunt','runner','tank']:['grunt','runner','tank','gunner'];
   for(let i=0;i<segs;i++){
@@ -161,7 +163,7 @@ function build(){
     }else if(kind===1){
       const P=['rate','squad'];
       objs.push({t:'tire',x:-.8,hw:.2,z,hp:ri(14,28)+level*6,prize:P[ri(0,1)]},{t:'tire',x:.8,hw:.2,z,hp:ri(14,28)+level*6,prize:P[ri(0,1)]});
-    }else{const k=pool[ri(0,pool.length-1)],E=EK[k];objs.push({t:'enemy',k,x:rnd(-.3,.3),hw:.5,z,cnt:E.cnt(level),sp:E.sp,sh:0})}
+    }else{const k=pool[ri(0,pool.length-1)],E=EK[k];objs.push({t:'enemy',k,x:rnd(-.3,.3),hw:.5,z,cnt:E.cnt(level),sp:E.sp,sh:.5})}
     z+=rnd(26,34);
   }
   boss={t:'boss',x:0,hw:.6,z:z+10,hp:110+level*55,max:110+level*55,sp:Math.min(2,1.1+level*.015),col:bm.boss};objs.push(boss);
@@ -235,11 +237,14 @@ function update(dt){
   for(const o of objs){
     if(o.dead)continue;const rel=o.z-dist;
     if(o.t==='gate'&&!o.done&&rel<=0){if((o.x<0)===(px<0)){o.done=true;applyGate(o);objs.forEach(q=>{if(q.t==='gate'&&q.z===o.z)q.done=true})}}
-    if(o.t==='enemy'){const E=EK[o.k];if(E.shoot&&rel<=22){o.sp=0;o.sh+=dt;if(o.sh>=.8&&rel>.6){o.sh=0;const d=1+Math.floor(level/5);n-=d;say(o.x,'-'+d,'#ff6a6a');shake=.12}}
+    if(o.t==='enemy'){const E=EK[o.k];if(E.shoot&&rel<=40){o.sp=0;o.sh+=dt;if(o.sh>=.7&&rel>3){o.sh=0;const T=rel/(EB_V+speed);ebul.push({x:o.x,z:o.z,vx:(px-o.x)/T,d:1+Math.floor(level/5)})}}
       o.z-=o.sp*dt;o.g.position.z=-o.z;if(o.z-dist<=0.6){const d=Math.ceil(o.cnt*E.dmg);n-=d;say(0,'-'+d,'#ff6a6a');kill(o);flash=.3;shake=.3}}
     if(o.t==='boss'&&rel<16){o.z-=o.sp*dt;o.g.position.z=-o.z;if(o.z-dist<=0.8){n-=Math.ceil(o.hp/2);kill(o);flash=.3;shake=.4;if(n>0){state='cleared';setTimeout(win,700)}}}
     if(o.ring)o.ring.rotation.z+=dt*2;
   }
+  for(let i=ebul.length-1;i>=0;i--){const e=ebul[i];e.z-=EB_V*dt;e.x+=e.vx*dt;
+    if(e.z<=dist+.5){if(Math.abs(e.x-px)<.4){n-=e.d;say(px,'-'+e.d,'#ff6a6a');flash=.2;shake=.15}ebul.splice(i,1);continue}
+    if(e.z<dist-3)ebul.splice(i,1)}
   flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);
   if(n<=0){n=0;state='lostwait';setTimeout(lose,500)}
 }
@@ -249,6 +254,7 @@ function render(dt){const T=performance.now()/1000;for(let k=0;k<36;k++)if(sf[k]
   const show=Math.min(n,36);for(let k=0;k<36;k++){const f=sf[k];f.visible=k<show;if(k<show){const row=Math.floor(k/6),col=k%6;f.position.set((col-2.5)*.55+((row%2)?.2:0),0,row*.6)}}
   setLabel(sLab,String(n),'#6fd0ff');sLab.position.z=1.2;
   for(let i=0;i<bulM.length;i++){const m=bulM[i],b=bullets[i];if(b){m.visible=true;m.position.set(b.x*RW,.8,-b.z)}else m.visible=false}
+  for(let i=0;i<ebM.length;i++){const m=ebM[i],e=ebul[i];if(e){m.visible=true;m.position.set(e.x*RW,.9,-e.z)}else m.visible=false}
   const sx=(Math.random()-.5)*shake*.8;
   cam.position.set(px*RW*.55+sx,cam.aspect<.8?7.4:7.5,-dist+(cam.aspect<.8?9.5:11.5));cam.lookAt(px*RW*.4,1,-dist-13);
   // floats
@@ -260,6 +266,6 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!document.hidden)update(dt);render(dt);requestAnimationFrame(loop)}
 __grProg(80,'Getting the squad ready\u2026');makeWorld(200);requestAnimationFrame(loop);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{__grProg(100,'Ready!');setTimeout(()=>{$('ld').classList.add('off');$('ov').hidden=false;setTimeout(()=>$('ld').remove(),600)},500)}));
-window.__gr={st:()=>({state,n,level,dist,rate,objs:objs.length,coins:save.coins,gun:save.gun}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)},kinds:()=>objs.filter(o=>o.t==='enemy').map(o=>o.k)};
+window.__gr={toG:()=>{const g=objs.find(o=>o.k==='gunner');if(g)dist=Math.max(dist,g.z-45)},ebn:()=>ebul.length,st:()=>({state,n,level,dist,rate,objs:objs.length,coins:save.coins,gun:save.gun}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)},gs:()=>objs.filter(o=>o.k==='gunner').map(o=>({z:o.z,cnt:o.cnt,dead:!!o.dead,sh:o.sh,sp:o.sp,rel:o.z-dist})),kinds:()=>objs.filter(o=>o.t==='enemy').map(o=>o.k)};
 };window.__grLoad();
 </script></body></html>
