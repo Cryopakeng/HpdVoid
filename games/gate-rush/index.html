@@ -145,11 +145,13 @@ const squad=new THREE.Group();scene.add(squad);
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_qf=new THREE.Quaternion(),_qa=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_o=new THREE.Vector3(),XA=new THREE.Vector3(1,0,0),YA=new THREE.Vector3(0,1,0);
 function Crowd(set,max,o){const g=new THREE.Group(),body=new THREE.InstancedMesh(set.body,vm,max),lg=new THREE.InstancedMesh(set.leg,vm,max),rg=new THREE.InstancedMesh(set.leg,vm,max);
  [body,lg,rg].forEach(m=>{m.frustumCulled=false;m.count=0;g.add(m)});const qf=new THREE.Quaternion();if(o.face)qf.setFromAxisAngle(YA,Math.PI);
- return{g,max,update(n,T){n=Math.max(0,Math.min(n,max));body.count=lg.count=rg.count=n;_s.set(o.sc,o.sc,o.sc);
-  for(let k=0;k<n;k++){const row=Math.floor(k/o.cols),col=k%o.cols,jx=o.jit?((k*37)%7-3)*.035:0,x=(col-(o.cols-1)/2)*o.sp+((row&1)?o.sp*.35:0)+jx,z=o.dir*row*o.rowSp,a=Math.sin(T*10+k*1.7),bob=Math.abs(a)*.04*o.sc;
+ return{g,max,update(n,T,list){n=Math.max(0,Math.min(n,max));body.count=lg.count=rg.count=n;_s.set(o.sc,o.sc,o.sc);
+  for(let k=0;k<n;k++){const row=Math.floor(k/o.cols),col=k%o.cols,jx=o.jit?((k*37)%7-3)*.035:0,x=list?list[k].x:(col-(o.cols-1)/2)*o.sp+((row&1)?o.sp*.35:0)+jx,z=list?list[k].z:o.dir*row*o.rowSp,a=Math.sin(T*10+k*1.7),bob=Math.abs(a)*.04*o.sc;
    _p.set(x,bob,z);_m.compose(_p,qf,_s);body.setMatrixAt(k,_m);
    for(let sd=0;sd<2;sd++){_o.set(sd?.1:-.1,.56,0).multiplyScalar(o.sc).applyQuaternion(qf);_p.set(x+_o.x,_o.y,z+_o.z);_qa.setFromAxisAngle(XA,(sd?-a:a)*.7);_q.copy(qf).multiply(_qa);_m.compose(_p,_q,_s);(sd?rg:lg).setMatrixAt(k,_m)}}
   body.instanceMatrix.needsUpdate=lg.instanceMatrix.needsUpdate=rg.instanceMatrix.needsUpdate=true}}}
+let sold=[];const slotOf=k=>{const row=Math.floor(k/8),col=k%8;return{x:(col-3.5)*.5+((row&1)?.175:0),z:row*.55}};
+function syncSold(dt){const L=Math.min(n,700);while(sold.length>L)sold.pop();while(sold.length<L){const p=slotOf(sold.length);sold.push({x:p.x,z:p.z})}const f=Math.min(1,dt*7);for(let k=0;k<sold.length;k++){const p=slotOf(k),q=sold[k];q.x+=(p.x-q.x)*f;q.z+=(p.z-q.z)*f}}
 const SQC=Crowd(SQ,700,{sc:1,face:false,cols:8,sp:.5,rowSp:.55,dir:1,jit:false});squad.add(SQC.g);
 const sLab=label('5','#6fd0ff',2.2,1.1);sLab.position.y=3;squad.add(sLab);
 const ebM=[];for(let i=0;i<60;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshBasicMaterial({color:0xff3030}));b.visible=false;scene.add(b);ebM.push(b)}
@@ -161,7 +163,7 @@ const EK={grunt:{set:EN,sp:2.2,sc:1,col:'#ff9a5a',cnt:l=>ri(8,12)+l*4,fig:14,dmg
  gunner:{set:GN,sp:2.2,sc:1,col:'#d8f060',cnt:l=>ri(6,9)+l*3,fig:10,dmg:1,shoot:true}};
 function clearDyn(){while(dyn.children.length)dyn.remove(dyn.children[0])}
 function build(){
-  objs=[];bullets=[];ebul.length=0;clearDyn();for(const f of floats)f.el.remove();floats=[];boss=null;dist=0;px=tx=0;fireT=0;flash=0;shake=0;
+  objs=[];bullets=[];ebul.length=0;sold=[];clearDyn();for(const f of floats)f.el.remove();floats=[];boss=null;dist=0;px=tx=0;fireT=0;flash=0;shake=0;
   let z=30;const segs=Math.min(5+Math.floor(level/2),14),bm=biome(level);
   const pool=level<2?['grunt']:level<4?['grunt','runner']:level<6?['grunt','runner','tank']:['grunt','runner','tank','gunner'];
   for(let i=0;i<segs;i++){
@@ -252,8 +254,11 @@ function update(dt){
     if(o.t==='boss'&&rel<16){o.z-=o.sp*dt;o.g.position.z=-o.z;if(o.z-dist<=0.8){n-=Math.ceil(o.hp/2);kill(o);flash=.3;shake=.4;if(n>0){state='cleared';setTimeout(win,700)}}}
     if(o.ring)o.ring.rotation.z+=dt*2;
   }
+  for(const o of objs){if(o.t!=='tire'||o.dead||o.z-dist>12)continue;let k=0;
+    for(let i=sold.length-1;i>=0;i--){const q=sold[i];if(Math.abs(o.z-(dist-q.z))<.8&&Math.abs(px*RW+q.x-o.x*RW)<.85){sold.splice(i,1);n--;k++}}
+    if(k){say(o.x,'-'+k,'#ff6a6a');shake=.15;flash=.15}}
   for(let i=ebul.length-1;i>=0;i--){const e=ebul[i];e.z-=EB_V*dt;e.x+=e.vx*dt;
-    if(e.z<=dist+.5){if(Math.abs(e.x-px)<.4){n-=e.d;say(px,'-'+e.d,'#ff6a6a');flash=.2;shake=.15}ebul.splice(i,1);continue}
+    if(e.z<=dist+.5){let bi=-1,bz=1e9;const bx=e.x*RW;for(let j=0;j<sold.length;j++){const q=sold[j];if(Math.abs(px*RW+q.x-bx)<.32&&q.z<bz){bz=q.z;bi=j}}if(bi>=0){sold.splice(bi,1);n--;say(px,'-1','#ff6a6a');flash=.2;shake=.15}ebul.splice(i,1);continue}
     if(e.z<dist-3)ebul.splice(i,1)}
   flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);
   if(n<=0){n=0;state='lostwait';setTimeout(lose,500)}
@@ -261,7 +266,7 @@ function update(dt){
 const v3=new THREE.Vector3();
 function render(dt){const T=performance.now()/1000;for(const o of objs){if(o.dead)continue;if(o.crowd&&o.z-dist<95)o.crowd.update(o.units(o),T);if(o.fig)animFig(o.fig,T*.5,0)}
   squad.position.set(px*RW,0,-dist);
-  SQC.update(n,T);
+  syncSold(dt);SQC.update(sold.length,T,sold);
   setLabel(sLab,String(n),'#6fd0ff');sLab.position.z=1.2;
   for(let i=0;i<bulM.length;i++){const m=bulM[i],b=bullets[i];if(b){m.visible=true;m.position.set(b.x*RW,.8,-b.z)}else m.visible=false}
   for(let i=0;i<ebM.length;i++){const m=ebM[i],e=ebul[i];if(e){m.visible=true;m.position.set(e.x*RW,.9,-e.z)}else m.visible=false}
@@ -276,6 +281,6 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!document.hidden)update(dt);render(dt);requestAnimationFrame(loop)}
 __grProg(80,'Getting the squad ready\u2026');makeWorld(200);requestAnimationFrame(loop);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{__grProg(100,'Ready!');setTimeout(()=>{$('ld').classList.add('off');$('ov').hidden=false;setTimeout(()=>$('ld').remove(),600)},500)}));
-window.__gr={toE:()=>{const g=objs.find(o=>o.t==='enemy');if(g)dist=Math.max(dist,g.z-22)},toG:()=>{const g=objs.find(o=>o.k==='gunner');if(g)dist=Math.max(dist,g.z-45)},ebn:()=>ebul.length,st:()=>({state,n,level,dist,rate,objs:objs.length,coins:save.coins,gun:save.gun}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)},gs:()=>objs.filter(o=>o.k==='gunner').map(o=>({z:o.z,cnt:o.cnt,dead:!!o.dead,sh:o.sh,sp:o.sp,rel:o.z-dist})),kinds:()=>objs.filter(o=>o.t==='enemy').map(o=>o.k)};
+window.__gr={steer:v=>{tx=v;px=v},toT:()=>{const g=objs.find(o=>o.t==='tire');if(g){g.hp=99999;dist=Math.max(dist,g.z-12);return g.x}},toE:()=>{const g=objs.find(o=>o.t==='enemy');if(g)dist=Math.max(dist,g.z-22)},toG:()=>{const g=objs.find(o=>o.k==='gunner');if(g)dist=Math.max(dist,g.z-45)},ebn:()=>ebul.length,st:()=>({state,n,level,dist,rate,objs:objs.length,coins:save.coins,gun:save.gun}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)},gs:()=>objs.filter(o=>o.k==='gunner').map(o=>({z:o.z,cnt:o.cnt,dead:!!o.dead,sh:o.sh,sp:o.sp,rel:o.z-dist})),kinds:()=>objs.filter(o=>o.t==='enemy').map(o=>o.k)};
 };window.__grLoad();
 </script></body></html>
