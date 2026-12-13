@@ -1015,6 +1015,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     'void-front-3':{n:'Void Front 3',c:'money',add:FRONT('voidFront3.v1')},
     'void-front-nuclear-war':{n:'Void Front: Nuclear War',c:'money',add:FRONT('voidFront4.v1')},
     'battle-front-worldwide-warfare':{n:'Battle Front: Worldwide Warfare',c:'money',add:FRONT('voidFront5.v1')},
+    'shadow-warden':{n:'Shadow Warden',c:'coins',check:function(){return !!jget('shadowwarden.save.v1')},add:function(n){var o=jget('shadowwarden.save.v1');if(!o)return false;return bump('shadowwarden.save.v1','coins',n)}},
+    'voidborn':{n:'Voidborn',c:'crystals',add:function(n){return bump('voidborn.save','crys',n)}},
     'void-city':{n:'Void City',c:'coins',check:function(){return slot()!==null},add:function(n){var k=slot();if(k===null)return false;bump(k,'coins',n);return true}}
   };
   window.__VCGAMES=GAMES;

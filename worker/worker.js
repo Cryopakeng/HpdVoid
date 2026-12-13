@@ -90,7 +90,7 @@ async function inboxCounts(env, uid) {
   const c = (await env.DB.prepare('SELECT COUNT(*) AS n FROM comments WHERE id > ? AND user_id != ?').bind(row.comment_id, uid).first()).n;
   return { messages: m, comments: c, last: row.comment_id };
 }
-const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city'];
+const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city', 'shadow-warden', 'voidborn'];
 const TRADE_RATE = 5;
 const DAILY_STEP = 10, DAILY_MAX = 500;
 const VC_BONUS = 100; // V Coins for subscribing
