@@ -21,6 +21,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   <input class="hp" id="cWeb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
   <div id="cStatus" role="status" aria-live="polite"></div>
   <button id="cGo" type="submit">Send message</button>
+  <div id="cBox" style="min-height:78px"></div>
   <small class="dim">Links and code are not allowed in messages. Protected by reCAPTCHA &middot; <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy</a> &middot; <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a>. We only use your email to reply. See our <a href="/privacy.html">Privacy Policy</a>.</small>
 </form>
 <p class="dim" style="margin-top:2em">You can also reach us through the <a href="https://www.youtube.com/@HPD_void" target="_blank" rel="noopener">HPD_void YouTube channel</a>.</p>
@@ -31,6 +32,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 (function(){
   var $=function(i){return document.getElementById(i)},V=window.VoidSync,st=$('cStatus');
   function show(cls,t){st.className='msg '+cls;st.textContent=t}
+  var RCK2='6LdG-kIuAAAAALCmvGm6nyns77q2sL9SAQ-j9FjN',tok2='',wid=null;
+  if(V)V.captchaReady().then(function(){window.grecaptcha.ready(function(){wid=window.grecaptcha.render('cBox',{sitekey:RCK2,callback:function(t){tok2=t},'expired-callback':function(){tok2=''}})})}).catch(function(){$('cBox').textContent='Could not load the robot check. Turn off any blocker and refresh.'});
   $('cMsg').addEventListener('input',function(){$('cCount').textContent=this.value.length+'/3000'});
   $('cf').addEventListener('submit',function(e){
     e.preventDefault();st.className='';st.textContent='';
@@ -38,13 +41,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
     if(!name){show('err','Please enter your name.');$('cName').focus();return}
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){show('err','Enter a valid email address so we can reply.');$('cEmail').focus();return}
     if(msg.length<10){show('err','Please write a little more (at least 10 characters).');$('cMsg').focus();return}
+    if(!tok2){show('err','Please tick \u201cI\u2019m not a robot\u201d first.');return}
     var b=$('cGo');b.disabled=true;b.textContent='Sending...';
     function done(){b.disabled=false;b.textContent='Send message'}
     if(!V){done();show('err','Something went wrong loading the page. Please refresh and try again.');return}
     V.captcha('contact').then(function(tok){
-      return V.req('POST','/contact',{name:name,email:email,subject:$('cTopic').value,message:msg,website:$('cWeb').value,captcha:tok});
+      return V.req('POST','/contact',{name:name,email:email,subject:$('cTopic').value,message:msg,website:$('cWeb').value,captcha:tok,captcha2:tok2});
     },function(){return {ok:false,body:{error:'The robot check could not run. Turn off any blocker and try again.'}}}).then(function(r){
-      done();
+      done();try{window.grecaptcha.reset(wid)}catch(e){}tok2='';
       if(r.ok){$('cf').reset();$('cCount').textContent='0/3000';show('ok','Thanks! Your message was sent. We will reply to '+email+'.')}
       else show('err',(r.body&&r.body.error)||'Could not send your message. Please try again.');
     }).catch(function(){done();show('err','Could not reach the server. Check your connection and try again.')});

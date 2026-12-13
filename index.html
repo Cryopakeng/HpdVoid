@@ -345,7 +345,7 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
 <dialog id="notif" data-nosnippet aria-labelledby="ntTitle">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="ntTitle">Notifications</h2>
-  <div class="tabs" role="tablist"><button type="button" id="ntTabF" class="on" role="tab">Friend requests <span id="ntCF"></span></button><button type="button" id="ntTabG" role="tab">Game invites <span id="ntCG"></span></button><button type="button" id="ntTabS" role="tab">Friend accept pending <span id="ntCS"></span></button><button type="button" id="ntTabR" role="tab" hidden>Ban requests <span id="ntCR"></span></button><button type="button" id="ntTabB" role="tab" hidden>Banned people <span id="ntCB"></span></button><button type="button" id="ntTabP" role="tab" hidden>Reports <span id="ntCP"></span></button></div>
+  <div class="tabs" role="tablist"><button type="button" id="ntTabF" class="on" role="tab">Friend requests <span id="ntCF"></span></button><button type="button" id="ntTabG" role="tab">Game invites <span id="ntCG"></span></button><button type="button" id="ntTabS" role="tab">Friend accept pending <span id="ntCS"></span></button><button type="button" id="ntTabR" role="tab" hidden>Ban requests <span id="ntCR"></span></button><button type="button" id="ntTabB" role="tab" hidden>Banned people <span id="ntCB"></span></button><button type="button" id="ntTabP" role="tab" hidden>Reports <span id="ntCP"></span></button><button type="button" id="ntTabM" role="tab" hidden>New messages <span id="ntCM"></span></button></div>
   <p id="ntMsg" class="err" role="alert"></p>
   <ul id="ntList"></ul>
 </dialog>
@@ -833,7 +833,7 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
 
   function checkAdmin(){
     if(!V.signedIn()){setAdmin(false);return}
-    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;window.__HUMAN=r.ok?r.body.human!==false:true;if(window.__cmtUi)window.__cmtUi();setAdmin(!!(r.ok&&r.body.admin));window.__PENDING=r.ok?((r.body.pending||0)+(r.body.reports||0)):0;if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
+    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;window.__HUMAN=r.ok?r.body.human!==false:true;if(window.__cmtUi)window.__cmtUi();setAdmin(!!(r.ok&&r.body.admin));window.__PENDING=r.ok?((r.body.pending||0)+(r.body.reports||0)+(r.body.inbox||0)):0;if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
   }
   function setAdmin(on){var was=!!window.__ADMIN;window.__ADMIN=on;$('admBtn').hidden=!on;if(on&&!was)loadAdmins();if(on!==was)window.dispatchEvent(new Event('hashchange'))}
   V.onchange(checkAdmin);checkAdmin();loadAnn();
@@ -893,8 +893,8 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
 (function(){
   var V=window.VoidSync,dlg=$id('notif');function $id(i){return document.getElementById(i)}
   if(!V||!dlg||!dlg.showModal)return;
-  var tab='f',fr={friends:[],incoming:[],outgoing:[],invites:[]},me='',reqs=[],bans=[],reps=[],DUR={'3600000':'1 hour','86400000':'1 day','259200000':'3 days','604800000':'7 days','2592000000':'30 days','0':'permanent'};
-  function pendingCount(){return fr.incoming.length+fr.invites.length+(window.__ADMIN?(me==='owner'?reqs.length:0)+reps.length:0)}
+  var inb={messages:[],comments:[]},tab='f',fr={friends:[],incoming:[],outgoing:[],invites:[]},me='',reqs=[],bans=[],reps=[],DUR={'3600000':'1 hour','86400000':'1 day','259200000':'3 days','604800000':'7 days','2592000000':'30 days','0':'permanent'};
+  function pendingCount(){return fr.incoming.length+fr.invites.length+(window.__ADMIN?(me==='owner'?reqs.length:0)+reps.length+inb.messages.length+inb.comments.length:0)}
   function paintBadge(n){var d=document.querySelector('#notifBtn .dot');d.textContent=n;d.hidden=!n}
   function btn(label,cls,fn){var b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}
   function item(ul,main,sub,btns){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b');b.textContent=main;d.appendChild(b);
@@ -902,9 +902,9 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
     if(btns&&btns.length){var a=document.createElement('div');a.className='acts';btns.forEach(function(x){a.appendChild(x)});li.appendChild(a)}ul.appendChild(li)}
   function err(t){$id('ntMsg').textContent=t||''}
   function draw(){
-    if(!window.__ADMIN&&(tab==='r'||tab==='b'||tab==='p'))tab='f';
-    ['R','B','P'].forEach(function(k){$id('ntTab'+k).hidden=!window.__ADMIN});$id('ntTabF').classList.toggle('on',tab==='f');$id('ntTabS').classList.toggle('on',tab==='s');$id('ntTabG').classList.toggle('on',tab==='g');$id('ntCG').textContent=fr.invites.length?'('+fr.invites.length+')':'';$id('ntCF').textContent=fr.incoming.length?'('+fr.incoming.length+')':'';$id('ntCS').textContent=fr.outgoing.length?'('+fr.outgoing.length+')':'';
-    var ul=$id('ntList');ul.textContent='';$id('ntTabR').classList.toggle('on',tab==='r');$id('ntTabB').classList.toggle('on',tab==='b');$id('ntTabP').classList.toggle('on',tab==='p');$id('ntCP').textContent=reps.length?'('+reps.length+')':'';
+    if(!window.__ADMIN&&(tab==='r'||tab==='b'||tab==='p'||tab==='m'))tab='f';
+    ['R','B','P','M'].forEach(function(k){$id('ntTab'+k).hidden=!window.__ADMIN});$id('ntTabF').classList.toggle('on',tab==='f');$id('ntTabS').classList.toggle('on',tab==='s');$id('ntTabG').classList.toggle('on',tab==='g');$id('ntCG').textContent=fr.invites.length?'('+fr.invites.length+')':'';$id('ntCF').textContent=fr.incoming.length?'('+fr.incoming.length+')':'';$id('ntCS').textContent=fr.outgoing.length?'('+fr.outgoing.length+')':'';
+    var ul=$id('ntList');ul.textContent='';$id('ntTabR').classList.toggle('on',tab==='r');$id('ntTabB').classList.toggle('on',tab==='b');$id('ntTabP').classList.toggle('on',tab==='p');$id('ntTabM').classList.toggle('on',tab==='m');{var nm=inb.messages.length+inb.comments.length;$id('ntCM').textContent=nm?'('+nm+')':''}$id('ntCP').textContent=reps.length?'('+reps.length+')':'';
     $id('ntCR').textContent=reqs.length?'('+reqs.length+')':'';$id('ntCB').textContent=bans.length?'('+bans.length+')':'';
     if(tab==='f'){
       if(!fr.incoming.length)item(ul,'No friend requests.');
@@ -923,6 +923,12 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
       reqs.forEach(function(q){var len=DUR[String(q.duration)]||'custom',sub=(me==='owner'?q.by_name+' wants to ban for ':'Length: ')+len+(q.reason?' — '+q.reason:'');
         if(me==='owner')item(ul,q.target,sub,[btn('Accept','ok',function(){decide(q.id,true)}),btn('Decline','',function(){decide(q.id,false)})]);
         else item(ul,q.target+' — '+q.status,sub)});
+    }else if(tab==='m'){
+      if(!inb.messages.length&&!inb.comments.length)item(ul,'Nothing new.','New contact messages and new comments show up here.');
+      inb.messages.forEach(function(x){item(ul,'\u2709 '+x.topic+' \u2014 '+x.name,x.email+' \u00b7 \u201c'+x.text+'\u201d',[btn('Mark read','ok',function(){V.req('POST','/admin/messages/seen',{id:x.id}).then(function(){load(true)})})])});
+      if(inb.comments.length)item(ul,inb.comments.length+' new comment'+(inb.comments.length===1?'':'s'),'',[btn('Mark all read','ok',function(){V.req('POST','/admin/inbox/comments-seen').then(function(){load(true)})})]);
+      inb.comments.forEach(function(x){var g=(window.__G||[]).filter(function(y){return y.id===x.game})[0];
+        item(ul,'\ud83d\udcac '+x.user+' on '+(g?g.name:x.game),'\u201c'+x.text+'\u201d',[btn('Delete comment','',function(){if(confirm('Delete this comment by '+x.user+'?'))V.req('DELETE','/comments?id='+x.id).then(function(){load(true)})})])});
     }else if(tab==='p'){
       if(!reps.length)item(ul,'No reported comments.');
       reps.forEach(function(x){var g=(window.__G||[]).filter(function(y){return y.id===x.game})[0];
@@ -940,13 +946,14 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
   function respond(name,acc){V.req('POST','/friends/respond',{username:name,accept:acc}).then(function(r){if(!r.ok)err(r.body.error||'Could not save.');loadF().then(draw);window.dispatchEvent(new Event('vgfriends'))})}
   function load(refreshPanel){return Promise.all([loadF(),window.__ADMIN?loadAdmin(refreshPanel):0]).then(function(){draw()})}
   function loadAdmin(refreshPanel){
-    return Promise.all([V.req('GET','/admin/ban-requests'),V.req('GET','/admin/bans'),V.req('GET','/admin/reports')]).then(function(a){
+    return Promise.all([V.req('GET','/admin/ban-requests'),V.req('GET','/admin/bans'),V.req('GET','/admin/reports'),V.req('GET','/admin/inbox')]).then(function(a){
+      if(a[3].ok)inb={messages:a[3].body.messages||[],comments:a[3].body.comments||[]};
       if(!a[0].ok||!a[1].ok||!a[2].ok){err(a[0].body.error||a[1].body.error||a[2].body.error||'Could not load notifications.');return}
       err('');me=a[0].body.me;reqs=a[0].body.requests;bans=a[1].body.bans;reps=a[2].body.reports;draw();if(refreshPanel){window.dispatchEvent(new Event('vgadmin'));window.dispatchEvent(new Event('vgrefresh'))}
     }).catch(function(){err('Could not reach the server.')});
   }
   function decide(id,acc){V.req('POST','/admin/ban-requests/decide',{id:id,accept:acc}).then(function(r){if(!r.ok)err(r.body.error||'Could not save.');load(true)})}
-  $id('ntTabF').onclick=function(){tab='f';draw()};$id('ntTabS').onclick=function(){tab='s';draw()};$id('ntTabG').onclick=function(){tab='g';draw()};$id('ntTabR').onclick=function(){tab='r';draw()};$id('ntTabB').onclick=function(){tab='b';draw()};$id('ntTabP').onclick=function(){tab='p';draw()};
+  $id('ntTabF').onclick=function(){tab='f';draw()};$id('ntTabS').onclick=function(){tab='s';draw()};$id('ntTabG').onclick=function(){tab='g';draw()};$id('ntTabR').onclick=function(){tab='r';draw()};$id('ntTabB').onclick=function(){tab='b';draw()};$id('ntTabP').onclick=function(){tab='p';draw()};$id('ntTabM').onclick=function(){tab='m';draw()};
   $id('notifBtn').onclick=function(){err('');load().then(function(){dlg.showModal()})};
   var dlg_dn=false;dlg.addEventListener('mousedown',function(e){dlg_dn=e.target===dlg});dlg.addEventListener('click',function(e){if(e.target===dlg&&dlg_dn)dlg.close();dlg_dn=false});
   // show the bell to admins and keep the badge fresh

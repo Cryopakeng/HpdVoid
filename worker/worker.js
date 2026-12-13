@@ -83,6 +83,13 @@ function badComment(text) {
     || /(\bfunction\s*\w*\s*\(|=>|\b(const|let|var)\s+[\w$]+\s*=|<\?php|\bselect\b.+\bfrom\b|\bdrop\s+table\b|\bunion\s+select\b|\bon(error|load|click|focus|mouseover)\s*=|\beval\s*\(|\balert\s*\(|\bdocument\.|\bwindow\.|\bconsole\.|\bimport\s+.+\s+from\b|#include|\bSystem\.out|\bdef\s+\w+\(|\bprint\s*\(|\bexec\s*\(|;\s*\w+\s*\(.*\)\s*;)/i.test(t)) return 'Code is not allowed in comments.';
   return null;
 }
+async function inboxCounts(env, uid) {
+  let row = await env.DB.prepare('SELECT comment_id FROM admin_seen WHERE user_id = ?').bind(uid).first();
+  if (!row) { await env.DB.prepare('INSERT OR IGNORE INTO admin_seen (user_id, comment_id) VALUES (?, COALESCE((SELECT MAX(id) FROM comments), 0))').bind(uid).run(); row = await env.DB.prepare('SELECT comment_id FROM admin_seen WHERE user_id = ?').bind(uid).first(); }
+  const m = (await env.DB.prepare('SELECT COUNT(*) AS n FROM contact_msgs WHERE seen = 0').first()).n;
+  const c = (await env.DB.prepare('SELECT COUNT(*) AS n FROM comments WHERE id > ? AND user_id != ?').bind(row.comment_id, uid).first()).n;
+  return { messages: m, comments: c, last: row.comment_id };
+}
 const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
@@ -203,6 +210,7 @@ export default {
       if (await tooMany(env, 'ct:' + ip, 3, 36e5)) return json({ error: 'You sent a few messages already. Please try again later.' }, 429);
       if (await tooMany(env, 'cte:' + email, 3, 864e5)) return json({ error: 'You sent a few messages already today. Please try again tomorrow.' }, 429);
       { const bad = await verifyCaptcha(env, b.captcha, ip, 'contact'); if (bad) return json({ error: bad }, 400); }
+      { const bad = await verifyCaptchaV2(env, b.captcha2, ip); if (bad) return json({ error: bad }, 400); }
       await note(env, 'ct:' + ip); await note(env, 'cte:' + email);
       await env.DB.prepare('INSERT INTO contact_msgs (name, email, topic, body, created, seen) VALUES (?, ?, ?, ?, ?, 0)').bind(name, email, topic, message, Date.now()).run();
       await env.DB.prepare('DELETE FROM contact_msgs WHERE id NOT IN (SELECT id FROM contact_msgs ORDER BY id DESC LIMIT 500)').run();
@@ -575,6 +583,16 @@ export default {
           return json({ ok: true });
         }
       }
+      if (u.pathname === '/admin/inbox' && req.method === 'GET') {
+        const cn = await inboxCounts(env, t.id);
+        const ms = await env.DB.prepare('SELECT id, name, email, topic, body, created FROM contact_msgs WHERE seen = 0 ORDER BY id DESC LIMIT 30').all();
+        const cs = await env.DB.prepare('SELECT c.id, c.game, c.body, c.created, u.username FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id > ? AND c.user_id != ? ORDER BY c.id DESC LIMIT 30').bind(cn.last, t.id).all();
+        return json({ me, messages: ms.results.map(r => ({ id: r.id, name: r.name, email: r.email, topic: r.topic, text: r.body, at: r.created })), comments: cs.results.map(r => ({ id: r.id, game: r.game, user: r.username, text: r.body, at: r.created })), messageCount: cn.messages, commentCount: cn.comments });
+      }
+      if (u.pathname === '/admin/inbox/comments-seen' && req.method === 'POST') {
+        await env.DB.prepare('INSERT INTO admin_seen (user_id, comment_id) VALUES (?, COALESCE((SELECT MAX(id) FROM comments), 0)) ON CONFLICT(user_id) DO UPDATE SET comment_id = excluded.comment_id').bind(t.id).run();
+        return json({ ok: true });
+      }
       if (u.pathname === '/admin/messages' && req.method === 'GET') {
         const rows = await env.DB.prepare('SELECT id, name, email, topic, body, created, seen FROM contact_msgs ORDER BY id DESC LIMIT 100').all();
         return json({ me, unread: rows.results.filter(r => !r.seen).length, messages: rows.results.map(r => ({ id: r.id, name: r.name, email: r.email, topic: r.topic, text: r.body, at: r.created, seen: !!r.seen })) });
@@ -678,9 +696,10 @@ export default {
       const rk = await rankOf(env, t), bn = await activeBan(env, t.id);
       const pending = rk === 'owner' ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM ban_requests WHERE status = 'pending'").first()).n : 0;
       const reports = rk ? (await env.DB.prepare('SELECT COUNT(DISTINCT comment_id) AS n FROM reports').first()).n : 0;
+      const inbox = rk ? await inboxCounts(env, t.id) : null;
       const own = await getOwn(env);
       const off = await env.DB.prepare('SELECT from_id FROM own_transfer WHERE to_id = ? AND to_cap IS NULL AND expires > ?').bind(t.id, Date.now()).first();
-      return json({ username: t.name, admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
+      return json({ username: t.name, admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, inbox: inbox ? inbox.messages + inbox.comments : 0, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
     if (u.pathname.startsWith('/friends')) {
