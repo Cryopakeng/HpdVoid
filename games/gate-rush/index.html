@@ -68,7 +68,7 @@ save.best=Math.max(1,save.best|0);save.coins=save.coins|0;if(!Array.isArray(save
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const RW=4,rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1));
 const EB_V=22,ebul=[];let camX=0;
-let level=1,state='menu',dist=0,n=6,rate=0,px=0,tx=0,objs=[],bullets=[],floats=[],fireT=0,flash=0,speed=6,boss=null,shake=0;
+let level=1,state='menu',dist=0,n=6,rate=0,px=0,tx=0,objs=[],bullets=[],floats=[],fireT=0,fireK=0,flash=0,speed=6,boss=null,shake=0;
 const BULLET_V=24;
 const MAXL=50;
 const GUNS=[{id:'pistol',n:'Pistol',rate:1,dmg:1,pel:1,price:0,col:0xfff6a0,d:'Reliable starter'},
@@ -234,8 +234,14 @@ function update(dt){
   const a=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);if(a)tx=Math.max(-1,Math.min(1,tx+a*2.4*dt));
   px+=(tx-px)*Math.min(1,12*dt);
   if(boss.z-dist>16)dist+=speed*dt;
-  fireT-=dt;const G=gunOf(save.gun),interval=.15/(G.rate*(1+rate*.18));
-  if(fireT<=0){fireT=interval;const vol=Math.min(6,1+Math.floor(n/10));if(bullets.length<380)for(let i=0;i<vol;i++)for(let p=0;p<G.pel;p++)bullets.push({x:px+(i-(vol-1)/2)*.07+(G.pel>1?(p-(G.pel-1)/2)*.24:0),z:dist+.6,d:G.dmg})}
+  const G=gunOf(save.gun),interval=.15/(G.rate*(1+rate*.18));
+  // every soldier takes a turn firing one shot of the equipped gun (same total fire rate as before, shared out between them)
+  {const vol=Math.min(6,1+Math.floor(n/10));fireT+=dt*vol/interval;let guard=0;
+   while(fireT>=1&&guard++<60){fireT-=1;if(!sold.length||bullets.length>=400)continue;
+    fireK=(fireK+1)%sold.length;const q=sold[fireK];
+    for(let p=0;p<G.pel;p++)bullets.push({x:px+q.x/RW+(G.pel>1?(p-(G.pel-1)/2)*.24:0),z:dist-q.z+.6,d:G.dmg});
+    q.kick=1}
+   if(fireT>3)fireT=0}
   for(let i=bullets.length-1;i>=0;i--){
     const b=bullets[i],nz=b.z+BULLET_V*dt;let hit=null,hz=1e9;
     for(const o of objs){if(o.dead)continue;if(o.t==='gate'&&!o.shoot)continue;if(o.z<b.z-.3||o.z>nz+.3)continue;if(Math.abs(b.x-o.x)<=o.hw&&o.z<hz){hit=o;hz=o.z}}
