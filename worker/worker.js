@@ -319,6 +319,9 @@ export default {
         } catch (e) { return json({ error: 'Could not check your subscription. Try again.' }, 502); }
       }
       if (P === '/rewards/claim' && M === 'POST') {
+        { let b = {}; try { b = await req.json(); } catch (e) {}
+          { const bad = await verifyCaptcha(env, b.captcha, ip, 'reward'); if (bad) return json({ error: bad }, 400); }
+          { const bad = await verifyCaptchaV2(env, b.captcha2, ip); if (bad) return json({ error: bad }, 400); } }
         const r = await env.DB.prepare("UPDATE rewards_draws SET game = 'vcoins', claimed = ? WHERE winner_id = ? AND game IS NULL AND status = 'done'").bind(Date.now(), t.id).run();
         if (!r.meta.changes) return json({ error: 'You have no reward to claim.' }, 404);
         await env.DB.prepare('INSERT INTO vcoins (user_id, coins) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET coins = coins + excluded.coins').bind(t.id, BIG_PRIZE).run();
@@ -1044,6 +1047,14 @@ export default {
         }
         return r;
       };
+      if (P === '/friends/open' && M === 'POST') { // both robot checks every time the friends list is opened
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        if (await tooMany(env, 'fro:' + t.id, 30, 6e5)) return json({ error: 'Too many tries. Wait a few minutes.' }, 429);
+        await note(env, 'fro:' + t.id);
+        { const bad = await verifyCaptcha(env, b.captcha, ip, 'friends'); if (bad) return json({ error: bad }, 400); }
+        { const bad = await verifyCaptchaV2(env, b.captcha2, ip); if (bad) return json({ error: bad }, 400); }
+        return json({ ok: true });
+      }
       if (P === '/friends' && M === 'GET') {
         const f = await env.DB.prepare('SELECT u.username FROM friends x JOIN users u ON u.id = (CASE WHEN x.a_id = ?1 THEN x.b_id ELSE x.a_id END) WHERE x.a_id = ?1 OR x.b_id = ?1 ORDER BY u.username COLLATE NOCASE LIMIT 300').bind(t.id).all();
         const inc = await env.DB.prepare('SELECT u.username, r.created FROM friend_requests r JOIN users u ON u.id = r.from_id WHERE r.to_id = ? ORDER BY r.created DESC LIMIT 100').bind(t.id).all();

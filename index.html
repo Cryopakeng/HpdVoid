@@ -387,11 +387,14 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 <dialog id="friends" data-nosnippet aria-labelledby="frTitle">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
   <h2 id="frTitle">Friends</h2>
+  <div id="frGate"><p>Quick check before your friends list opens.</p><div id="frCap"></div><p id="frCapMsg" class="err" role="alert"></p></div>
+  <div id="frBody" hidden>
   <form id="frSearch" autocomplete="off"><input id="frQ" type="search" placeholder="Search a username" maxlength="20" aria-label="Search a username"><button type="submit">Search</button></form>
   <p id="frMsg" class="err" role="alert"></p>
   <ul id="frRes"></ul>
   <h3 id="frH">Your friends</h3>
   <ul id="frList"></ul>
+  </div>
 </dialog>
 <dialog id="xfer" class="own" data-nosnippet aria-labelledby="xT">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
@@ -425,7 +428,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <button class="x" type="button" id="rwX" aria-label="Close">&times;</button>
   <h3 id="rwT">🎉 You won the subscriber rewards!</h3>
   <p id="rwP">Congratulations! You win <b>1,000,000 V Coins</b>.</p>
-  <button class="btn" type="button" id="rwChoose">Claim 1,000,000 V Coins</button>
+  <div id="rwCap"></div>
+  <button class="btn" type="button" id="rwChoose" disabled>Claim 1,000,000 V Coins</button>
   <ul id="rwList" hidden></ul>
   <p id="rwDMsg" class="msg" role="status"></p>
 </dialog>
@@ -1072,10 +1076,10 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   function paint(){paintC();var b=$('rwSub');if(!b)return;b.textContent=entered?'✓ You’re in':'Subscribe';b.disabled=entered;if(entered)$('rwMsg').textContent='You’re in! The winner is picked when the giveaway ends. If you win, you’ll see a pop-up here.'}
   function status(){if(!V.signedIn()){entered=false;coins=0;granted=false;paint();return Promise.resolve()}
     return V.req('GET','/rewards/status').then(function(r){if(!r.ok)return;entered=!!r.body.entered;coins=r.body.coins|0;granted=!!r.body.coinGrant;$('rwRun').textContent=r.body.active?'Giveaway running now \u2014 ends '+new Date(r.body.active.ends).toLocaleString()+'.':'No giveaway is running right now. You can still subscribe to be entered for the next one.';paint();if(r.body.win)offer(r.body.win)}).catch(function(){})}
-  function offer(w){var d=$('rwDlg');if(d.open)return;$('rwChoose').hidden=false;$('rwChoose').disabled=false;$('rwDMsg').textContent='';d.showModal()}
+  function offer(w){var d=$('rwDlg');if(d.open)return;$('rwChoose').hidden=false;$('rwChoose').disabled=true;window.__bothCaptcha($('rwCap'),'reward',null,function(t){$('rwCap')._t2=t;$('rwChoose').disabled=!t});$('rwDMsg').textContent='';d.showModal()}
   $('rwX').onclick=function(){$('rwDlg').close()};
   $('rwChoose').onclick=function(){var b=$('rwChoose');b.disabled=true;
-    V.req('POST','/rewards/claim',{}).then(function(r){b.disabled=false;
+    V.captcha('reward').catch(function(){return ''}).then(function(t3){return V.req('POST','/rewards/claim',{captcha:t3,captcha2:$('rwCap')._t2||''})}).then(function(r){b.disabled=false;try{window.grecaptcha.reset($('rwCap')._w)}catch(e){}$('rwCap')._t2='';b.disabled=true;
       if(!r.ok){$('rwDMsg').textContent=r.body.error||'Could not claim.';return}
       $('rwDMsg').textContent='Done! 1,000,000 V Coins were added. You now have '+(r.body.coins|0).toLocaleString()+' V Coins. Spend them in the Trading tab.';b.hidden=true;coins=r.body.coins|0;paintC()}).catch(function(){b.disabled=false;$('rwDMsg').textContent='Could not reach the server.'})};
   function check(){if(!tok)return;V.req('POST','/rewards/enter',{token:tok,kind:kind}).then(function(r){
@@ -1258,7 +1262,10 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   function load(){return V.req('GET','/friends').then(function(r){if(r.ok){data={friends:r.body.friends||[],incoming:r.body.incoming||[],outgoing:r.body.outgoing||[]};draw()}}).catch(function(){})}
   $id('frSearch').onsubmit=function(e){e.preventDefault();var q=$id('frQ').value.trim();if(q.length<2){msg('Type at least 2 letters.');return}
     msg('');V.req('GET','/friends/search?q='+encodeURIComponent(q)).then(function(r){if(!r.ok){msg(r.body.error||'Search failed.');return}res=r.body.users;draw();if(!res.length)msg('No players found for “'+q+'”.')})};
-  $id('frBtn').onclick=function(){msg('');res=[];$id('frQ').value='';load().then(function(){dlg.showModal()})};
+  $id('frBtn').onclick=function(){msg('');res=[];$id('frQ').value='';$id('frGate').hidden=false;$id('frBody').hidden=true;$id('frCapMsg').textContent='';dlg.showModal();
+    window.__bothCaptcha($id('frCap'),'friends',function(c){return V.req('POST','/friends/open',c).then(function(r){
+      if(r.ok){$id('frGate').hidden=true;$id('frBody').hidden=false;load();return true}
+      $id('frCapMsg').textContent=r.body.error||'The check failed. Try again.';return false}).catch(function(){$id('frCapMsg').textContent='Could not reach the server.';return false})})};
   var dlg_dn=false;dlg.addEventListener('mousedown',function(e){dlg_dn=e.target===dlg});dlg.addEventListener('click',function(e){if(e.target===dlg&&dlg_dn)dlg.close();dlg_dn=false});
   function show(){$id('frBtn').hidden=!V.signedIn()}
   window.addEventListener('vgfriends',function(){if(dlg.open)load()});
@@ -1532,4 +1539,14 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
   g.addEventListener('click',function(e){var b=e.target.closest('button');if(b)window.__setTheme(b.dataset.m)});
   window.addEventListener('vgtheme',paint);paint();
 })();
+/* ---- tick-box (v2) widget helper; the silent (v3) check is added by the caller ---- */
+window.__bothCaptcha=function(el,action,submit,onTick){
+  var V=window.VoidSync,RK='6LdG-kIuAAAAALCmvGm6nyns77q2sL9SAQ-j9FjN';
+  function done(t2){
+    if(onTick){onTick(t2);return}
+    V.captcha(action).catch(function(){return ''}).then(function(t3){return submit({captcha:t3,captcha2:t2})}).then(function(ok){if(!ok){try{window.grecaptcha.reset(el._w)}catch(e){}}})}
+  V.captchaReady().then(function(){window.grecaptcha.ready(function(){
+    if(el._w!==undefined){try{window.grecaptcha.reset(el._w)}catch(e){}el._cb=done;return}
+    el._cb=done;el.textContent='';
+    try{el._w=window.grecaptcha.render(el,{sitekey:RK,theme:document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light',callback:function(t){el._cb(t)},'expired-callback':function(){if(onTick)onTick('')}})}catch(e){el.textContent='Could not load the robot check.'}})},function(){el.textContent='Could not load the robot check. Turn off any blocker and reopen this window.'})};
 </script>
