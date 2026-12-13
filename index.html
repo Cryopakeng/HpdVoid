@@ -186,7 +186,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><div class="tabsw" id="tabsW"><button class="themebtn" id="tabsBtn" type="button" aria-haspopup="true" aria-expanded="false">☰ Tabs</button><div id="tabsMenu" role="menu" hidden><a class="themebtn" id="vcBadge" href="#daily" hidden title="Your V Coins - open daily rewards"><span>🪙 <b id="vcN">0</b> V Coins</span></a><a class="themebtn" id="vcNav" href="#subrewards">🎁 Subscriber rewards</a><a class="themebtn" id="trNav" href="#trading">🔁 Trading</a><a class="themebtn" id="rwNav" href="#rewards">🏆 Big subscriber rewards</a></div></div></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button><button class="themebtn" id="acctBtn" type="button">Sign in</button><div class="tabsw" id="tabsW"><button class="themebtn" id="tabsBtn" type="button" aria-haspopup="true" aria-expanded="false">☰ Tabs</button><div id="tabsMenu" role="menu" hidden><a class="themebtn" id="vcBadge" href="#daily" hidden title="Your V Coins - open daily rewards"><span>🪙 <b id="vcN">0</b> V Coins</span></a><a class="themebtn" id="vcNav" href="#subrewards">🎁 Subscriber rewards</a><a class="themebtn" id="trNav" href="#trading">🔁 Trading</a><a class="themebtn" id="rwNav" href="#rewards">🏆 Big subscriber rewards</a></div></div></nav>
   </header>
 
   <div id="capBar" role="status" hidden><span id="capBarT"></span><button type="button" id="capBarGo" class="btn ghost">Check again</button><button type="button" id="capBarX" aria-label="Dismiss">&times;</button></div>
@@ -782,6 +782,9 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   if(b)b.onclick=function(){window.__setTheme(root.getAttribute('data-theme')==='light'?'dark':'light')};
   if(mq){var f=function(){if(mode()==='auto')apply()};if(mq.addEventListener)mq.addEventListener('change',f);else if(mq.addListener)mq.addListener(f)}
   paint();
+  // signed out: the button sits in the top bar; signed in: the theme lives in Settings
+  function place(){if(b)b.hidden=!!(window.VoidSync&&window.VoidSync.signedIn())}
+  place();if(window.VoidSync&&window.VoidSync.onchange)window.VoidSync.onchange(place);window.addEventListener('load',place);
 })();
 
 /* ---- account / cloud saves ---- */
