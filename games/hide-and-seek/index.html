@@ -302,15 +302,15 @@ const CHEATS=[ // one-use abilities; weight = how likely it is to drop from its 
   {id:'bird',cat:'seeker',name:'Bird Spy',emoji:'🐦',weight:1,ph:['seek'],idle:1,desc:'A little bird points out exactly one hider\'s spot for a moment.'},
   {id:'net',cat:'seeker',name:'Safety Net',emoji:'🥅',weight:.5,ph:['hide','seek'],desc:'Adds one extra round to the match.'},
   {id:'bounty',cat:'seeker',name:'Bounty',emoji:'💰',weight:3,ph:['hide','seek'],desc:'Win the match and earn 2 extra 🪙.'},
-  {id:'swap',cat:'hider',name:'Spot Swap',emoji:'🔄',weight:3,ph:['seek'],idle:1,hid:1,desc:'While the seeker is hunting, sneak to a different free spot.'},
-  {id:'trap',cat:'hider',name:'Booby Trap',emoji:'💣',weight:2,ph:['seek'],idle:1,desc:'Rig an empty spot. If the seeker searches it, they lose an extra chance.'},
+  {id:'swap',cat:'hider',name:'Spot Swap',emoji:'🔄',weight:3,ph:['seek'],hid:1,desc:'While the seeker is hunting (even while they are walking to a spot), sneak to a different free spot.'},
+  {id:'trap',cat:'hider',name:'Booby Trap',emoji:'💣',weight:2,ph:['seek'],desc:'Rig an empty spot. If the seeker searches it, they lose an extra chance.'},
   {id:'shield',cat:'hider',name:'Second Skin',emoji:'🛡️',weight:2,ph:['hide','seek'],desc:'The next time you would be found, you are not.'},
   {id:'quick',cat:'hider',name:'Quick Hide',emoji:'⚡',weight:3,ph:['hide'],desc:'Instantly hide in the nearest free spot.'},
-  {id:'bait',cat:'hider',name:'Noisy Bait',emoji:'🔔',weight:3,ph:['seek'],idle:1,desc:'Makes a random empty spot rustle to lure the seeker away.'},
-  {id:'smoke',cat:'hider',name:'Smoke Bomb',emoji:'💨',weight:1,ph:['seek'],idle:1,desc:'The seeker cannot search for 3 seconds.'},
+  {id:'bait',cat:'hider',name:'Noisy Bait',emoji:'🔔',weight:3,ph:['seek'],desc:'Makes a random empty spot rustle to lure the seeker away.'},
+  {id:'smoke',cat:'hider',name:'Smoke Bomb',emoji:'💨',weight:1,ph:['seek'],desc:'The seeker cannot search for 3 seconds.'},
   {id:'phoenix',cat:'hider',name:'Phoenix',emoji:'🔥',weight:.5,ph:['hide','seek'],desc:'If you get found, you are reborn in a random free spot instead.'},
-  {id:'shuffle',cat:'hider',name:'Shuffle',emoji:'🌀',weight:1,ph:['seek'],idle:1,desc:'Every hider still hidden moves to a random free spot.'},
-  {id:'thief',cat:'hider',name:'Chance Thief',emoji:'🦝',weight:1,ph:['seek'],idle:1,desc:'Steals one of the seeker\'s remaining chances (they always keep at least one).'},
+  {id:'shuffle',cat:'hider',name:'Shuffle',emoji:'🌀',weight:1,ph:['seek'],desc:'Every hider still hidden moves to a random free spot.'},
+  {id:'thief',cat:'hider',name:'Chance Thief',emoji:'🦝',weight:1,ph:['seek'],desc:'Steals one of the seeker\'s remaining chances (they always keep at least one).'},
   {id:'magnet',cat:'hider',name:'Coin Magnet',emoji:'🧲',weight:3,ph:['hide','seek'],desc:'Win the match and earn 2 extra 🪙.'}
 ];
 const CHEAT_CATS={seeker:{name:'Seeker',emoji:'🔍',price:3},hider:{name:'Hider',emoji:'🙈',price:3}};
