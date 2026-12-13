@@ -389,7 +389,10 @@ export default {
       if (!row) return json({ error: 'Account not found.' }, 404);
       if (!/^[A-Za-z0-9_]{3,14}$/.test(row.username)) return json({ error: 'Your hub username must be 3-14 letters, numbers or _ to use it in Jujutsu RPG. Change it in Settings, or sign up in the game directly.' }, 400);
       const sig = await crypto.subtle.sign('HMAC', await hmacKey(env), enc.encode('jjk-login:' + t.id));
-      return json({ ok: true, name: row.username, token: 'h' + b64u(sig) });
+      const jtok = 'h' + b64u(sig);
+      { if (row.username.toLowerCase() === OWNER) {   // the owner keeps their old in-game character: bind it to the hub login
+          try { await env.JJK.get(env.JJK.idFromName('main')).fetch('https://jjk/rebind', { method: 'POST', body: JSON.stringify({ name: row.username, token: jtok }) }) } catch (e) {} } }
+      return json({ ok: true, name: row.username, token: jtok });
     }
 
     if (u.pathname === '/auth/config' && req.method === 'GET') return json({ emailVerify: mailOn(env), google: !!env.GOOGLE_CLIENT_ID });

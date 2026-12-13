@@ -13,6 +13,17 @@ export class JJKWorld {
     this.nextId = 1;
   }
   async fetch(req) {
+    // internal: the Worker calls this after proving the hub account owns the name; keeps the saved character, replaces its login key
+    if (req.method === 'POST' && new URL(req.url).pathname === '/rebind') {
+      let b; try { b = await req.json(); } catch (e) { return new Response('bad', { status: 400 }); }
+      const key = str(b.name, 14).toLowerCase(), token = str(b.token, 80);
+      if (!NAME_RE.test(key) || token.length < 8) return new Response('bad', { status: 400 });
+      const old = this.all().find(p => p.key === key);
+      if (old) { try { old.ws.send(JSON.stringify({ t: 'error', msg: 'Signed in from another tab or device' })); } catch (e) {} this.drop(old); try { old.ws.close(); } catch (e) {} }
+      const a = await this.acct(key);
+      if (a) { a.token = token; await this.state.storage.put('a:' + key, a); }
+      return new Response('ok');
+    }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Jujutsu RPG server. Connect with a websocket.', { status: 426 });
     const pair = new WebSocketPair(); const [client, server] = Object.values(pair);
     server.accept();
