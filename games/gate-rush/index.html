@@ -66,7 +66,31 @@ const mats={road:M(0x55575f),verge:M(0x2f7a3a),rail:M(0xd8d8e0),post:M(0xc0392b)
 const geo={body:new THREE.CylinderGeometry(.2,.24,.7,10),head:new THREE.SphereGeometry(.2,12,10),gun:new THREE.BoxGeometry(.08,.08,.5),
  tire:new THREE.CylinderGeometry(.75,.75,.45,20),ring:new THREE.TorusGeometry(.7,.05,6,20),bul:new THREE.SphereGeometry(.09,6,5),
  box:new THREE.BoxGeometry(1,1,1),post:new THREE.BoxGeometry(.12,.8,.12)};
-function figure(bm,hm){const g=new THREE.Group();const b=new THREE.Mesh(geo.body,bm);b.position.y=.45;const h=new THREE.Mesh(geo.head,hm);h.position.y=1.05;const gn=new THREE.Mesh(geo.gun,mats.gun);gn.position.set(.2,.65,-.25);g.add(b,h,gn);return g}
+// ---- low-poly humanoids merged into few meshes (body + two animated legs)
+function mergeParts(parts){const pos=[],nor=[],col=[],idx=[];let off=0;const q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),p=new THREE.Vector3(),m=new THREE.Matrix4();
+ for(const a of parts){const g=a.g.clone();e.set(a.r||0,0,0);q.setFromEuler(e);p.set(a.x||0,a.y||0,a.z||0);sc.set(a.sx||1,a.sy||1,a.sz||1);m.compose(p,q,sc);g.applyMatrix4(m);
+  const P=g.attributes.position.array,N=g.attributes.normal.array,c=new THREE.Color(a.c);for(let i=0;i<P.length;i+=3){pos.push(P[i],P[i+1],P[i+2]);nor.push(N[i],N[i+1],N[i+2]);col.push(c.r,c.g,c.b)}
+  const I=g.index?Array.from(g.index.array):[...Array(P.length/3).keys()];for(const i of I)idx.push(i+off);off+=P.length/3}
+ const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.setIndex(idx);return bg}
+const vm=new THREE.MeshLambertMaterial({vertexColors:true});
+const BX=new THREE.BoxGeometry(1,1,1),SP=new THREE.SphereGeometry(1,14,10),HS=new THREE.SphereGeometry(1,14,8,0,Math.PI*2,0,Math.PI*.55),CN=new THREE.ConeGeometry(1,1,8);
+function soldierSet(C){const B=(x,y,z,sx,sy,sz,c,r)=>({g:BX,x,y,z,sx,sy,sz,c,r});
+ const body=mergeParts([B(0,.88,0,.4,.48,.24,C.u),B(0,.92,-.02,.45,.34,.29,C.v),B(0,.64,0,.42,.07,.26,0x151515),B(0,.58,0,.38,.16,.22,C.u),
+  {g:SP,x:0,y:1.27,z:0,sx:.12,sy:.13,sz:.12,c:0xe0b090},{g:HS,x:0,y:1.29,z:0,sx:.165,sy:.15,sz:.17,c:C.h},B(0,1.26,-.115,.21,.05,.05,0x111820),B(0,1.3,.1,.2,.05,.1,C.h),
+  B(0,.92,.2,.3,.38,.14,C.p),B(-.27,.9,-.12,.1,.4,.1,C.u,-1.05),B(.27,.9,-.12,.1,.4,.1,C.u,-1.05),B(.04,.98,-.4,.06,.09,.66,0x1a1a1a),B(.04,.88,-.3,.05,.16,.07,0x1a1a1a)]);
+ const leg=mergeParts([B(0,-.25,0,.15,.5,.17,C.u),B(0,-.5,-.03,.17,.12,.25,0x111111)]);return{body,leg}}
+const SQ=soldierSet({u:0x3d6fb4,v:0x1f3f78,h:0x2d5aa0,p:0x25334f}),EN=soldierSet({u:0x7a4a2e,v:0x4a2a1c,h:0x3a2a22,p:0x2e2018});
+function figure(set,face){const g=new THREE.Group();g.add(new THREE.Mesh(set.body,vm));
+ const l=new THREE.Mesh(set.leg,vm),r=new THREE.Mesh(set.leg,vm);l.position.set(-.1,.56,0);r.position.set(.1,.56,0);g.add(l,r);g.userData.legs=[l,r];if(face)g.rotation.y=Math.PI;return g}
+function animFig(f,t,k){const L=f.userData.legs,a=Math.sin(t*10+k*1.7)*.7;L[0].rotation.x=a;L[1].rotation.x=-a;f.children[0].position.y=Math.abs(Math.sin(t*10+k*1.7))*.04}
+function bossFigure(){const g=new THREE.Group(),B=(x,y,z,sx,sy,sz,c,r)=>({g:BX,x,y,z,sx,sy,sz,c,r});
+ const body=mergeParts([B(0,3.1,0,2.4,2.0,1.4,0x8a2a22),B(0,3.3,-.72,2.0,1.4,.12,0x5a1a16),B(0,2.0,0,2.0,.5,1.2,0x3a1a16),B(0,3.95,0,1.2,.3,1,0x6a1c18),
+  {g:SP,x:0,y:4.35,z:0,sx:.62,sy:.66,sz:.62,c:0xd9a37a},{g:HS,x:0,y:4.5,z:0,sx:.8,sy:.62,sz:.82,c:0x2a2a30},B(0,4.38,-.58,.9,.14,.1,0xff3030),
+  {g:CN,x:-.62,y:5.2,z:0,sx:.18,sy:.7,sz:.18,c:0xeeeeee},{g:CN,x:.62,y:5.2,z:0,sx:.18,sy:.7,sz:.18,c:0xeeeeee},
+  B(-1.6,3.5,0,.95,.8,1.1,0x3a1a16),B(1.6,3.5,0,.95,.8,1.1,0x3a1a16),{g:CN,x:-1.6,y:4.1,z:0,sx:.35,sy:.7,sz:.35,c:0xcccccc},{g:CN,x:1.6,y:4.1,z:0,sx:.35,sy:.7,sz:.35,c:0xcccccc},
+  B(-1.6,2.3,-.2,.6,1.8,.7,0xd9a37a,-.35),B(1.6,2.3,-.2,.6,1.8,.7,0xd9a37a,-.35),B(-1.6,1.4,-.7,.8,.6,.8,0x222222),B(1.6,1.4,-.7,.8,.6,.8,0x222222)]);
+ const leg=mergeParts([B(0,-.9,0,.85,1.8,.9,0x3a2a26),B(0,-1.8,-.15,.95,.4,1.3,0x111111)]);
+ g.add(new THREE.Mesh(body,vm));const l=new THREE.Mesh(leg,vm),r=new THREE.Mesh(leg,vm);l.position.set(-.6,1.9,0);r.position.set(.6,1.9,0);g.add(l,r);g.userData.legs=[l,r];g.rotation.y=Math.PI;return g}
 // text sprites
 function label(txt,col,w,h){const c=document.createElement('canvas');c.width=256;c.height=128;const t=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.renderOrder=10;sp.scale.set(w||3,(h||1.5),1);sp.userData={c,t,txt:null};setLabel(sp,txt,col);return sp}
 function setLabel(sp,txt,col){const u=sp.userData;if(u.txt===txt+col)return;u.txt=txt+col;const x=u.c.getContext('2d');x.clearRect(0,0,256,128);x.font='800 84px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=14;x.strokeStyle='rgba(0,20,50,.9)';x.lineJoin='round';x.strokeText(txt,128,66);x.fillStyle=col;x.fillText(txt,128,66);u.t.needsUpdate=true}
@@ -83,7 +107,7 @@ function makeWorld(len){while(world.children.length)world.remove(world.children[
  const tm=M(0x6b4a2a),lm=M(0x1f8a3a),tg=new THREE.CylinderGeometry(.15,.2,1.2,6),lg=new THREE.ConeGeometry(.9,2.2,8);
  for(let z=0;z>-len-60;z-=14){for(const sd of[-1,1]){const x=sd*(RW*1.5+rnd(0,6)),t=new THREE.Mesh(tg,tm),l=new THREE.Mesh(lg,lm);t.position.set(x,.6,z);l.position.set(x,2.2,z);world.add(t,l)}}}
 // squad
-const squad=new THREE.Group();scene.add(squad);const sf=[];for(let i=0;i<36;i++){const f=figure(mats.bodyB,mats.headB);f.visible=false;squad.add(f);sf.push(f)}
+const squad=new THREE.Group();scene.add(squad);const sf=[];for(let i=0;i<36;i++){const f=figure(SQ,false);f.visible=false;squad.add(f);sf.push(f)}
 const sLab=label('5','#6fd0ff',2.2,1.1);sLab.position.y=3;squad.add(sLab);
 const bulM=[];for(let i=0;i<420;i++){const b=new THREE.Mesh(geo.bul,mats.bul);b.visible=false;scene.add(b);bulM.push(b)}
 // ---------- level building
@@ -116,11 +140,10 @@ function mesh(o){const g=new THREE.Group();o.g=g;g.position.set(o.x*RW,0,-o.z);
  else if(o.t==='tire'){for(let k=0;k<3;k++){const t=new THREE.Mesh(geo.tire,mats.tire);t.position.y=.25+k*.47;g.add(t)}
   const r=new THREE.Mesh(geo.ring,mats.ring);r.rotation.x=Math.PI/2;r.position.y=1.7;g.add(r);o.ring=r;
   o.lab=label('','#6fd0ff',2.6,1.3);o.lab.position.y=2.9;g.add(o.lab);o.ico=label(o.prize==='rate'?'⚡':'★','#ffd84a',1.6,.8);o.ico.position.y=1.7;g.add(o.ico);setLabel(o.lab,String(o.hp),'#6fd0ff')}
- else if(o.t==='enemy'){o.figs=[];const m=Math.min(o.cnt,14);for(let k=0;k<m;k++){const f=figure(mats.bodyE,mats.headE);f.rotation.y=Math.PI;f.position.set((((k*37)%11)/10-.5)*3,0,((k*53)%7)*.55);g.add(f);o.figs.push(f)}
+ else if(o.t==='enemy'){o.figs=[];const m=Math.min(o.cnt,14);for(let k=0;k<m;k++){const f=figure(EN,true);f.position.set((((k*37)%11)/10-.5)*3,0,((k*53)%7)*.55);g.add(f);o.figs.push(f)}
   o.lab=label('','#ff9a5a',2.6,1.3);o.lab.position.y=2.6;g.add(o.lab);setLabel(o.lab,String(o.cnt),'#ff9a5a')}
- else if(o.t==='boss'){const b=new THREE.Mesh(geo.box,mats.boss);b.scale.set(3,3.2,2);b.position.y=1.6;const h=new THREE.Mesh(geo.head,mats.boss2);h.scale.set(3,3,3);h.position.y=4;g.add(b,h);
-  for(const sd of[-1,1]){const e=new THREE.Mesh(geo.box,mats.eye);e.scale.set(.4,.3,.2);e.position.set(sd*.6,4.2,.55);g.add(e)}
-  o.lab=label('','#fff',5,2.5);o.lab.position.y=6.2;g.add(o.lab);setLabel(o.lab,String(o.hp),'#fff')}
+ else if(o.t==='boss'){o.fig=bossFigure();g.add(o.fig);
+  o.lab=label('','#fff',5,2.5);o.lab.position.y=7;g.add(o.lab);setLabel(o.lab,String(o.hp),'#fff')}
  dyn.add(g)}
 function gateLook(o){const pos=o.mult||o.val>=0;o.pan.material=o.mult?mats.gG:pos?mats.gB:mats.gR;setLabel(o.lab,o.mult?'×'+o.mult:(o.val>=0?'+':'')+o.val,'#fff')}
 // ---------- flow
@@ -172,7 +195,7 @@ function update(dt){
   if(n<=0){n=0;state='lostwait';setTimeout(lose,500)}
 }
 const v3=new THREE.Vector3();
-function render(dt){
+function render(dt){const T=performance.now()/1000;for(let k=0;k<36;k++)if(sf[k].visible)animFig(sf[k],T,k);for(const o of objs){if(o.dead)continue;if(o.figs)o.figs.forEach((f,k)=>{if(f.visible)animFig(f,T,k)});if(o.fig)animFig(o.fig,T*.5,0)}
   squad.position.set(px*RW,0,-dist);
   const show=Math.min(n,36);for(let k=0;k<36;k++){const f=sf[k];f.visible=k<show;if(k<show){const row=Math.floor(k/6),col=k%6;f.position.set((col-2.5)*.55+((row%2)?.2:0),0,row*.6)}}
   setLabel(sLab,String(n),'#6fd0ff');sLab.position.z=1.2;
