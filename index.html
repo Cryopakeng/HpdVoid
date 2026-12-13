@@ -160,6 +160,7 @@ h2{font:700 clamp(22px,4vw,30px)/1.2 var(--font-d);margin:0;text-wrap:balance}
 .back:hover{color:var(--fg)}
 .detail{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;padding:16px 0 24px;align-items:start}
 .detail .art{width:100%;max-width:520px;background:none;image-rendering:auto}
+.detail .acol{display:flex;flex-direction:column;gap:14px;min-width:0}.detail .playrow{display:flex;gap:10px;flex-wrap:wrap;max-width:520px}.detail .playrow .btn{flex:1 1 180px;justify-content:center;text-align:center;font-size:18px;padding:14px 20px}
 .detail .info{display:flex;flex-direction:column;gap:18px;min-width:0}
 .detail .info p{margin:0;color:var(--dim)}
 .facts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -347,7 +348,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <main id="game" data-view="game">
     <a class="back" href="#home">&larr; All games</a>
     <section class="detail">
-      <div id="gArt"></div>
+      <div class="acol"><div id="gArt"></div>
+        <div class="playrow"><a class="btn" id="gPlay" target="_blank" rel="noopener">&#9654; Play now</a><a class="btn" id="gExtra" target="_blank" rel="noopener" hidden></a></div></div>
       <div class="info">
         <span class="tag" id="gTag"></span>
         <h1 id="gName" style="font-size:clamp(28px,6vw,48px)"></h1>
@@ -356,8 +358,6 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
         <div class="ctl" id="gCtl" hidden></div>
         <p class="note" id="gNote" hidden></p>
         <div class="actions">
-          <a class="btn" id="gPlay" target="_blank" rel="noopener">&#9654; Play now</a>
-          <a class="btn" id="gExtra" target="_blank" rel="noopener" hidden></a>
           <button class="btn ghost" id="gFav" type="button">&#9825; Add to favourites</button>
           <a class="btn ghost" href="#home">More games</a>
         </div>
