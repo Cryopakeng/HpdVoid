@@ -476,6 +476,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <div id="acctIn" hidden>
     <h2>Hi, <span id="acName"></span></h2>
     <p class="note" id="acStat">Your progress saves automatically.</p>
+    <h3 style="margin:14px 0 6px;font-size:16px">Appearance</h3>
+    <div id="stTh" role="radiogroup" aria-label="Theme" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" data-m="light">☀ Light</button><button type="button" class="btn ghost" data-m="dark">☾ Dark</button><button type="button" class="btn ghost" data-m="auto">Match my device</button></div>
     <h3 style="margin:14px 0 6px;font-size:16px">Profile colour</h3>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span id="stAv" style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 20px system-ui,sans-serif;background:#7a2fe0">?</span><div id="stSw" style="display:flex;gap:8px;flex-wrap:wrap;flex:1"></div><input id="stCol" type="color" value="#7a2fe0" aria-label="Custom colour" style="width:44px;height:44px;padding:0;border:0;background:none"></div>
     <h3 style="margin:16px 0 6px;font-size:16px">Change username</h3>
@@ -764,10 +766,15 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 
 /* ---- dark / light theme ---- */
 (function(){
-  var b=document.getElementById('themeBtn'),root=document.documentElement;
+  var b=document.getElementById('themeBtn'),root=document.documentElement,mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
   function paint(){var t=root.getAttribute('data-theme');b.textContent=t==='light'?'\u263E Dark':'\u2600 Light';b.setAttribute('aria-label','Switch to '+(t==='light'?'dark':'light')+' theme')}
-  b.onclick=function(){var t=root.getAttribute('data-theme')==='light'?'dark':'light';root.setAttribute('data-theme',t);try{localStorage.setItem('vg_theme',t)}catch(e){}
-    var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f6f2ff':'#0b0618';paint()};
+  function mode(){var t=null;try{t=localStorage.getItem('vg_theme')}catch(e){}return t==='light'||t==='dark'?t:'auto'}
+  function apply(){var m=mode(),t=m==='auto'?(mq&&mq.matches?'light':'dark'):m;root.setAttribute('data-theme',t);
+    var mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=t==='light'?'#f6f2ff':'#0b0618';paint();window.dispatchEvent(new Event('vgtheme'))}
+  window.__themeMode=mode;
+  window.__setTheme=function(m){try{if(m==='light'||m==='dark')localStorage.setItem('vg_theme',m);else localStorage.removeItem('vg_theme')}catch(e){}apply()};
+  b.onclick=function(){window.__setTheme(root.getAttribute('data-theme')==='light'?'dark':'light')};
+  if(mq){var f=function(){if(mode()==='auto')apply()};if(mq.addEventListener)mq.addEventListener('change',f);else if(mq.addListener)mq.addListener(f)}
   paint();
 })();
 
@@ -1513,5 +1520,14 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
       msg('Gave '+parseInt($('vgGA').value,10).toLocaleString()+' V Coins to '+r.body.username+'. They now have '+r.body.coins.toLocaleString()+'.');
       if(r.body.mine){var n=$('vcN'),bl=$('dyBal');if(n)n.textContent=r.body.coins.toLocaleString();if(bl)bl.textContent=r.body.coins.toLocaleString()}
       }).catch(function(){b.disabled=false;msg('Could not reach the server.',1)})};
+})();
+</script>
+<script>
+/* ---- settings: theme choice ---- */
+(function(){
+  var g=document.getElementById('stTh');if(!g||!window.__setTheme)return;
+  function paint(){var m=window.__themeMode();Array.prototype.forEach.call(g.children,function(b){var on=b.dataset.m===m;b.setAttribute('role','radio');b.setAttribute('aria-checked',on?'true':'false');b.style.outline=on?'3px solid var(--accent)':'none';b.style.outlineOffset='1px';b.style.fontWeight=on?'800':''})}
+  g.addEventListener('click',function(e){var b=e.target.closest('button');if(b)window.__setTheme(b.dataset.m)});
+  window.addEventListener('vgtheme',paint);paint();
 })();
 </script>
