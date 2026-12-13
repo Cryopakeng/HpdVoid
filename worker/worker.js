@@ -886,6 +886,51 @@ export default {
       return json({ ok: true });
     }
 
+    if (u.pathname === '/account/email/start' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      if (!mailOn(env)) return json({ error: 'Email is not available right now.' }, 503);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
+      const me = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(t.id).first();
+      if (me && me.email) return json({ error: 'Your account already has an email.' }, 400);
+      if (await tooMany(env, 'emc:' + t.id, 5, 36e5)) return json({ error: 'Too many tries. Try again in an hour.' }, 429);
+      if (await tooMany(env, 'mail:' + email, 3, 36e5)) return json({ error: 'A code was already sent to that email a few times. Try again in an hour.' }, 429);
+      if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first()) return json({ error: 'That email is already used by another account.' }, 409);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+      await env.DB.prepare('INSERT OR REPLACE INTO email_change (user_id, email, code_hash, expires, tries) VALUES (?, ?, ?, ?, 0)').bind(t.id, email, await codeHash(env, email, code), Date.now() + 600000).run();
+      await note(env, 'emc:' + t.id); await note(env, 'mail:' + email);
+      if (!await sendCode(env, email, code)) return json({ error: 'Could not send the email. Check the address and try again.' }, 502);
+      return json({ ok: true });
+    }
+    if (u.pathname === '/account/email/verify' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const code = String(b.code || '').replace(/\s/g, '');
+      if (!/^\d{6}$/.test(code)) return json({ error: 'Enter the 6-digit code.' }, 400);
+      const row = await env.DB.prepare('SELECT * FROM email_change WHERE user_id = ?').bind(t.id).first();
+      if (!row || row.expires < Date.now()) return json({ error: 'That code expired. Request a new one.' }, 400);
+      if (row.tries >= 5) { await env.DB.prepare('DELETE FROM email_change WHERE user_id = ?').bind(t.id).run(); return json({ error: 'Too many wrong tries. Request a new code.' }, 429); }
+      if (!same(await codeHash(env, row.email, code), row.code_hash)) { await env.DB.prepare('UPDATE email_change SET tries = tries + 1 WHERE user_id = ?').bind(t.id).run(); return json({ error: 'Wrong code. Check the email and try again.' }, 400); }
+      try { await env.DB.prepare('UPDATE users SET email = ? WHERE id = ? AND email IS NULL').bind(row.email, t.id).run(); }
+      catch (e) { return json({ error: 'That email was just taken by another account.' }, 409); }
+      await env.DB.prepare('DELETE FROM email_change WHERE user_id = ?').bind(t.id).run();
+      return json({ ok: true, email: maskEmail(row.email) });
+    }
+    if (u.pathname === '/account/google' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const g = await verifyGoogle(env, b.credential);
+      if (!g) return json({ error: 'Google sign-in failed. Try again.' }, 401);
+      const mine = await env.DB.prepare('SELECT sub FROM google_links WHERE user_id = ?').bind(t.id).first();
+      if (mine) return json({ error: 'Your account already has a Google account linked.' }, 400);
+      const other = await env.DB.prepare('SELECT user_id FROM google_links WHERE sub = ?').bind(g.sub).first();
+      if (other) return json({ error: 'That Google account is already used by another account.' }, 409);
+      await env.DB.prepare('INSERT INTO google_links (sub, user_id) VALUES (?, ?)').bind(g.sub, t.id).run();
+      if (g.email && g.email_verified) { try { await env.DB.prepare('UPDATE users SET email = ? WHERE id = ? AND email IS NULL').bind(String(g.email).toLowerCase(), t.id).run(); } catch (e) {} }
+      return json({ ok: true });
+    }
+
     if (u.pathname === '/auth/me' && req.method === 'GET') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Not signed in.' }, 401);
       const rk = await rankOf(env, t), bn = await activeBan(env, t.id);
@@ -894,8 +939,9 @@ export default {
       const inbox = rk ? await inboxCounts(env, t.id) : null;
       const own = await getOwn(env);
       const off = await env.DB.prepare('SELECT from_id FROM own_transfer WHERE to_id = ? AND to_cap IS NULL AND expires > ?').bind(t.id, Date.now()).first();
-      const colRow = await env.DB.prepare('SELECT color FROM users WHERE id = ?').bind(t.id).first();
-      return json({ username: t.name, color: (colRow && colRow.color) || null, admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, inbox: inbox ? inbox.messages + inbox.comments : 0, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
+      const colRow = await env.DB.prepare('SELECT color, email, hash FROM users WHERE id = ?').bind(t.id).first();
+      const gl = await env.DB.prepare('SELECT 1 AS o FROM google_links WHERE user_id = ?').bind(t.id).first();
+      return json({ username: t.name, color: (colRow && colRow.color) || null, email: colRow && colRow.email ? maskEmail(colRow.email) : null, google: !!gl, hasPw: !!(colRow && colRow.hash && colRow.hash !== '!'), mailOn: mailOn(env), admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, inbox: inbox ? inbox.messages + inbox.comments : 0, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
     if (u.pathname.startsWith('/friends')) {

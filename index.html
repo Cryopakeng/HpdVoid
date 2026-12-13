@@ -475,7 +475,14 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     <form id="stUn" autocomplete="off"><label>New username<input id="stUnV" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required></label><label>Current password<input id="stUnP" type="password" autocomplete="current-password" required></label><p class="err" id="stUnE" role="alert"></p><button class="btn" type="submit" id="stUnB">Change username</button></form>
     <h3 style="margin:16px 0 6px;font-size:16px">Change password</h3>
     <form id="stPw" autocomplete="off"><label>Current password<input id="stPwO" type="password" autocomplete="current-password" required></label><label>New password<input id="stPwN" type="password" autocomplete="new-password" minlength="8" required></label><p class="err" id="stPwE" role="alert"></p><button class="btn" type="submit" id="stPwB">Change password</button></form>
-    <p style="margin-top:16px"><button class="btn" id="acSave" type="button">Save now</button> <button class="btn ghost" id="acOut" type="button">Sign out</button></p>
+        <h3 style="margin:16px 0 6px;font-size:16px">Sign-in methods</h3>
+    <div id="stM">
+      <div class="note" id="stEmS"></div>
+      <form id="stEm" autocomplete="off" hidden><label>Add your email<input id="stEmV" type="email" maxlength="120" autocomplete="email"></label><label id="stEmCL" hidden>6-digit code from your email<input id="stEmC" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:.4em;text-align:center"></label><p class="err" id="stEmE" role="alert"></p><button class="btn" type="submit" id="stEmB">Send code</button></form>
+      <div class="note" id="stGoS" style="margin-top:10px"></div>
+      <div id="stGBtn" style="min-height:44px;margin-top:6px" hidden></div><p class="err" id="stGoE" role="alert"></p>
+    </div>
+<p style="margin-top:16px"><button class="btn" id="acSave" type="button">Save now</button> <button class="btn ghost" id="acOut" type="button">Sign out</button></p>
   </div>
 </dialog>
 <script>
@@ -807,7 +814,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   if(GID){
     var gs=document.createElement('script');gs.src='https://accounts.google.com/gsi/client';gs.async=true;
     gs.onload=function(){
-      google.accounts.id.initialize({client_id:GID,callback:function(x){$('acErr').textContent='';V.google(x.credential).then(finish)}});
+      google.accounts.id.initialize({client_id:GID,callback:function(x){if(V.signedIn()&&window.__gLink){window.__gLink(x.credential);return}$('acErr').textContent='';V.google(x.credential).then(finish)}});
       google.accounts.id.renderButton($('gBtn'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',width:280});
       $('gBox').hidden=false;
     };
@@ -1406,5 +1413,33 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
     V.req('POST','/auth/password',{oldPassword:$('stPwO').value,password:$('stPwN').value}).then(function(r){b.disabled=false;
       if(!r.ok){$('stPwE').textContent=r.body.error||'Could not change the password.';return}
       $('stPwO').value=$('stPwN').value='';$('stPwE').style.color='#1b7f4a';$('stPwE').textContent='Password changed.'}).catch(function(){b.disabled=false;$('stPwE').textContent='Could not reach the server.'})};
+})();
+</script>
+<script>
+/* ---- account settings: email and Google ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};if(!$('stEm'))return;
+  var info={email:null,google:false,mailOn:true},step=0,GID='692730197310-nj9j332od585l5u6ka78epqtavicgu7q.apps.googleusercontent.com',gDone=false;
+  function paint(){
+    $('stEmS').textContent=info.email?(info.hasPw?'\u2713 Signed in with email ('+info.email+')':'\u2713 Email added ('+info.email+')'):'';
+    $('stEm').hidden=!!info.email||!info.mailOn;
+    $('stGoS').textContent=info.google?'\u2713 Signed in with Google':'Google is not linked yet.';
+    $('stGBtn').hidden=info.google;
+    if(!info.google)drawG()}
+  function drawG(){if(gDone||!window.google||!google.accounts||!google.accounts.id)return;
+    try{google.accounts.id.renderButton($('stGBtn'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',width:260});gDone=true}catch(e){}}
+  var tries=0,tm=setInterval(function(){drawG();if(gDone||++tries>40)clearInterval(tm)},500);
+  window.__gLink=function(cred){$('stGoE').textContent='';V.req('POST','/account/google',{credential:cred}).then(function(r){
+    if(!r.ok){$('stGoE').textContent=r.body.error||'Could not link Google.';return}load()}).catch(function(){$('stGoE').textContent='Could not reach the server.'})};
+  function load(){if(!V.signedIn())return;V.req('GET','/auth/me').then(function(r){if(!r.ok)return;info={email:r.body.email,hasPw:r.body.hasPw!==false,google:!!r.body.google,mailOn:r.body.mailOn!==false};paint()}).catch(function(){})}
+  $('acctBtn').addEventListener('click',function(){step=0;$('stEmCL').hidden=true;$('stEmB').textContent='Send code';load()});
+  load();V.onchange(load);
+  $('stEm').onsubmit=function(e){e.preventDefault();var b=$('stEmB'),er=$('stEmE');er.textContent='';er.style.color='';b.disabled=true;
+    if(step===0){V.req('POST','/account/email/start',{email:$('stEmV').value.trim()}).then(function(r){b.disabled=false;
+      if(!r.ok){er.textContent=r.body.error||'Could not send the code.';return}
+      step=1;$('stEmCL').hidden=false;b.textContent='Verify email';er.style.color='#1b7f4a';er.textContent='We sent a 6-digit code to that address. It expires in 10 minutes.'}).catch(function(){b.disabled=false;er.textContent='Could not reach the server.'})}
+    else{V.req('POST','/account/email/verify',{code:$('stEmC').value}).then(function(r){b.disabled=false;
+      if(!r.ok){er.textContent=r.body.error||'Wrong code.';return}
+      $('stEmC').value='';step=0;$('stEmCL').hidden=true;b.textContent='Send code';load()}).catch(function(){b.disabled=false;er.textContent='Could not reach the server.'})}};
 })();
 </script>
