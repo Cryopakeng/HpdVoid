@@ -1114,7 +1114,7 @@ export default {
         }
         if (P === '/friends/invite') {
           const game = String(b.game || ''), code = String(b.code || '').toUpperCase();
-          if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-soccer'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
+          if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-brawl-2', 'void-soccer'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
           if (!/^[A-Z2-9]{4,5}$/.test(code)) return json({ error: 'Bad room code.' }, 400);
           { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
           if (!(await areFriends(t.id, other.id))) return json({ error: 'You can only invite friends.' }, 400);
