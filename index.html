@@ -291,6 +291,13 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
       <div class="actions"><button class="btn" id="dyGo" type="button">Claim today&rsquo;s reward</button></div>
       <p id="dyMsg" aria-live="polite" style="min-height:1.6em"></p>
       <p style="color:var(--dim);font-size:14px">A new day starts at midnight UTC. You need to be signed in.</p>
+      <div id="vgGive" hidden style="margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px">
+        <h3 style="margin:0 0 6px">Give V Coins <small style="font-weight:400;color:var(--dim)">(owner only)</small></h3>
+        <form id="vgGF" autocomplete="off" style="display:grid;gap:8px"><label>Username<input id="vgGU" maxlength="30" required></label><label>Amount<input id="vgGA" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required></label>
+          <div><button class="btn ghost" type="button" id="vgGMe">Give to myself</button></div>
+          <button class="btn" type="submit" id="vgGB">Give coins</button></form>
+        <p id="vgGM" class="msg" role="status"></p>
+      </div>
     </section>
   </main>
 
@@ -1489,5 +1496,22 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
   function all(){load();loadMail()}
   $('acctBtn').addEventListener('click',function(){$('xaF').hidden=true;$('xaE').textContent='';all()});
   all();V.onchange(all);
+})();
+</script>
+<script>
+/* ---- V Coins: owner can give coins ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};if(!$('vgGive'))return;
+  function msg(t,bad){var e=$('vgGM');e.textContent=t;e.className='msg'+(bad?' bad':'')}
+  function check(){$('vgGive').hidden=true;if(!V.signedIn())return;V.req('GET','/auth/me').then(function(r){$('vgGive').hidden=!(r.ok&&r.body.rank==='owner')}).catch(function(){})}
+  window.addEventListener('vgdaily',function(){msg('');check()});
+  $('vgGMe').onclick=function(){$('vgGU').value=V.user()||''};
+  $('vgGF').onsubmit=function(e){e.preventDefault();msg('');var b=$('vgGB');b.disabled=true;
+    V.req('POST','/vcoins/give',{username:$('vgGU').value.trim(),amount:parseInt($('vgGA').value,10)}).then(function(r){b.disabled=false;
+      if(!r.ok){msg(r.body.error||'Could not give coins.',1);return}
+      window.dispatchEvent(new Event('vgdaily'));
+      msg('Gave '+parseInt($('vgGA').value,10).toLocaleString()+' V Coins to '+r.body.username+'. They now have '+r.body.coins.toLocaleString()+'.');
+      if(r.body.mine){var n=$('vcN'),bl=$('dyBal');if(n)n.textContent=r.body.coins.toLocaleString();if(bl)bl.textContent=r.body.coins.toLocaleString()}
+      }).catch(function(){b.disabled=false;msg('Could not reach the server.',1)})};
 })();
 </script>

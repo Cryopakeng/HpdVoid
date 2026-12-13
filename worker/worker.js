@@ -328,6 +328,18 @@ export default {
       return json({ error: 'Not found.' }, 404);
     }
 
+    if (u.pathname === '/vcoins/give' && req.method === 'POST') { // owner only: hand out V Coins
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      if ((await rankOf(env, t)) !== 'owner') return json({ error: 'Only the owner can do that.' }, 403);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const amt = Math.floor(Number(b.amount));
+      if (!Number.isFinite(amt) || amt < 1 || amt > 1e9) return json({ error: 'Enter an amount from 1 to 1,000,000,000.' }, 400);
+      const who = await env.DB.prepare('SELECT id, username FROM users WHERE username = ? COLLATE NOCASE').bind(String(b.username || '').trim().slice(0, 30)).first();
+      if (!who) return json({ error: 'No player has that username.' }, 404);
+      await env.DB.prepare('INSERT INTO vcoins (user_id, coins) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET coins = coins + excluded.coins').bind(who.id, amt).run();
+      const bal = (await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(who.id).first()).coins;
+      return json({ ok: true, username: who.username, coins: bal, mine: who.id === t.id });
+    }
     // ---- daily V Coins streak: claim once per UTC day, the reward grows each day (10 x streak, up to 500), miss a day and it restarts at day 1 ----
     if (u.pathname.startsWith('/daily/')) {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
