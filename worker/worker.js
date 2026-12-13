@@ -381,6 +381,17 @@ export default {
       return json({ ok: true, game: g, spent: v, got: v * TRADE_RATE, coins: left });
     }
 
+    // ---- Jujutsu RPG: sign in with the hub account (name + a key only this server can make) ----
+    if (u.pathname === '/auth/jjk' && req.method === 'GET') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to hpdvoid.com first.' }, 401);
+      { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
+      const row = await env.DB.prepare('SELECT username FROM users WHERE id = ?').bind(t.id).first();
+      if (!row) return json({ error: 'Account not found.' }, 404);
+      if (!/^[A-Za-z0-9_]{3,14}$/.test(row.username)) return json({ error: 'Your hub username must be 3-14 letters, numbers or _ to use it in Jujutsu RPG. Change it in Settings, or sign up in the game directly.' }, 400);
+      const sig = await crypto.subtle.sign('HMAC', await hmacKey(env), enc.encode('jjk-login:' + t.id));
+      return json({ ok: true, name: row.username, token: 'h' + b64u(sig) });
+    }
+
     if (u.pathname === '/auth/config' && req.method === 'GET') return json({ emailVerify: mailOn(env), google: !!env.GOOGLE_CLIENT_ID });
 
     if (u.pathname === '/auth/register/start' && req.method === 'POST') {
