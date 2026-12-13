@@ -25,12 +25,24 @@ button:active{transform:scale(.97)}
 #ld .sq b:nth-child(2){animation-delay:.1s}#ld .sq b:nth-child(3){animation-delay:.2s}#ld .sq b:nth-child(4){animation-delay:.3s}#ld .sq b:nth-child(5){animation-delay:.4s}
 @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 #ld p{margin:0;color:#9fb0ff;font-size:14px;max-width:300px;text-align:center}
+.row{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0}.row span{font:800 18px system-ui,sans-serif;min-width:150px}
+.sm{min-height:44px;min-width:44px;padding:0;margin:0;font-size:24px;background:#26336a}.sm:disabled{opacity:.35}
+.alt{background:#2c3668;margin-left:8px}.coin{color:#ffd84a;font-weight:800;font-size:18px}
+#shop{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(5,8,20,.85);z-index:20}#shop[hidden]{display:none}
+#shop .card{max-height:94vh;overflow:auto}
+.g{display:flex;align-items:center;gap:10px;text-align:left;background:#0d1330;border:1px solid #2a3770;border-radius:12px;padding:10px 12px;margin:8px 0}
+.g.eq{border-color:#3adf7a}.g div{flex:1}.g b{font-size:16px}.g small{display:block;color:#9fb0ff;font-size:12px}
+.g button{min-height:40px;margin:0;padding:0 14px;font-size:14px}
+.g .gi{width:44px;height:44px;border-radius:10px;flex:none}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><span id="hr" style="color:#ffd84a">⚡ 1.0x</span><span id="hl">Level 1</span><span style="width:60px"></span></div>
 <div id="fl"></div>
 <div id="ld"><h2>GATE RUSH</h2><div class="sq"><b></b><b></b><b></b><b></b><b></b></div><div class="bar"><i id="ldb"></i></div><p id="ldt">Loading 3D engine\u2026</p></div>
-<div id="ov" hidden><div class="card"><h1 id="t">GATE RUSH</h1><p id="p"></p><button id="go" type="button">Play</button><p id="best" style="font-size:13px;opacity:.75"></p></div></div>
+<div id="ov" hidden><div class="card"><h1 id="t">GATE RUSH</h1><p id="p"></p>
+<div class="row"><button id="lvM" class="sm" type="button" aria-label="Previous level">‹</button><span id="lvT">Level 1</span><button id="lvP" class="sm" type="button" aria-label="Next level">›</button></div>
+<p class="coin" id="cn"></p><button id="go" type="button">Play</button><button id="shopB" class="alt" type="button">Gun shop</button><p id="best" style="font-size:13px;opacity:.75"></p></div></div>
+<div id="shop" hidden><div class="card"><h1>GUN SHOP</h1><p class="coin" id="shC"></p><div id="shL"></div><button id="shX" type="button">Back</button></div></div>
 <script>
 (function(){var ov=function(m){var t=document.getElementById('ldt');if(t){t.textContent=m;t.style.color='#ff8a8a'}};window.__grProg=function(f,m){var b=document.getElementById('ldb'),t=document.getElementById('ldt');if(b)b.style.width=f+'%';if(m&&t)t.textContent=m};window.__grProg(15);
 window.__grBoot=function(){try{window.__grMain()}catch(e){ov('Could not start 3D: '+(e&&e.message||e)+'. Try another browser or enable hardware acceleration.');console.error(e)}};
@@ -48,14 +60,29 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x6aa8e8);scene.f
 const cam=new THREE.PerspectiveCamera(60,1,.1,300);
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?78:62;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-scene.add(new THREE.HemisphereLight(0xffffff,0x556677,.95));
+const hemi=new THREE.HemisphereLight(0xffffff,0x556677,.95);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d0,.8);sun.position.set(-6,14,8);scene.add(sun);
 const KEY='gaterush.v1';
 let save={best:1};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.best)save=s}catch(e){}
+save.best=Math.max(1,save.best|0);save.coins=save.coins|0;if(!Array.isArray(save.owned)||!save.owned.length)save.owned=['pistol'];if(!save.gun||!save.owned.includes(save.gun))save.gun='pistol';
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const RW=4,rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1));
 let level=1,state='menu',dist=0,n=6,rate=0,px=0,tx=0,objs=[],bullets=[],floats=[],fireT=0,flash=0,speed=6,boss=null,shake=0;
 const BULLET_V=24;
+const MAXL=50;
+const GUNS=[{id:'pistol',n:'Pistol',rate:1,dmg:1,pel:1,price:0,col:0xfff6a0,d:'Reliable starter'},
+ {id:'smg',n:'SMG',rate:1.7,dmg:1,pel:1,price:150,col:0xffe27a,d:'Fires much faster'},
+ {id:'shotgun',n:'Shotgun',rate:.9,dmg:1,pel:3,price:400,col:0xffb060,d:'Three pellets per shot'},
+ {id:'rifle',n:'Assault Rifle',rate:1.4,dmg:2,pel:1,price:900,col:0xc0ff90,d:'Hits twice as hard'},
+ {id:'minigun',n:'Minigun',rate:2.6,dmg:2,pel:1,price:2000,col:0xff9a9a,d:'A wall of lead'},
+ {id:'plasma',n:'Plasma Gun',rate:1.8,dmg:4,pel:1,price:4500,col:0x66e0ff,d:'Huge damage per shot'}];
+const gunOf=id=>GUNS.find(g=>g.id===id)||GUNS[0];
+const BIOMES=[{n:'Green Valley',sky:0x6aa8e8,ground:0x2f7a3a,road:0x55575f,tree:'pine',lc:0x1f8a3a,boss:0x8a2a22,li:.95},
+ {n:'Desert Run',sky:0xf0b070,ground:0xd9b26a,road:0x6b5a48,tree:'cactus',lc:0x4a8a3a,boss:0xa8641c,li:1},
+ {n:'Frozen Pass',sky:0xbcd8f0,ground:0xeaf2f8,road:0x6a7280,tree:'pine',lc:0xcfe6f0,boss:0x3a6a9a,li:1},
+ {n:'Neon Night',sky:0x0c1030,ground:0x151a3a,road:0x2a2c44,tree:'crystal',lc:0x39d0ff,boss:0x7a2a9a,li:.6},
+ {n:'Lava Fields',sky:0x4a1410,ground:0x2a1210,road:0x3a2a28,tree:'crystal',lc:0xff6a20,boss:0xc03a10,li:.7}];
+const biome=l=>BIOMES[Math.floor((l-1)/5)%BIOMES.length];
 // ---------- shared assets
 const M=c=>new THREE.MeshLambertMaterial({color:c});
 const mats={road:M(0x55575f),verge:M(0x2f7a3a),rail:M(0xd8d8e0),post:M(0xc0392b),dash:new THREE.MeshBasicMaterial({color:0xf2d34a}),
@@ -79,15 +106,16 @@ function soldierSet(C){const B=(x,y,z,sx,sy,sz,c,r)=>({g:BX,x,y,z,sx,sy,sz,c,r})
   {g:SP,x:0,y:1.27,z:0,sx:.12,sy:.13,sz:.12,c:0xe0b090},{g:HS,x:0,y:1.29,z:0,sx:.165,sy:.15,sz:.17,c:C.h},B(0,1.26,-.115,.21,.05,.05,0x111820),B(0,1.3,.1,.2,.05,.1,C.h),
   B(0,.92,.2,.3,.38,.14,C.p),B(-.27,.9,-.12,.1,.4,.1,C.u,-1.05),B(.27,.9,-.12,.1,.4,.1,C.u,-1.05),B(.04,.98,-.4,.06,.09,.66,0x1a1a1a),B(.04,.88,-.3,.05,.16,.07,0x1a1a1a)]);
  const leg=mergeParts([B(0,-.25,0,.15,.5,.17,C.u),B(0,-.5,-.03,.17,.12,.25,0x111111)]);return{body,leg}}
-const SQ=soldierSet({u:0x3d6fb4,v:0x1f3f78,h:0x2d5aa0,p:0x25334f}),EN=soldierSet({u:0x7a4a2e,v:0x4a2a1c,h:0x3a2a22,p:0x2e2018});
-function figure(set,face){const g=new THREE.Group();g.add(new THREE.Mesh(set.body,vm));
- const l=new THREE.Mesh(set.leg,vm),r=new THREE.Mesh(set.leg,vm);l.position.set(-.1,.56,0);r.position.set(.1,.56,0);g.add(l,r);g.userData.legs=[l,r];if(face)g.rotation.y=Math.PI;return g}
+const SQ=soldierSet({u:0x3d6fb4,v:0x1f3f78,h:0x2d5aa0,p:0x25334f}),EN=soldierSet({u:0x7a4a2e,v:0x4a2a1c,h:0x3a2a22,p:0x2e2018}),
+ RN=soldierSet({u:0x8a1c1c,v:0x2a0a0a,h:0x111111,p:0x300a0a}),TK=soldierSet({u:0x5a606a,v:0x3a3f48,h:0x8a90a0,p:0x2a2e34}),GN=soldierSet({u:0x3a5a2a,v:0x1e2e16,h:0xd8b020,p:0x2a3a1e});
+function figure(set,face,sc){const g=new THREE.Group();g.add(new THREE.Mesh(set.body,vm));
+ const l=new THREE.Mesh(set.leg,vm),r=new THREE.Mesh(set.leg,vm);l.position.set(-.1,.56,0);r.position.set(.1,.56,0);g.add(l,r);g.userData.legs=[l,r];if(face)g.rotation.y=Math.PI;if(sc)g.scale.setScalar(sc);return g}
 function animFig(f,t,k){const L=f.userData.legs,a=Math.sin(t*10+k*1.7)*.7;L[0].rotation.x=a;L[1].rotation.x=-a;f.children[0].position.y=Math.abs(Math.sin(t*10+k*1.7))*.04}
-function bossFigure(){const g=new THREE.Group(),B=(x,y,z,sx,sy,sz,c,r)=>({g:BX,x,y,z,sx,sy,sz,c,r});
- const body=mergeParts([B(0,3.1,0,2.4,2.0,1.4,0x8a2a22),B(0,3.3,-.72,2.0,1.4,.12,0x5a1a16),B(0,2.0,0,2.0,.5,1.2,0x3a1a16),B(0,3.95,0,1.2,.3,1,0x6a1c18),
+function bossFigure(c){const kc=new THREE.Color(c),d1=kc.clone().multiplyScalar(.5).getHex(),d2=kc.clone().multiplyScalar(.62).getHex(),g=new THREE.Group(),B=(x,y,z,sx,sy,sz,c,r)=>({g:BX,x,y,z,sx,sy,sz,c,r});
+ const body=mergeParts([B(0,3.1,0,2.4,2.0,1.4,c),B(0,3.3,-.72,2.0,1.4,.12,d1),B(0,2.0,0,2.0,.5,1.2,d1),B(0,3.95,0,1.2,.3,1,d2),
   {g:SP,x:0,y:4.35,z:0,sx:.62,sy:.66,sz:.62,c:0xd9a37a},{g:HS,x:0,y:4.5,z:0,sx:.8,sy:.62,sz:.82,c:0x2a2a30},B(0,4.38,-.58,.9,.14,.1,0xff3030),
   {g:CN,x:-.62,y:5.2,z:0,sx:.18,sy:.7,sz:.18,c:0xeeeeee},{g:CN,x:.62,y:5.2,z:0,sx:.18,sy:.7,sz:.18,c:0xeeeeee},
-  B(-1.6,3.5,0,.95,.8,1.1,0x3a1a16),B(1.6,3.5,0,.95,.8,1.1,0x3a1a16),{g:CN,x:-1.6,y:4.1,z:0,sx:.35,sy:.7,sz:.35,c:0xcccccc},{g:CN,x:1.6,y:4.1,z:0,sx:.35,sy:.7,sz:.35,c:0xcccccc},
+  B(-1.6,3.5,0,.95,.8,1.1,d1),B(1.6,3.5,0,.95,.8,1.1,d1),{g:CN,x:-1.6,y:4.1,z:0,sx:.35,sy:.7,sz:.35,c:0xcccccc},{g:CN,x:1.6,y:4.1,z:0,sx:.35,sy:.7,sz:.35,c:0xcccccc},
   B(-1.6,2.3,-.2,.6,1.8,.7,0xd9a37a,-.35),B(1.6,2.3,-.2,.6,1.8,.7,0xd9a37a,-.35),B(-1.6,1.4,-.7,.8,.6,.8,0x222222),B(1.6,1.4,-.7,.8,.6,.8,0x222222)]);
  const leg=mergeParts([B(0,-.9,0,.85,1.8,.9,0x3a2a26),B(0,-1.8,-.15,.95,.4,1.3,0x111111)]);
  g.add(new THREE.Mesh(body,vm));const l=new THREE.Mesh(leg,vm),r=new THREE.Mesh(leg,vm);l.position.set(-.6,1.9,0);r.position.set(.6,1.9,0);g.add(l,r);g.userData.legs=[l,r];g.rotation.y=Math.PI;return g}
@@ -97,24 +125,33 @@ function setLabel(sp,txt,col){const u=sp.userData;if(u.txt===txt+col)return;u.tx
 // ---------- static world: ground + road + rails
 const world=new THREE.Group();scene.add(world);const dyn=new THREE.Group();scene.add(dyn);
 let roadLen=0;
-function makeWorld(len){while(world.children.length)world.remove(world.children[0]);roadLen=len;
+function makeWorld(len,bm){while(world.children.length)world.remove(world.children[0]);roadLen=len;bm=bm||BIOMES[0];
+ mats.verge.color.setHex(bm.ground);mats.road.color.setHex(bm.road);scene.background.setHex(bm.sky);scene.fog.color.setHex(bm.sky);hemi.intensity=bm.li;
  const gr=new THREE.Mesh(geo.box,mats.verge);gr.scale.set(120,.2,len+200);gr.position.set(0,-.2,-len/2+60);world.add(gr);
  const rd=new THREE.Mesh(geo.box,mats.road);rd.scale.set(RW*2.3,.2,len+200);rd.position.set(0,-.09,-len/2+60);world.add(rd);
  for(const sd of[-1,1]){const rl=new THREE.Mesh(geo.box,mats.rail);rl.scale.set(.15,.35,len+200);rl.position.set(sd*RW*1.18,.35,-len/2+60);world.add(rl);
   for(let z=10;z>-len-60;z-=8){const p=new THREE.Mesh(geo.post,mats.post);p.position.set(sd*RW*1.18,.4,z);world.add(p)}}
  for(let z=10;z>-len-60;z-=6){const d=new THREE.Mesh(geo.box,mats.dash);d.scale.set(.14,.02,2.6);d.position.set(0,.02,z);world.add(d)}
- // roadside trees
- const tm=M(0x6b4a2a),lm=M(0x1f8a3a),tg=new THREE.CylinderGeometry(.15,.2,1.2,6),lg=new THREE.ConeGeometry(.9,2.2,8);
- for(let z=0;z>-len-60;z-=14){for(const sd of[-1,1]){const x=sd*(RW*1.5+rnd(0,6)),t=new THREE.Mesh(tg,tm),l=new THREE.Mesh(lg,lm);t.position.set(x,.6,z);l.position.set(x,2.2,z);world.add(t,l)}}}
+ // roadside scenery
+ const tm=M(0x6b4a2a),lm=bm.tree==='crystal'?new THREE.MeshBasicMaterial({color:bm.lc}):M(bm.lc),tg=new THREE.CylinderGeometry(.15,.2,1.2,6),lg=new THREE.ConeGeometry(.9,2.2,8),cg=new THREE.CylinderGeometry(.28,.32,2.4,8),cg2=new THREE.CylinderGeometry(.16,.16,.9,6),og=new THREE.OctahedronGeometry(.8);
+ for(let z=0;z>-len-60;z-=14){for(const sd of[-1,1]){const x=sd*(RW*1.5+rnd(0,6));
+  if(bm.tree==='pine'){const t=new THREE.Mesh(tg,tm),l=new THREE.Mesh(lg,lm);t.position.set(x,.6,z);l.position.set(x,2.2,z);world.add(t,l)}
+  else if(bm.tree==='cactus'){const c=new THREE.Mesh(cg,lm),a=new THREE.Mesh(cg2,lm);c.position.set(x,1.2,z);a.position.set(x+.5,1.8,z);world.add(c,a)}
+  else{const o=new THREE.Mesh(og,lm);o.scale.set(1,rnd(1.4,3),1);o.position.set(x,o.scale.y*.8,z);world.add(o)}}}}
 // squad
 const squad=new THREE.Group();scene.add(squad);const sf=[];for(let i=0;i<36;i++){const f=figure(SQ,false);f.visible=false;squad.add(f);sf.push(f)}
 const sLab=label('5','#6fd0ff',2.2,1.1);sLab.position.y=3;squad.add(sLab);
 const bulM=[];for(let i=0;i<420;i++){const b=new THREE.Mesh(geo.bul,mats.bul);b.visible=false;scene.add(b);bulM.push(b)}
 // ---------- level building
+const EK={grunt:{set:EN,sp:2.2,sc:1,col:'#ff9a5a',cnt:l=>ri(8,12)+l*4,fig:14,dmg:1},
+ runner:{set:RN,sp:5.2,sc:.85,col:'#ff5a5a',cnt:l=>ri(6,9)+l*3,fig:14,dmg:1},
+ tank:{set:TK,sp:1.2,sc:1.7,col:'#c8d4e8',cnt:l=>ri(24,32)+l*6,fig:5,dmg:.7},
+ gunner:{set:GN,sp:2.2,sc:1,col:'#d8f060',cnt:l=>ri(6,9)+l*3,fig:10,dmg:1,shoot:true}};
 function clearDyn(){while(dyn.children.length)dyn.remove(dyn.children[0])}
 function build(){
   objs=[];bullets=[];clearDyn();for(const f of floats)f.el.remove();floats=[];boss=null;dist=0;px=tx=0;fireT=0;flash=0;shake=0;
-  let z=30;const segs=4+level;
+  let z=30;const segs=Math.min(5+Math.floor(level/2),14),bm=biome(level);
+  const pool=level<2?['grunt']:level<4?['grunt','runner']:level<6?['grunt','runner','tank']:['grunt','runner','tank','gunner'];
   for(let i=0;i<segs;i++){
     const kind=i%3;
     if(kind===0){
@@ -124,12 +161,13 @@ function build(){
     }else if(kind===1){
       const P=['rate','squad'];
       objs.push({t:'tire',x:-.8,hw:.2,z,hp:ri(14,28)+level*6,prize:P[ri(0,1)]},{t:'tire',x:.8,hw:.2,z,hp:ri(14,28)+level*6,prize:P[ri(0,1)]});
-    }else objs.push({t:'enemy',x:rnd(-.3,.3),hw:.5,z,cnt:ri(8,12)+level*6,sp:2.2});
+    }else{const k=pool[ri(0,pool.length-1)],E=EK[k];objs.push({t:'enemy',k,x:rnd(-.3,.3),hw:.5,z,cnt:E.cnt(level),sp:E.sp,sh:0})}
     z+=rnd(26,34);
   }
-  boss={t:'boss',x:0,hw:.6,z:z+10,hp:140+level*90,max:140+level*90};objs.push(boss);
-  n=Math.max(n,5+level);
-  makeWorld(boss.z);
+  boss={t:'boss',x:0,hw:.6,z:z+10,hp:110+level*55,max:110+level*55,sp:Math.min(2,1.1+level*.015),col:bm.boss};objs.push(boss);
+  n=8+level;
+
+  makeWorld(boss.z,bm);
   for(const o of objs)mesh(o);
 }
 function mesh(o){const g=new THREE.Group();o.g=g;g.position.set(o.x*RW,0,-o.z);
@@ -140,18 +178,28 @@ function mesh(o){const g=new THREE.Group();o.g=g;g.position.set(o.x*RW,0,-o.z);
  else if(o.t==='tire'){for(let k=0;k<3;k++){const t=new THREE.Mesh(geo.tire,mats.tire);t.position.y=.25+k*.47;g.add(t)}
   const r=new THREE.Mesh(geo.ring,mats.ring);r.rotation.x=Math.PI/2;r.position.y=1.7;g.add(r);o.ring=r;
   o.lab=label('','#6fd0ff',2.6,1.3);o.lab.position.y=2.9;g.add(o.lab);o.ico=label(o.prize==='rate'?'⚡':'★','#ffd84a',1.6,.8);o.ico.position.y=1.7;g.add(o.ico);setLabel(o.lab,String(o.hp),'#6fd0ff')}
- else if(o.t==='enemy'){o.figs=[];const m=Math.min(o.cnt,14);for(let k=0;k<m;k++){const f=figure(EN,true);f.position.set((((k*37)%11)/10-.5)*3,0,((k*53)%7)*.55);g.add(f);o.figs.push(f)}
-  o.lab=label('','#ff9a5a',2.6,1.3);o.lab.position.y=2.6;g.add(o.lab);setLabel(o.lab,String(o.cnt),'#ff9a5a')}
- else if(o.t==='boss'){o.fig=bossFigure();g.add(o.fig);
+ else if(o.t==='enemy'){const E=EK[o.k];o.figs=[];const m=Math.min(o.cnt,E.fig);for(let k=0;k<m;k++){const f=figure(E.set,true,E.sc);f.position.set((((k*37)%11)/10-.5)*(E.sc>1?3.4:3),0,((k*53)%7)*.55*E.sc);g.add(f);o.figs.push(f)}
+  o.lab=label('',E.col,2.6,1.3);o.lab.position.y=2.6*E.sc;g.add(o.lab);setLabel(o.lab,String(o.cnt),E.col)}
+ else if(o.t==='boss'){o.fig=bossFigure(o.col);g.add(o.fig);
   o.lab=label('','#fff',5,2.5);o.lab.position.y=7;g.add(o.lab);setLabel(o.lab,String(o.hp),'#fff')}
  dyn.add(g)}
 function gateLook(o){const pos=o.mult||o.val>=0;o.pan.material=o.mult?mats.gG:pos?mats.gB:mats.gR;setLabel(o.lab,o.mult?'×'+o.mult:(o.val>=0?'+':'')+o.val,'#fff')}
 // ---------- flow
-function startLevel(){build();state='play';$('ov').hidden=true}
-function lose(){state='lost';$('t').textContent='Squad wiped out';$('p').innerHTML='Shoot the gates to raise their numbers, and grab the side that gives you more soldiers.';$('go').textContent='Try again';n=Math.max(6,4+level*2);$('best').textContent='Best level: '+save.best;$('ov').hidden=false}
-function win(){state='won';if(level>=save.best){save.best=level+1;persist()}$('t').textContent='Level '+level+' complete!';$('p').innerHTML='You beat the boss with <b>'+n+'</b> soldiers left.';$('go').textContent='Next level';$('best').textContent='Best level: '+save.best;$('ov').hidden=false;level++}
+function startLevel(){build();mats.bul.color.setHex(gunOf(save.gun).col);state='play';$('ov').hidden=true}
+const bonusTxt='';
+function paintMenu(){const bm=biome(level);$('lvT').textContent='Level '+level;$('lvM').disabled=level<=1;$('lvP').disabled=level>=Math.min(save.best,MAXL);$('cn').textContent='\ud83e\ude99 '+save.coins+' coins \u00b7 '+bm.n;$('best').textContent='Best level: '+save.best+' of '+MAXL+' \u00b7 Gun: '+gunOf(save.gun).n}
+function lose(){state='lost';$('t').textContent='Squad wiped out';$('p').innerHTML='Shoot the gates to raise their numbers, and grab the side that gives you more soldiers.';$('go').textContent='Try again';paintMenu();$('ov').hidden=false}
+function win(){state='won';const c=25+level*12+Math.floor(n/5);save.coins+=c;save.best=Math.max(save.best,Math.min(level+1,MAXL));persist();$('t').textContent=level>=MAXL?'You beat the final level!':'Level '+level+' complete!';$('p').innerHTML='You beat the boss with <b>'+n+'</b> soldiers left.<br><span class="coin">+'+c+' coins</span>';$('go').textContent=level>=MAXL?'Replay':'Next level';level=Math.min(level+1,MAXL);paintMenu();$('ov').hidden=false}
 $('go').onclick=()=>{if(state==='menu'||state==='lost'||state==='won')startLevel()};
-$('t').textContent='GATE RUSH';$('p').innerHTML='<b>Drag</b> or use <b>A / D</b> to move. Your squad <b>shoots automatically</b>.<br>Shoot a gate to <b>raise its number</b>, then run through the side that gives you more soldiers. Shoot tire stacks for prizes. Beat the boss at the end.';$('best').textContent='Best level: '+save.best;level=Math.min(save.best,60);n=5+level;
+$('lvM').onclick=()=>{if(level>1){level--;paintMenu()}};$('lvP').onclick=()=>{if(level<Math.min(save.best,MAXL)){level++;paintMenu()}};
+function paintShop(){$('shC').textContent='\ud83e\ude99 '+save.coins+' coins';const L=$('shL');L.textContent='';
+ for(const g of GUNS){const own=save.owned.includes(g.id),eq=save.gun===g.id,d=document.createElement('div');d.className='g'+(eq?' eq':'');
+  const ic=document.createElement('canvas');ic.width=ic.height=44;ic.className='gi';const x=ic.getContext('2d');x.fillStyle='#1a2350';x.fillRect(0,0,44,44);x.fillStyle='#'+g.col.toString(16).padStart(6,'0');for(let i=0;i<Math.min(6,Math.round(g.rate*2));i++)x.fillRect(6+i*6,34-i*4-g.dmg*2,4,g.dmg*3+4);d.appendChild(ic);
+  const t=document.createElement('div');t.innerHTML='<b>'+g.n+'</b><small>'+g.d+' \u00b7 Fire rate '+g.rate+'x \u00b7 Damage '+g.dmg+(g.pel>1?' \u00d7'+g.pel:'')+'</small>';d.appendChild(t);
+  const b=document.createElement('button');b.type='button';b.textContent=eq?'Equipped':own?'Equip':'Buy '+g.price;b.disabled=eq||(!own&&save.coins<g.price);
+  b.onclick=()=>{if(!own){if(save.coins<g.price)return;save.coins-=g.price;save.owned.push(g.id)}save.gun=g.id;persist();paintShop();paintMenu()};d.appendChild(b);L.appendChild(d)}}
+$('shopB').onclick=()=>{paintShop();$('shop').hidden=false};$('shX').onclick=()=>{$('shop').hidden=true;paintMenu()};
+$('t').textContent='GATE RUSH';$('p').innerHTML='<b>Drag</b> or use <b>A / D</b> to move. Your squad <b>shoots automatically</b>.<br>Shoot a gate to <b>raise its number</b>, then run through the side that gives you more soldiers. Shoot tire stacks for prizes. Beat the boss at the end of each level to earn coins.';level=Math.min(save.best,MAXL);n=8+level;paintMenu();
 // ---------- input
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=false});
 let drag=false;
@@ -172,23 +220,24 @@ function update(dt){
   const a=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);if(a)tx=Math.max(-1,Math.min(1,tx+a*2.4*dt));
   px+=(tx-px)*Math.min(1,12*dt);
   if(boss.z-dist>16)dist+=speed*dt;
-  fireT-=dt;const interval=.15/(1+rate*.18);
-  if(fireT<=0){fireT=interval;const vol=Math.min(8,1+Math.floor(n/9));for(let i=0;i<vol;i++)bullets.push({x:px+(i-(vol-1)/2)*.07,z:dist+.6})}
+  fireT-=dt;const G=gunOf(save.gun),interval=.15/(G.rate*(1+rate*.18));
+  if(fireT<=0){fireT=interval;const vol=Math.min(6,1+Math.floor(n/10));if(bullets.length<380)for(let i=0;i<vol;i++)for(let p=0;p<G.pel;p++)bullets.push({x:px+(i-(vol-1)/2)*.07+(G.pel>1?(p-(G.pel-1)/2)*.24:0),z:dist+.6,d:G.dmg})}
   for(let i=bullets.length-1;i>=0;i--){
     const b=bullets[i],nz=b.z+BULLET_V*dt;let hit=null,hz=1e9;
     for(const o of objs){if(o.dead)continue;if(o.t==='gate'&&!o.shoot)continue;if(o.z<b.z-.3||o.z>nz+.3)continue;if(Math.abs(b.x-o.x)<=o.hw&&o.z<hz){hit=o;hz=o.z}}
     if(hit){
-      if(hit.t==='gate'){hit.val+=1;gateLook(hit)}
-      else if(hit.t==='tire'){hit.hp--;setLabel(hit.lab,String(hit.hp),'#6fd0ff');if(hit.hp<=0){kill(hit);if(hit.prize==='rate'){rate++;say(hit.x,'FIRE RATE UP','#ffd84a')}else{n+=8;say(hit.x,'+8 SQUAD','#6fd0ff')}}}
-      else if(hit.t==='enemy'){hit.cnt--;setLabel(hit.lab,String(hit.cnt),'#ff9a5a');const m=Math.min(hit.cnt,14);hit.figs.forEach((f,k)=>f.visible=k<m);if(hit.cnt<=0)kill(hit)}
-      else if(hit.t==='boss'){hit.hp--;setLabel(hit.lab,String(Math.max(0,hit.hp)),'#fff');if(hit.hp<=0){kill(hit);state='cleared';setTimeout(win,700)}}
+      if(hit.t==='gate'){hit.val+=b.d;gateLook(hit)}
+      else if(hit.t==='tire'){hit.hp-=b.d;setLabel(hit.lab,String(Math.max(0,hit.hp)),'#6fd0ff');if(hit.hp<=0){kill(hit);if(hit.prize==='rate'){rate++;say(hit.x,'FIRE RATE UP','#ffd84a')}else{n+=8;say(hit.x,'+8 SQUAD','#6fd0ff')}}}
+      else if(hit.t==='enemy'){const E=EK[hit.k];hit.cnt-=b.d;setLabel(hit.lab,String(Math.max(0,hit.cnt)),E.col);const m=Math.min(Math.max(0,hit.cnt),E.fig);hit.figs.forEach((f,k)=>f.visible=k<m);if(hit.cnt<=0)kill(hit)}
+      else if(hit.t==='boss'){hit.hp-=b.d;setLabel(hit.lab,String(Math.max(0,hit.hp)),'#fff');if(hit.hp<=0){kill(hit);state='cleared';setTimeout(win,700)}}
       bullets.splice(i,1);continue}
-    b.z=nz;if(b.z>dist+70)bullets.splice(i,1)}
+    b.z=nz;if(b.z>dist+55)bullets.splice(i,1)}
   for(const o of objs){
     if(o.dead)continue;const rel=o.z-dist;
     if(o.t==='gate'&&!o.done&&rel<=0){if((o.x<0)===(px<0)){o.done=true;applyGate(o);objs.forEach(q=>{if(q.t==='gate'&&q.z===o.z)q.done=true})}}
-    if(o.t==='enemy'){o.z-=o.sp*dt;o.g.position.z=-o.z;if(o.z-dist<=0.6){n-=o.cnt;say(0,'-'+o.cnt,'#ff6a6a');kill(o);flash=.3;shake=.3}}
-    if(o.t==='boss'&&rel<16){o.z-=1.1*dt;o.g.position.z=-o.z;if(o.z-dist<=0.8){n-=Math.ceil(o.hp/2);kill(o);flash=.3;shake=.4}}
+    if(o.t==='enemy'){const E=EK[o.k];if(E.shoot&&rel<=22){o.sp=0;o.sh+=dt;if(o.sh>=.8&&rel>.6){o.sh=0;const d=1+Math.floor(level/5);n-=d;say(o.x,'-'+d,'#ff6a6a');shake=.12}}
+      o.z-=o.sp*dt;o.g.position.z=-o.z;if(o.z-dist<=0.6){const d=Math.ceil(o.cnt*E.dmg);n-=d;say(0,'-'+d,'#ff6a6a');kill(o);flash=.3;shake=.3}}
+    if(o.t==='boss'&&rel<16){o.z-=o.sp*dt;o.g.position.z=-o.z;if(o.z-dist<=0.8){n-=Math.ceil(o.hp/2);kill(o);flash=.3;shake=.4;if(n>0){state='cleared';setTimeout(win,700)}}}
     if(o.ring)o.ring.rotation.z+=dt*2;
   }
   flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);
@@ -205,12 +254,12 @@ function render(dt){const T=performance.now()/1000;for(let k=0;k<36;k++)if(sf[k]
   // floats
   for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.t+=dt;if(f.t>1.1){f.el.remove();floats.splice(i,1);continue}
     v3.set(px*RW,3.4+f.t*2.2,-dist).project(cam);f.el.style.left=((v3.x+1)/2*innerWidth)+'px';f.el.style.top=((1-v3.y)/2*innerHeight)+'px';f.el.style.opacity=String(Math.min(1,(1.1-f.t)*2))}
-  $('hl').textContent='Level '+level;$('hr').textContent='⚡ '+(1+rate*.18).toFixed(1)+'x';$('fl').style.opacity=String(Math.min(.35,flash));
+  $('hl').textContent='Level '+level;$('hr').textContent=gunOf(save.gun).n+'  \u26a1 '+(1+rate*.18).toFixed(1)+'x';$('fl').style.opacity=String(Math.min(.35,flash));
   R.render(scene,cam)}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!document.hidden)update(dt);render(dt);requestAnimationFrame(loop)}
 __grProg(80,'Getting the squad ready\u2026');makeWorld(200);requestAnimationFrame(loop);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{__grProg(100,'Ready!');setTimeout(()=>{$('ld').classList.add('off');$('ov').hidden=false;setTimeout(()=>$('ld').remove(),600)},500)}));
-window.__gr={st:()=>({state,n,level,dist,rate,objs:objs.length}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)}};
+window.__gr={st:()=>({state,n,level,dist,rate,objs:objs.length,coins:save.coins,gun:save.gun}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)},kinds:()=>objs.filter(o=>o.t==='enemy').map(o=>o.k)};
 };window.__grLoad();
 </script></body></html>
