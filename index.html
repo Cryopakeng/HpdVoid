@@ -221,6 +221,11 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
       <p class="note" id="adNo" hidden>Only trusted admins and the owner can add admins.</p>
       <p id="adMsg" class="msg" role="status"></p>
     </section>
+    <section class="ap" id="rwSec" hidden>
+      <h3>Subscriber rewards</h3>
+      <p class="note">Start a giveaway and choose when it ends. One entered subscriber wins 1,000,000 currency in a game of their choice.</p>
+      <a class="btn" href="#rewardsadmin">Open subscriber rewards</a>
+    </section>
     <section class="ap" id="ownSec" hidden>
       <h3>Ownership</h3>
       <p class="note">Hand the site over to someone else. You become the <b>retired owner</b> (no tag, no admin panel, can&rsquo;t be banned) and can take ownership back any time with your password.</p>
@@ -252,10 +257,27 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     <a class="back" href="#home">&larr; All games</a>
     <section class="hero">
       <h2>Subscriber rewards</h2>
-      <p>Subscribe to my YouTube channel to enter. On the last day of every month one subscriber is picked and wins <b>1,000,000 currency</b> in a game of their choice.</p>
+      <p>Subscribe to my YouTube channel to enter. When a giveaway ends, one entered subscriber is picked and wins <b>1,000,000 currency</b> in a game of their choice.</p>
       <div class="actions"><button class="btn" id="rwSub" type="button">Subscribe</button></div>
+      <p id="rwRun" style="font-weight:600;min-height:1.4em"></p>
       <p id="rwMsg" aria-live="polite" style="min-height:1.6em"></p>
       <p style="color:var(--dim);font-size:14px">You need to be signed in. Sign in with Google lets the site check that you subscribed (it can only see whether you follow this channel). Winners are shown a pop-up here on the site.</p>
+    </section>
+  </main>
+
+  <main id="rewardsadmin" data-view="rewardsadmin" data-nosnippet>
+    <a class="back" href="#admin">&larr; Admin panel</a>
+    <section class="hero">
+      <h2>Subscriber rewards giveaway</h2>
+      <p class="note" id="raState">Loading...</p>
+      <form id="raForm" hidden>
+        <label style="display:grid;gap:6px;margin:10px 0">When should it end?<input id="raEnd" type="datetime-local" required style="font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"></label>
+        <button class="btn" type="submit">Start giveaway</button>
+      </form>
+      <div class="actions" id="raRun" hidden><button class="btn" id="raNow" type="button">End now and pick a winner</button><button class="btn ghost" id="raCancel" type="button">Cancel giveaway</button></div>
+      <p id="raMsg" class="msg" role="status"></p>
+      <h3>Past giveaways</h3>
+      <ul id="raPast" style="list-style:none;margin:0;padding:0;display:grid;gap:6px"></ul>
     </section>
   </main>
 
@@ -601,7 +623,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   function show(){
     var h=(location.hash||'').replace('#',''),g=GAMES.filter(function(x){return x.id===h})[0];
     var home=document.getElementById('home'),page=document.getElementById('game'),em=document.getElementById('email');
-    var adm=document.getElementById('admin');adm.classList.remove('on');var rwv=document.getElementById('rewards');rwv.classList.remove('on');
+    var adm=document.getElementById('admin');adm.classList.remove('on');var rwv=document.getElementById('rewards');rwv.classList.remove('on');var rav=document.getElementById('rewardsadmin');rav.classList.remove('on');
+    if(h==='rewardsadmin'&&window.__ADMIN){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');rav.classList.add('on');document.title='Subscriber rewards admin | Void Games';window.scrollTo(0,0);window.dispatchEvent(new Event('vgrewadmin'));return}
     if(h==='rewards'){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');rwv.classList.add('on');document.title='Subscriber rewards | Void Games';window.scrollTo(0,0);window.dispatchEvent(new Event('vgrewards'));return}
     if(h==='admin'&&window.__ADMIN){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');adm.classList.add('on');window.dispatchEvent(new Event('vgadmin'));document.title='Admin panel | Void Games';window.scrollTo(0,0);return}
     if(h==='email'){home.classList.remove('on');page.classList.remove('on');em.classList.add('on');document.title='Email | Void Games';window.scrollTo(0,0);return}
@@ -840,7 +863,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   }
   function loadAdmins(){V.req('GET','/admin/admins').then(function(r){
     if(!r.ok){msg('adMsg',r.body.error||'Could not load admins.',1);return}
-    myRank=r.body.me||'';$('adForm').hidden=myRank==='admin';$('adNo').hidden=myRank!=='admin';$('adR').hidden=myRank!=='owner';drawAdmins(r.body.admins||[])
+    myRank=r.body.me||'';var rs=document.getElementById('rwSec');if(rs)rs.hidden=myRank!=='owner';$('adForm').hidden=myRank==='admin';$('adNo').hidden=myRank!=='admin';$('adR').hidden=myRank!=='owner';drawAdmins(r.body.admins||[])
   }).catch(function(){msg('adMsg','Could not reach the server.',1)})}
   $('adForm').onsubmit=function(e){e.preventDefault();var u=$('adU').value.trim();if(!u)return;msg('adMsg','');
     V.req('POST','/admin/admins',{username:u,rank:myRank==='owner'?$('adR').value:'admin'}).then(function(r){if(r.ok){msg('adMsg',r.body.username+' is now '+(RL[r.body.rank]||'an admin').toLowerCase()+'.');$('adU').value='';loadAdmins()}else msg('adMsg',r.body.error||'Could not add.',1)}).catch(function(){msg('adMsg','Could not reach the server.',1)})};
@@ -895,9 +918,9 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   function slot(){var best=null;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^voidCity\.slot\.\d+$/.test(k)&&(best===null||k<best)&&jget(k))best=k}}catch(e){}return best}
   var tok='',poll=null,win=null,entered=false;
   function msg(t,bad){var e=$('rwMsg');e.textContent=t;e.style.color=bad?'#e5484d':''}
-  function paint(){var b=$('rwSub');if(!b)return;b.textContent=entered?'✓ You’re in':'Subscribe';b.disabled=entered;if(entered)msg('You’re in! The draw is on the last day of the month. If you win, you’ll see a pop-up here.')}
+  function paint(){var b=$('rwSub');if(!b)return;b.textContent=entered?'✓ You’re in':'Subscribe';b.disabled=entered;if(entered)msg('You’re in! The winner is picked when the giveaway ends. If you win, you’ll see a pop-up here.')}
   function status(){if(!V.signedIn()){entered=false;paint();return Promise.resolve()}
-    return V.req('GET','/rewards/status').then(function(r){if(!r.ok)return;entered=!!r.body.entered;paint();if(r.body.win)offer(r.body.win)}).catch(function(){})}
+    return V.req('GET','/rewards/status').then(function(r){if(!r.ok)return;entered=!!r.body.entered;$('rwRun').textContent=r.body.active?'Giveaway running now \u2014 ends '+new Date(r.body.active.ends).toLocaleString()+'.':'No giveaway is running right now. You can still subscribe to be entered for the next one.';paint();if(r.body.win)offer(r.body.win)}).catch(function(){})}
   function offer(w){var d=$('rwDlg');if(d.open)return;$('rwList').hidden=true;$('rwChoose').hidden=false;$('rwDMsg').textContent='';d.showModal()}
   $('rwX').onclick=function(){$('rwDlg').close()};
   $('rwChoose').onclick=function(){var ul=$('rwList');ul.textContent='';
@@ -928,6 +951,24 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   var rdy=false,was=V.signedIn();V.onchange(function(){var n=V.signedIn();if(n!==was){was=n;status()}});
   window.addEventListener('vgrewards',status);window.addEventListener('vgfriends',status);
   window.addEventListener('load',function(){setTimeout(status,1500)});
+})();
+/* ---- subscriber rewards: owner page ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};
+  function msg(t,bad){var e=$('raMsg');e.textContent=t;e.className='msg'+(bad?' bad':'')}
+  function load(){V.req('GET','/rewards/admin/state').then(function(r){
+    if(!r.ok){$('raState').textContent=r.body.error||'Only the owner can open this page.';$('raForm').hidden=true;$('raRun').hidden=true;return}
+    var a=r.body.active;$('raForm').hidden=!!a;$('raRun').hidden=!a;
+    $('raState').textContent=(a?'A giveaway is running and ends '+new Date(a.ends).toLocaleString()+'. ':'No giveaway is running. ')+r.body.entries+' subscriber'+(r.body.entries===1?' is':'s are')+' entered.';
+    var ul=$('raPast');ul.textContent='';if(!r.body.past.length){var li=document.createElement('li');li.textContent='None yet.';li.style.color='var(--dim)';ul.appendChild(li)}
+    r.body.past.forEach(function(x){var li=document.createElement('li');li.style.cssText='padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px';
+      li.textContent=new Date(x.ends).toLocaleString()+' — '+(x.status==='cancelled'?'cancelled':(x.winner?x.winner+(x.game?' claimed 1,000,000 in '+x.game:' (has not claimed yet)'):'no entries, no winner'));ul.appendChild(li)})
+  }).catch(function(){$('raState').textContent='Could not reach the server.'})}
+  $('raForm').onsubmit=function(e){e.preventDefault();var t=new Date($('raEnd').value).getTime();if(!t){msg('Pick an end date and time.',1);return}
+    V.req('POST','/rewards/admin/start',{ends:t}).then(function(r){if(r.ok){msg('Giveaway started.');load()}else msg(r.body.error||'Could not start.',1)})};
+  $('raNow').onclick=function(){if(confirm('End the giveaway now and pick a winner?'))V.req('POST','/rewards/admin/end',{}).then(function(r){if(r.ok){msg('Winner picked. They will see a pop-up next time they open the site.');load()}else msg(r.body.error||'Could not end.',1)})};
+  $('raCancel').onclick=function(){if(confirm('Cancel the giveaway? No winner will be picked.'))V.req('POST','/rewards/admin/end',{cancel:true}).then(function(r){if(r.ok){msg('Giveaway cancelled.');load()}else msg(r.body.error||'Could not cancel.',1)})};
+  window.addEventListener('vgrewadmin',function(){msg('');var d=new Date(Date.now()+7*864e5);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('raEnd').value=d.toISOString().slice(0,16);load()});
 })();
 /* ---- bans (admin panel) ---- */
 (function(){
@@ -1208,7 +1249,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   function me(){
     if(!V.signedIn()){$('retBtn').hidden=true;$('ownSec').hidden=true;return}
     V.req('GET','/auth/me').then(function(r){
-      if(!r.ok)return;var b=r.body;$('retBtn').hidden=!b.retired;$('ownSec').hidden=b.rank!=='owner';
+      if(!r.ok)return;var b=r.body;$('retBtn').hidden=!b.retired;$('ownSec').hidden=b.rank!=='owner';var rs2=$('rwSec');if(rs2)rs2.hidden=b.rank!=='owner';
       if(b.offer&&!X.open)oOpen(b.offer);
     }).catch(function(){});
   }

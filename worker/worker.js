@@ -234,20 +234,50 @@ export default {
     // ---- subscriber rewards: enter by subscribing on YouTube (checked through the viewer's Google account), monthly draw, claim ----
     if (u.pathname.startsWith('/rewards/')) {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
-      const P = u.pathname, M = req.method, nowD = new Date();
-      const monthKey = d => d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+      const P = u.pathname, M = req.method;
+      // finish any giveaway whose end time has passed: pick one random entered subscriber (not banned)
+      const finishDue = async () => {
+        const due = await env.DB.prepare("SELECT id FROM rewards_draws WHERE status = 'active' AND ends <= ?").bind(Date.now()).all();
+        for (const d of due.results) await finishDraw(d.id);
+      };
+      const finishDraw = async id => {
+        const w = await env.DB.prepare('SELECT e.user_id FROM rewards_entries e WHERE e.user_id NOT IN (SELECT user_id FROM bans WHERE until > ? OR until = 0) ORDER BY RANDOM() LIMIT 1').bind(Date.now()).first();
+        await env.DB.prepare("UPDATE rewards_draws SET status = 'done', winner_id = ?, finished = ? WHERE id = ? AND status = 'active'").bind(w ? w.user_id : null, Date.now(), id).run();
+      };
       if (P === '/rewards/status' && M === 'GET') {
-        const tomorrow = new Date(nowD.getTime() + 864e5);
-        if (tomorrow.getUTCMonth() !== nowD.getUTCMonth()) { // last day of the month (UTC): draw once
-          const mk = monthKey(nowD);
-          if (!await env.DB.prepare('SELECT 1 FROM rewards_winners WHERE month = ?').bind(mk).first()) {
-            const w = await env.DB.prepare('SELECT e.user_id FROM rewards_entries e WHERE e.user_id NOT IN (SELECT user_id FROM bans WHERE until > ?) ORDER BY RANDOM() LIMIT 1').bind(Date.now()).first();
-            if (w) await env.DB.prepare('INSERT OR IGNORE INTO rewards_winners (month, user_id, created) VALUES (?, ?, ?)').bind(mk, w.user_id, Date.now()).run();
-          }
-        }
+        await finishDue();
         const entered = !!await env.DB.prepare('SELECT 1 FROM rewards_entries WHERE user_id = ?').bind(t.id).first();
-        const win = await env.DB.prepare('SELECT month FROM rewards_winners WHERE user_id = ? AND game IS NULL ORDER BY month DESC LIMIT 1').bind(t.id).first();
-        return json({ entered, win: win ? { month: win.month } : null, games: REWARD_GAMES });
+        const act = await env.DB.prepare("SELECT id, ends FROM rewards_draws WHERE status = 'active' ORDER BY id DESC LIMIT 1").first();
+        const win = await env.DB.prepare("SELECT id FROM rewards_draws WHERE winner_id = ? AND game IS NULL AND status = 'done' ORDER BY id DESC LIMIT 1").bind(t.id).first();
+        return json({ entered, active: act ? { ends: act.ends } : null, win: win ? { id: win.id } : null, games: REWARD_GAMES });
+      }
+      if (P.startsWith('/rewards/admin/')) { // owner only: start, end early or cancel a giveaway
+        if ((await rankOf(env, t)) !== 'owner') return json({ error: 'Only the owner can do this.' }, 403);
+        await finishDue();
+        if (P === '/rewards/admin/state' && M === 'GET') {
+          const act = await env.DB.prepare("SELECT id, started, ends FROM rewards_draws WHERE status = 'active' ORDER BY id DESC LIMIT 1").first();
+          const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM rewards_entries').first()).n;
+          const past = await env.DB.prepare("SELECT d.id, d.ends, d.status, d.game, d.claimed, u.username AS winner FROM rewards_draws d LEFT JOIN users u ON u.id = d.winner_id WHERE d.status != 'active' ORDER BY d.id DESC LIMIT 10").all();
+          return json({ active: act || null, entries: n, past: past.results });
+        }
+        if (P === '/rewards/admin/start' && M === 'POST') {
+          let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+          const ends = Number(b.ends);
+          if (!isFinite(ends) || ends < Date.now() + 60000) return json({ error: 'Pick an end time at least a minute from now.' }, 400);
+          if (ends > Date.now() + 400 * 864e5) return json({ error: 'The end time is too far away (1 year at most).' }, 400);
+          if (await env.DB.prepare("SELECT 1 FROM rewards_draws WHERE status = 'active'").first()) return json({ error: 'A giveaway is already running. End or cancel it first.' }, 409);
+          await env.DB.prepare("INSERT INTO rewards_draws (started, ends, by_user, status) VALUES (?, ?, ?, 'active')").bind(Date.now(), Math.round(ends), t.id).run();
+          return json({ ok: true });
+        }
+        if (P === '/rewards/admin/end' && M === 'POST') {
+          let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+          const act = await env.DB.prepare("SELECT id FROM rewards_draws WHERE status = 'active' ORDER BY id DESC LIMIT 1").first();
+          if (!act) return json({ error: 'No giveaway is running.' }, 404);
+          if (b.cancel) await env.DB.prepare("UPDATE rewards_draws SET status = 'cancelled', finished = ? WHERE id = ?").bind(Date.now(), act.id).run();
+          else await finishDraw(act.id);
+          return json({ ok: true });
+        }
+        return json({ error: 'Not found.' }, 404);
       }
       if (P === '/rewards/enter' && M === 'POST') {
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
@@ -278,7 +308,7 @@ export default {
       if (P === '/rewards/claim' && M === 'POST') {
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
         const g = String(b.game || ''); if (!REWARD_GAMES.includes(g)) return json({ error: 'That game has no currency.' }, 400);
-        const r = await env.DB.prepare('UPDATE rewards_winners SET game = ?, claimed = ? WHERE user_id = ? AND game IS NULL').bind(g, Date.now(), t.id).run();
+        const r = await env.DB.prepare("UPDATE rewards_draws SET game = ?, claimed = ? WHERE winner_id = ? AND game IS NULL AND status = 'done'").bind(g, Date.now(), t.id).run();
         if (!r.meta.changes) return json({ error: 'You have no reward to claim.' }, 404);
         return json({ ok: true, game: g });
       }
