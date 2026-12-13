@@ -91,6 +91,7 @@ async function inboxCounts(env, uid) {
   return { messages: m, comments: c, last: row.comment_id };
 }
 const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city'];
+const DAILY_STEP = 10, DAILY_MAX = 500;
 const VC_BONUS = 100; // V Coins for subscribing
 const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
@@ -321,6 +322,31 @@ export default {
         const r = await env.DB.prepare("UPDATE rewards_draws SET game = ?, claimed = ? WHERE winner_id = ? AND game IS NULL AND status = 'done'").bind(g, Date.now(), t.id).run();
         if (!r.meta.changes) return json({ error: 'You have no reward to claim.' }, 404);
         return json({ ok: true, game: g });
+      }
+      return json({ error: 'Not found.' }, 404);
+    }
+
+    // ---- daily V Coins streak: claim once per UTC day, the reward grows each day (10 x streak, up to 500), miss a day and it restarts at day 1 ----
+    if (u.pathname.startsWith('/daily/')) {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      const day = Math.floor(Date.now() / 864e5), P = u.pathname, M = req.method;
+      const reward = n => Math.min(DAILY_MAX, n * DAILY_STEP);
+      const load = async () => {
+        const r = await env.DB.prepare('SELECT streak, last_day FROM daily_claims WHERE user_id = ?').bind(t.id).first();
+        const coins = ((await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 }).coins;
+        const last = r ? r.last_day : -9, streak = r && last >= day - 1 ? r.streak : 0, canClaim = last !== day;
+        return { streak, canClaim, next: streak + 1, reward: reward(streak + 1), coins, nextAt: (day + 1) * 864e5, lost: !!r && last < day - 1 && r.streak > 0, max: DAILY_MAX, step: DAILY_STEP };
+      };
+      if (P === '/daily/state' && M === 'GET') return json(await load());
+      if (P === '/daily/claim' && M === 'POST') {
+        { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
+        const st = await load();
+        if (!st.canClaim) return json({ error: 'You already claimed today. Come back tomorrow!' }, 409);
+        const n = st.next, amt = reward(n);
+        const r = await env.DB.prepare('INSERT INTO daily_claims (user_id, streak, last_day) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET streak = excluded.streak, last_day = excluded.last_day WHERE last_day != excluded.last_day').bind(t.id, n, day).run();
+        if (!r.meta.changes) return json({ error: 'You already claimed today. Come back tomorrow!' }, 409);
+        await env.DB.prepare('INSERT INTO vcoins (user_id, coins) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET coins = coins + excluded.coins').bind(t.id, amt).run();
+        return json({ ok: true, got: amt, ...(await load()) });
       }
       return json({ error: 'Not found.' }, 404);
     }
