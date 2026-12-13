@@ -183,7 +183,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><a class="themebtn" id="vcBadge" href="#daily" hidden title="Your V Coins - open daily rewards"><span>🪙 <b id="vcN">0</b> V Coins</span></a><a class="themebtn" id="vcNav" href="#subrewards">🎁 Subscriber rewards</a><a class="themebtn" id="rwNav" href="#rewards">🏆 Big subscriber rewards</a><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><a class="themebtn" id="vcBadge" href="#daily" hidden title="Your V Coins - open daily rewards"><span>🪙 <b id="vcN">0</b> V Coins</span></a><a class="themebtn" id="vcNav" href="#subrewards">🎁 Subscriber rewards</a><a class="themebtn" id="trNav" href="#trading">🔁 Trading</a><a class="themebtn" id="rwNav" href="#rewards">🏆 Big subscriber rewards</a><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
   </header>
 
   <div id="capBar" role="status" hidden><span id="capBarT"></span><button type="button" id="capBarGo" class="btn ghost">Check again</button><button type="button" id="capBarX" aria-label="Dismiss">&times;</button></div>
@@ -250,6 +250,25 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
       <div id="rqBox" hidden><h4>Ban requests waiting for you</h4><ul id="rqList"></ul></div>
       <div id="myRqBox" hidden><h4>Your ban requests</h4><ul id="myRqList"></ul></div>
       <h4>Current bans</h4><ul id="bnList"></ul>
+    </section>
+  </main>
+
+  <main id="trading" data-view="trading" data-nosnippet>
+    <a class="back" href="#home">&larr; All games</a>
+    <section class="hero">
+      <h2>Trading</h2>
+      <p>Exchange your V Coins for money in a game. <b>10 V Coins = 50</b> game currency. Pick a game to start.</p>
+      <p style="font-size:20px;font-weight:700">🪙 Your V Coins: <span id="trBal">0</span></p>
+      <div id="trGames" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:14px 0"></div>
+      <div id="trBox" hidden style="border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);margin-bottom:12px">
+        <h3 id="trTitle" style="margin:0 0 6px"></h3>
+        <div id="trQuick" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"></div>
+        <label style="display:grid;gap:6px;margin:8px 0">V Coins to spend (multiples of 10)<input id="trAmt" type="number" min="10" step="10" value="10" inputmode="numeric" style="font:16px var(--font-b);padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)"></label>
+        <p id="trGet" style="font-weight:700;margin:6px 0"></p>
+        <button class="btn" id="trGo" type="button">Exchange</button>
+      </div>
+      <p id="trMsg" aria-live="polite" style="min-height:1.6em"></p>
+      <p style="color:var(--dim);font-size:14px">The game currency is added to the save on this device, then syncs to your account. You need to be signed in.</p>
     </section>
   </main>
 
@@ -648,7 +667,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   function show(){
     var h=(location.hash||'').replace('#',''),g=GAMES.filter(function(x){return x.id===h})[0];
     var home=document.getElementById('home'),page=document.getElementById('game'),em=document.getElementById('email');
-    var adm=document.getElementById('admin');adm.classList.remove('on');var rwv=document.getElementById('rewards');rwv.classList.remove('on');var svv=document.getElementById('subrewards');svv.classList.remove('on');var dyv=document.getElementById('daily');dyv.classList.remove('on');
+    var adm=document.getElementById('admin');adm.classList.remove('on');var rwv=document.getElementById('rewards');rwv.classList.remove('on');var svv=document.getElementById('subrewards');svv.classList.remove('on');var dyv=document.getElementById('daily');dyv.classList.remove('on');var trv=document.getElementById('trading');trv.classList.remove('on');
+    if(h==='trading'){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');trv.classList.add('on');document.title='Trading | Void Games';window.scrollTo(0,0);window.dispatchEvent(new Event('vgtrading'));return}
     if(h==='daily'){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');dyv.classList.add('on');document.title='Daily rewards | Void Games';window.scrollTo(0,0);window.dispatchEvent(new Event('vgdaily'));return}
     if(h==='subrewards'){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');svv.classList.add('on');document.title='Subscriber rewards | Void Games';window.scrollTo(0,0);window.dispatchEvent(new Event('vgrewards'));return}var rav=document.getElementById('rewardsadmin');rav.classList.remove('on');
     if(h==='rewardsadmin'&&window.__ADMIN){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');rav.classList.add('on');document.title='Big subscriber rewards admin | Void Games';window.scrollTo(0,0);window.dispatchEvent(new Event('vgrewadmin'));return}
@@ -924,6 +944,34 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   }).catch(function(){})}
   window.addEventListener('vgadmin',load);
 })();
+/* ---- trading: V Coins -> game currency ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)},RATE=5,sel=null,bal=0;
+  function msg(t,bad){var e=$('trMsg');e.textContent=t;e.style.color=bad?'#e5484d':''}
+  function setBal(n){bal=n;$('trBal').textContent=n.toLocaleString();var a=$('vcN'),b=$('vcBal');if(a)a.textContent=n.toLocaleString();if(b)b.textContent=n.toLocaleString()}
+  function preview(){var v=parseInt($('trAmt').value,10)||0;$('trGet').textContent=v>=10&&v%10===0?'You get '+(v*RATE).toLocaleString()+' '+(window.__VCGAMES[sel]||{}).c:'Enter a multiple of 10.'}
+  function pick(id){sel=id;var g=window.__VCGAMES[id];$('trBox').hidden=false;$('trTitle').textContent=g.n+' — '+g.c;msg('');
+    var q=$('trQuick');q.textContent='';[10,50,100,500].forEach(function(n){var b=document.createElement('button');b.type='button';b.className='themebtn';b.textContent=n;b.onclick=function(){$('trAmt').value=n;preview()};q.appendChild(b)});preview();
+    document.querySelectorAll('#trGames button').forEach(function(b){b.style.borderColor=b.dataset.id===id?'var(--accent)':''});$('trBox').scrollIntoView({block:'nearest'})}
+  function draw(){var box=$('trGames');box.textContent='';var list=window.__G||[],cg=window.__VCGAMES||{};
+    list.slice().sort(function(a,b){return (cg[b.id]?1:0)-(cg[a.id]?1:0)}).forEach(function(g){var b=document.createElement('button'),ok=!!cg[g.id];b.type='button';b.dataset.id=g.id;
+      b.style.cssText='text-align:left;padding:12px;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 15px var(--font-b);cursor:'+(ok?'pointer':'not-allowed')+(ok?'':';opacity:.5');
+      b.textContent=g.name;var s=document.createElement('small');s.style.cssText='display:block;font-weight:400;color:var(--dim)';s.textContent=ok?'Trade for '+cg[g.id].c:'No currency to trade';b.appendChild(s);
+      if(ok)b.onclick=function(){pick(g.id)};else b.disabled=true;box.appendChild(b)})}
+  function load(){draw();if(!V.signedIn()){setBal(0);msg('Sign in to trade.');return}
+    V.req('GET','/daily/state').then(function(r){if(r.ok)setBal(r.body.coins)}).catch(function(){})}
+  $('trAmt').addEventListener('input',preview);
+  $('trGo').onclick=function(){
+    if(!V.signedIn()){$('acctBtn').click();return}var g=window.__VCGAMES[sel],v=parseInt($('trAmt').value,10)||0;
+    if(!g)return;if(v<10||v%10){msg('Enter a multiple of 10 V Coins.',1);return}if(v>bal){msg('You only have '+bal.toLocaleString()+' V Coins.',1);return}
+    if(g.check&&!g.check()){msg('Play '+g.n+' once and start a save first, then trade.',1);return}
+    $('trGo').disabled=true;
+    V.req('POST','/trade/exchange',{game:sel,vcoins:v}).then(function(r){$('trGo').disabled=false;
+      if(!r.ok){msg(r.body.error||'Could not trade.',1);return}
+      var ok=false;try{ok=g.add(r.body.got)}catch(e){}setBal(r.body.coins);
+      msg(ok?'Done! +'+r.body.got.toLocaleString()+' '+g.c+' added to '+g.n+'. Open the game to spend it.':'The V Coins were spent but the game save could not be changed on this device. Tell the owner.',!ok)}).catch(function(){$('trGo').disabled=false;msg('Could not reach the server.',1)})};
+  window.addEventListener('vgtrading',function(){$('trBox').hidden=true;msg('');load()});
+})();
 /* ---- daily rewards ---- */
 (function(){
   var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)},tmr=null;
@@ -950,20 +998,21 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 (function(){
   var V=window.VoidSync;if(!V)return;
   var $=function(i){return document.getElementById(i)},GID='692730197310-nj9j332od585l5u6ka78epqtavicgu7q.apps.googleusercontent.com',YT='https://www.youtube.com/@HPD_void?sub_confirmation=1';
-  var BIG=1000000,FRONT=function(k){return function(){return bump(k,'money')}};
+  var BIG=1000000,FRONT=function(k){return function(n){return bump(k,'money',n)}};
   function jget(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
   function jset(k,o){localStorage.setItem(k,JSON.stringify(o))}
-  function bump(k,f){var o=jget(k)||{};o[f]=((o[f]|0)||0)+BIG;jset(k,o);return true}
+  function bump(k,f,n){n=n||BIG;var o=jget(k)||{};o[f]=((o[f]|0)||0)+n;jset(k,o);return true}
   var GAMES={
-    'dodger-2d':{n:'Dodger 2D',c:'coins',add:function(){localStorage.setItem('dodgerCoins',String((parseInt(localStorage.getItem('dodgerCoins'),10)||0)+BIG));return true}},
-    'hide-and-seek':{n:'Hide & Seek',c:'coins',add:function(){var o=jget('hs_save');if(!o||typeof o!=='object')o={coins:0,items:[],modes:['classic'],name:''};o.coins=((o.coins|0)||0)+BIG;jset('hs_save',o);return true}},
+    'dodger-2d':{n:'Dodger 2D',c:'coins',add:function(n){n=n||BIG;localStorage.setItem('dodgerCoins',String((parseInt(localStorage.getItem('dodgerCoins'),10)||0)+n));return true}},
+    'hide-and-seek':{n:'Hide & Seek',c:'coins',add:function(n){n=n||BIG;var o=jget('hs_save');if(!o||typeof o!=='object')o={coins:0,items:[],modes:['classic'],name:''};o.coins=((o.coins|0)||0)+n;jset('hs_save',o);return true}},
     'void-front':{n:'Void Front',c:'money',add:FRONT('voidFront.v1')},
     'void-front-1916':{n:'Void Front 1916',c:'money',add:FRONT('voidFront1916.v1')},
     'void-front-3':{n:'Void Front 3',c:'money',add:FRONT('voidFront3.v1')},
     'void-front-nuclear-war':{n:'Void Front: Nuclear War',c:'money',add:FRONT('voidFront4.v1')},
     'battle-front-worldwide-warfare':{n:'Battle Front: Worldwide Warfare',c:'money',add:FRONT('voidFront5.v1')},
-    'void-city':{n:'Void City',c:'coins',check:function(){return slot()!==null},add:function(){var k=slot();if(k===null)return false;bump(k,'coins');return true}}
+    'void-city':{n:'Void City',c:'coins',check:function(){return slot()!==null},add:function(n){var k=slot();if(k===null)return false;bump(k,'coins',n);return true}}
   };
+  window.__VCGAMES=GAMES;
   function slot(){var best=null;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^voidCity\.slot\.\d+$/.test(k)&&(best===null||k<best)&&jget(k))best=k}}catch(e){}return best}
   var tok='',poll=null,win=null,entered=false,kind='big',mid='rwMsg',coins=0,granted=false;
   function msg(t,bad){var e=$(mid);e.textContent=t;e.style.color=bad?'#e5484d':''}

@@ -91,6 +91,7 @@ async function inboxCounts(env, uid) {
   return { messages: m, comments: c, last: row.comment_id };
 }
 const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city'];
+const TRADE_RATE = 5;
 const DAILY_STEP = 10, DAILY_MAX = 500;
 const VC_BONUS = 100; // V Coins for subscribing
 const INVITE_MS = 30 * 60000;
@@ -349,6 +350,22 @@ export default {
         return json({ ok: true, got: amt, ...(await load()) });
       }
       return json({ error: 'Not found.' }, 404);
+    }
+
+    // ---- trading: spend V Coins on game currency (10 V Coins = 50 currency) ----
+    if (u.pathname === '/trade/exchange' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const g = String(b.game || ''), v = Number(b.vcoins);
+      if (!REWARD_GAMES.includes(g)) return json({ error: 'That game has no currency to trade for.' }, 400);
+      if (!Number.isInteger(v) || v < 10 || v % 10 || v > 100000) return json({ error: 'Trade a multiple of 10 V Coins.' }, 400);
+      if (await tooMany(env, 'tr:' + t.id, 40, 36e5)) return json({ error: 'Too many trades. Try again later.' }, 429);
+      const r = await env.DB.prepare('UPDATE vcoins SET coins = coins - ? WHERE user_id = ? AND coins >= ?').bind(v, t.id, v).run();
+      if (!r.meta.changes) return json({ error: 'You do not have enough V Coins.' }, 400);
+      await note(env, 'tr:' + t.id);
+      const left = ((await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 }).coins;
+      return json({ ok: true, game: g, spent: v, got: v * TRADE_RATE, coins: left });
     }
 
     if (u.pathname === '/auth/config' && req.method === 'GET') return json({ emailVerify: mailOn(env), google: !!env.GOOGLE_CLIENT_ID });
