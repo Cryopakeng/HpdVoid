@@ -20,9 +20,16 @@ button:active{transform:scale(.97)}
 <div id="hud"><span id="hr" style="color:#ffd84a">⚡ 1.0x</span><span id="hl">Level 1</span><span style="width:60px"></span></div>
 <div id="fl"></div>
 <div id="ov"><div class="card"><h1 id="t">GATE RUSH</h1><p id="p"></p><button id="go" type="button">Play</button><p id="best" style="font-size:13px;opacity:.75"></p></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(()=>{
+(function(){var ov=function(m){var p=document.getElementById('p');if(p)p.textContent=m};
+window.__grBoot=function(){try{window.__grMain()}catch(e){ov('Could not start 3D: '+(e&&e.message||e)+'. Try another browser or enable hardware acceleration.');console.error(e)}};
+function load(u,next){var s=document.createElement('script');s.src=u;s.onload=function(){window.__grBoot()};s.onerror=function(){next?next():ov('Could not load the 3D engine. Check your connection and reload.')};document.head.appendChild(s)}
+window.__grLoad=function(){load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',function(){load('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js')})};
+document.getElementById('go').onclick=function(){ov('Loading 3D engine\u2026')};
+})();
+</script>
+<script>
+window.__grMain=function(){
 'use strict';
 const $=id=>document.getElementById(id),cv=$('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
@@ -170,5 +177,5 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!document.hidden)update(dt);render(dt);requestAnimationFrame(loop)}
 makeWorld(200);requestAnimationFrame(loop);
 window.__gr={st:()=>({state,n,level,dist,rate,objs:objs.length}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)}};
-})();
+};window.__grLoad();
 </script></body></html>
