@@ -478,8 +478,11 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
         <h3 style="margin:16px 0 6px;font-size:16px">Sign-in methods</h3>
     <div id="stM">
       <div class="note" id="stEmS"></div>
-      <form id="stEm" autocomplete="off" hidden><label>Add your email<input id="stEmV" type="email" maxlength="120" autocomplete="email"></label><label id="stEmCL" hidden>6-digit code from your email<input id="stEmC" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:.4em;text-align:center"></label><p class="err" id="stEmE" role="alert"></p><button class="btn" type="submit" id="stEmB">Send code</button></form>
+      <button class="btn ghost" type="button" id="stEmCh" hidden style="margin-bottom:8px">Change email</button>
+      <form id="stEm" autocomplete="off" hidden><label id="stEmVL">Add your email<input id="stEmV" type="email" maxlength="120" autocomplete="email"></label><label id="stEmPL" hidden>Current password<input id="stEmP" type="password" autocomplete="current-password"></label><label id="stEmCL" hidden>6-digit code from your email<input id="stEmC" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:.4em;text-align:center"></label><p class="err" id="stEmE" role="alert"></p><button class="btn" type="submit" id="stEmB">Send code</button></form>
       <div class="note" id="stGoS" style="margin-top:10px"></div>
+      <button class="btn ghost" type="button" id="stGoCh" hidden>Change Google account</button>
+      <label id="stGPL" hidden>Current password<input id="stGP" type="password" autocomplete="current-password"></label>
       <div id="stGBtn" style="min-height:44px;margin-top:6px" hidden></div><p class="err" id="stGoE" role="alert"></p>
     </div>
 <p style="margin-top:16px"><button class="btn" id="acSave" type="button">Save now</button> <button class="btn ghost" id="acOut" type="button">Sign out</button></p>
@@ -1414,27 +1417,34 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
 /* ---- account settings: email and Google ---- */
 (function(){
   var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};if(!$('stEm'))return;
-  var info={email:null,google:false,mailOn:true},step=0,GID='692730197310-nj9j332od585l5u6ka78epqtavicgu7q.apps.googleusercontent.com',gDone=false;
+  var info={email:null,google:false,mailOn:true,hasPw:true},step=0,chEm=false,chGo=false,GID='692730197310-nj9j332od585l5u6ka78epqtavicgu7q.apps.googleusercontent.com',gDone=false;
   function paint(){
     $('stEmS').textContent=info.email?(info.hasPw?'\u2713 Signed in with email ('+info.email+')':'\u2713 Email added ('+info.email+')'):'';
-    $('stEm').hidden=!!info.email||!info.mailOn;
+    $('stEmCh').hidden=!(info.email&&info.mailOn&&!chEm);
+    $('stEm').hidden=!info.mailOn||(!!info.email&&!chEm);
+    $('stEmVL').firstChild.nodeValue=info.email?'New email':'Add your email';
+    $('stEmPL').hidden=!(info.email&&info.hasPw);
     $('stGoS').textContent=info.google?'\u2713 Signed in with Google':'Google is not linked yet.';
-    $('stGBtn').hidden=info.google;
-    if(!info.google)drawG()}
+    $('stGoCh').hidden=!(info.google&&!chGo);
+    $('stGPL').hidden=!(info.google&&chGo&&info.hasPw);
+    $('stGBtn').hidden=info.google&&!chGo;
+    if(!$('stGBtn').hidden)drawG()}
   function drawG(){if(gDone||!window.google||!google.accounts||!google.accounts.id)return;
     try{google.accounts.id.renderButton($('stGBtn'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',width:260});gDone=true}catch(e){}}
-  var tries=0,tm=setInterval(function(){drawG();if(gDone||++tries>40)clearInterval(tm)},500);
-  window.__gLink=function(cred){$('stGoE').textContent='';V.req('POST','/account/google',{credential:cred}).then(function(r){
-    if(!r.ok){$('stGoE').textContent=r.body.error||'Could not link Google.';return}load()}).catch(function(){$('stGoE').textContent='Could not reach the server.'})};
+  var tries=0,tm=setInterval(function(){if(!$('stGBtn').hidden)drawG();if(gDone||++tries>40)clearInterval(tm)},500);
+  $('stEmCh').onclick=function(){chEm=true;step=0;$('stEmCL').hidden=true;$('stEmB').textContent='Send code';$('stEmE').textContent='';paint()};
+  $('stGoCh').onclick=function(){chGo=true;$('stGoE').textContent='';paint()};
+  window.__gLink=function(cred){$('stGoE').textContent='';V.req('POST','/account/google',{credential:cred,password:$('stGP').value}).then(function(r){
+    if(!r.ok){$('stGoE').textContent=r.body.error||'Could not link Google.';return}chGo=false;$('stGP').value='';load()}).catch(function(){$('stGoE').textContent='Could not reach the server.'})};
   function load(){if(!V.signedIn())return;V.req('GET','/auth/me').then(function(r){if(!r.ok)return;info={email:r.body.email,hasPw:r.body.hasPw!==false,google:!!r.body.google,mailOn:r.body.mailOn!==false};paint()}).catch(function(){})}
-  $('acctBtn').addEventListener('click',function(){step=0;$('stEmCL').hidden=true;$('stEmB').textContent='Send code';load()});
+  $('acctBtn').addEventListener('click',function(){step=0;chEm=chGo=false;$('stEmCL').hidden=true;$('stEmB').textContent='Send code';$('stEmE').textContent='';load()});
   load();V.onchange(load);
   $('stEm').onsubmit=function(e){e.preventDefault();var b=$('stEmB'),er=$('stEmE');er.textContent='';er.style.color='';b.disabled=true;
-    if(step===0){V.req('POST','/account/email/start',{email:$('stEmV').value.trim()}).then(function(r){b.disabled=false;
+    if(step===0){V.req('POST','/account/email/start',{email:$('stEmV').value.trim(),password:$('stEmP').value}).then(function(r){b.disabled=false;
       if(!r.ok){er.textContent=r.body.error||'Could not send the code.';return}
       step=1;$('stEmCL').hidden=false;b.textContent='Verify email';er.style.color='#1b7f4a';er.textContent='We sent a 6-digit code to that address. It expires in 10 minutes.'}).catch(function(){b.disabled=false;er.textContent='Could not reach the server.'})}
     else{V.req('POST','/account/email/verify',{code:$('stEmC').value}).then(function(r){b.disabled=false;
       if(!r.ok){er.textContent=r.body.error||'Wrong code.';return}
-      $('stEmC').value='';step=0;$('stEmCL').hidden=true;b.textContent='Send code';load()}).catch(function(){b.disabled=false;er.textContent='Could not reach the server.'})}};
+      $('stEmC').value='';$('stEmP').value='';$('stEmV').value='';step=0;chEm=false;$('stEmCL').hidden=true;b.textContent='Send code';load()}).catch(function(){b.disabled=false;er.textContent='Could not reach the server.'})}};
 })();
 </script>

@@ -894,7 +894,12 @@ export default {
       const email = String(b.email || '').trim().toLowerCase();
       if (!EMAIL_RE.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
       const me = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(t.id).first();
-      if (me && me.email) return json({ error: 'Your account already has an email.' }, 400);
+      if (me && me.email) { // changing an existing email: confirm with the current password first
+        if (me.email === email) return json({ error: 'That is already your email.' }, 400);
+        const pc = await checkPw(env, t.id, b.password);
+        if (pc === 'slow') return json({ error: 'Too many wrong passwords. Wait 10 minutes and try again.' }, 429);
+        if (pc === 'wrong') return json({ error: 'Your current password is wrong.' }, 401);
+      }
       if (await tooMany(env, 'emc:' + t.id, 5, 36e5)) return json({ error: 'Too many tries. Try again in an hour.' }, 429);
       if (await tooMany(env, 'mail:' + email, 3, 36e5)) return json({ error: 'A code was already sent to that email a few times. Try again in an hour.' }, 429);
       if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first()) return json({ error: 'That email is already used by another account.' }, 409);
@@ -913,7 +918,7 @@ export default {
       if (!row || row.expires < Date.now()) return json({ error: 'That code expired. Request a new one.' }, 400);
       if (row.tries >= 5) { await env.DB.prepare('DELETE FROM email_change WHERE user_id = ?').bind(t.id).run(); return json({ error: 'Too many wrong tries. Request a new code.' }, 429); }
       if (!same(await codeHash(env, row.email, code), row.code_hash)) { await env.DB.prepare('UPDATE email_change SET tries = tries + 1 WHERE user_id = ?').bind(t.id).run(); return json({ error: 'Wrong code. Check the email and try again.' }, 400); }
-      try { await env.DB.prepare('UPDATE users SET email = ? WHERE id = ? AND email IS NULL').bind(row.email, t.id).run(); }
+      try { await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(row.email, t.id).run(); }
       catch (e) { return json({ error: 'That email was just taken by another account.' }, 409); }
       await env.DB.prepare('DELETE FROM email_change WHERE user_id = ?').bind(t.id).run();
       return json({ ok: true, email: maskEmail(row.email) });
@@ -924,9 +929,15 @@ export default {
       const g = await verifyGoogle(env, b.credential);
       if (!g) return json({ error: 'Google sign-in failed. Try again.' }, 401);
       const mine = await env.DB.prepare('SELECT sub FROM google_links WHERE user_id = ?').bind(t.id).first();
-      if (mine) return json({ error: 'Your account already has a Google account linked.' }, 400);
+      if (mine) { // changing the linked Google account: confirm with the current password first
+        if (mine.sub === g.sub) return json({ error: 'That Google account is already linked.' }, 400);
+        const pc = await checkPw(env, t.id, b.password);
+        if (pc === 'slow') return json({ error: 'Too many wrong passwords. Wait 10 minutes and try again.' }, 429);
+        if (pc === 'wrong') return json({ error: 'Your current password is wrong.' }, 401);
+      }
       const other = await env.DB.prepare('SELECT user_id FROM google_links WHERE sub = ?').bind(g.sub).first();
       if (other) return json({ error: 'That Google account is already used by another account.' }, 409);
+      if (mine) await env.DB.prepare('DELETE FROM google_links WHERE user_id = ?').bind(t.id).run();
       await env.DB.prepare('INSERT INTO google_links (sub, user_id) VALUES (?, ?)').bind(g.sub, t.id).run();
       if (g.email && g.email_verified) { try { await env.DB.prepare('UPDATE users SET email = ? WHERE id = ? AND email IS NULL').bind(String(g.email).toLowerCase(), t.id).run(); } catch (e) {} }
       return json({ ok: true });
