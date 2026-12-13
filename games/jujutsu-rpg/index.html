@@ -3170,6 +3170,7 @@ async function begin(s,needOnline){
  if(sv){newPlayer(name,'base');Object.assign(P,{lvl:sv.lvl,xp:sv.xp,gold:sv.gold,pots:sv.pots,vow:sv.vow,gear:sv.gear,quest:sv.quest,qp:sv.qp,kills:sv.kills||0,techs:sv.techs||[],tech:sv.tech??-1,rolls:sv.rolls||0,traits:sv.traits||[],trait:sv.trait??-1,trolls:sv.trolls||0,skills:sv.skills||{},mvLv:sv.mvLv||{},traitLv:sv.traitLv||{},wq:sv.wq||{},fing:sv.fing||[],hq:sv.hq||{},atkStyle:sv.atkStyle||'ranger',rkills:sv.rkills||0,sniper:!!sv.sniper,snipeBuy:!!sv.snipeBuy,dashBuy:!!sv.dashBuy,switchBuy:!!sv.switchBuy,friend:sv.friend||null,allies:sv.allies||[],domainLearned:!!sv.domainLearned,token:token});if(spentPts()>P.lvl-1)P.skills={};recalc();P.hp=P.maxhp;P.ce=P.maxce}
  else newPlayer(name,'base');
  P.token=token;
+ try{const pg=parseInt(localStorage.getItem('jjk_pending_gold'),10)||0;if(pg>0){P.gold+=pg;localStorage.removeItem('jjk_pending_gold');setTimeout(()=>{try{toast('+'+pg.toLocaleString()+' gold from V Coin trading','#ffd166');save()}catch(e){}},1500)}}catch(e){}
  if(sv&&sv.admin&&isAdminName())adminEnable(true);   // the checkbox was left on last time
  P.allies=((net.ok&&net.allies)?net.allies:(P.allies||[])).map(n=>String(n).toLowerCase());   // online: the server owns the alliance list
  initBots();chatLog.length=0;
