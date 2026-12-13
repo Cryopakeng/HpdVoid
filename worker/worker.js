@@ -199,6 +199,7 @@ export default {
       if (!name) return json({ error: 'Please enter your name.' }, 400);
       if (!EMAIL_RE.test(email)) return json({ error: 'Enter a valid email address so we can reply.' }, 400);
       if (message.length < 10) return json({ error: 'Please write a little more (at least 10 characters).' }, 400);
+      { const bad = badComment(name + '\n' + message + '\n' + topic); if (bad) return json({ error: bad.replace('comments', 'messages') }, 400); }
       if (await tooMany(env, 'ct:' + ip, 3, 36e5)) return json({ error: 'You sent a few messages already. Please try again later.' }, 429);
       if (await tooMany(env, 'cte:' + email, 3, 864e5)) return json({ error: 'You sent a few messages already today. Please try again tomorrow.' }, 429);
       { const bad = await verifyCaptcha(env, b.captcha, ip, 'contact'); if (bad) return json({ error: bad }, 400); }
