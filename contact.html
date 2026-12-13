@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Contact - Void Games</title><meta name="description" content="Contact Void Games: send a message about a bug, your account, a report or a suggestion.">
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="canonical" href="https://hpdvoid.com/contact.html">
-<style>:root{--bg:#f6f2ff;--fg:#1a1030;--dim:#5b4f78;--line:#d9cff2;--accent:#6a3df0}@media(prefers-color-scheme:dark){:root{--bg:#0b0618;--fg:#efe9ff;--dim:#a99fc7;--line:#2c2150;--accent:#a98bff}}
+<script>(function(){var t=null;try{t=localStorage.getItem('vg_theme')}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t)})();</script><style>:root[data-theme=light]{color-scheme:light;--bg:#f6f2ff;--fg:#1a1030;--dim:#5b4f78;--line:#d9cff2;--accent:#6a3df0}:root[data-theme=dark]{color-scheme:dark;--bg:#0b0618;--fg:#efe9ff;--dim:#a99fc7;--line:#2c2150;--accent:#a98bff}:root{--bg:#f6f2ff;--fg:#1a1030;--dim:#5b4f78;--line:#d9cff2;--accent:#6a3df0}@media(prefers-color-scheme:dark){:root{--bg:#0b0618;--fg:#efe9ff;--dim:#a99fc7;--line:#2c2150;--accent:#a98bff}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
 a{color:var(--accent)}h1{font-size:30px;margin:.2em 0}h2{font-size:19px;margin:1.6em 0 .3em}p,li{color:var(--fg)}small,.dim{color:var(--dim)}nav a{font-weight:600;text-decoration:none}form{display:grid;gap:14px;margin-top:18px}label{display:grid;gap:6px;font-weight:600;font-size:15px}input,select,textarea{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel,transparent);color:var(--fg);font:16px/1.4 system-ui,sans-serif}textarea{min-height:160px;resize:vertical}
 select option{background:var(--bg);color:var(--fg)}:root{color-scheme:light dark}
@@ -33,7 +33,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   var $=function(i){return document.getElementById(i)},V=window.VoidSync,st=$('cStatus');
   function show(cls,t){st.className='msg '+cls;st.textContent=t}
   var RCK2='6LdG-kIuAAAAALCmvGm6nyns77q2sL9SAQ-j9FjN',tok2='',wid=null;
-  if(V)V.captchaReady().then(function(){window.grecaptcha.ready(function(){wid=window.grecaptcha.render('cBox',{sitekey:RCK2,callback:function(t){tok2=t},'expired-callback':function(){tok2=''}})})}).catch(function(){$('cBox').textContent='Could not load the robot check. Turn off any blocker and refresh.'});
+  if(V)V.captchaReady().then(function(){window.grecaptcha.ready(function(){wid=window.grecaptcha.render('cBox',{sitekey:RCK2,theme:document.documentElement.getAttribute('data-theme')==='light'?'light':'dark',callback:function(t){tok2=t},'expired-callback':function(){tok2=''}})})}).catch(function(){$('cBox').textContent='Could not load the robot check. Turn off any blocker and refresh.'});
   $('cMsg').addEventListener('input',function(){$('cCount').textContent=this.value.length+'/3000'});
   $('cf').addEventListener('submit',function(e){
     e.preventDefault();st.className='';st.textContent='';
