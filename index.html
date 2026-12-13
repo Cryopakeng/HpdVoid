@@ -112,6 +112,8 @@ dialog#notif .err,dialog#friends .err{color:#ff6b6b;min-height:1.2em;font-size:1
 #ntList small,#frList small,#frRes small{display:block;color:var(--dim)}#ntList li .acts,#frList li .acts,#frRes li .acts{display:flex;gap:6px}#ntList button,#frList button,#frRes button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 10px;cursor:pointer}#frSearch{display:flex;gap:8px;margin:0 0 10px}#frSearch input{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:15px var(--font-b)}#frSearch button{padding:9px 14px;border-radius:10px;border:0;background:var(--accent);color:#fff;font:600 14px var(--font-b);cursor:pointer}#frRes{margin-bottom:10px}dialog#friends h3{margin:14px 0 8px;font-size:15px;color:var(--dim)}#frList{max-height:34vh}#frRes .ok,#frList .ok,#ntList .ok{background:var(--accent);color:#fff;border-color:var(--accent)}
 .themebtn .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;text-align:center}.themebtn .dot[hidden]{display:none}
 .themebtn[hidden]{display:none}
+.tabsw{position:relative}#tabsMenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;gap:6px;min-width:230px;max-width:calc(100vw - 24px);padding:10px;background:var(--panel,var(--bg));border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0008}#tabsMenu[hidden]{display:none}
+#tabsMenu .themebtn{display:flex;align-items:center;text-align:left;border-radius:10px;width:100%;box-sizing:border-box;margin:0}#tabsMenu .themebtn[hidden]{display:none}
 .nav{display:flex;align-items:center;gap:10px}
 .navlink{font:600 14px var(--font-b);color:var(--fg);border:1px solid var(--accent);border-radius:999px;padding:6px 14px}
 .navlink:hover{background:var(--panel2)}
@@ -183,7 +185,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><a class="themebtn" id="vcBadge" href="#daily" hidden title="Your V Coins - open daily rewards"><span>🪙 <b id="vcN">0</b> V Coins</span></a><a class="themebtn" id="vcNav" href="#subrewards">🎁 Subscriber rewards</a><a class="themebtn" id="trNav" href="#trading">🔁 Trading</a><a class="themebtn" id="rwNav" href="#rewards">🏆 Big subscriber rewards</a><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button><div class="tabsw" id="tabsW"><button class="themebtn" id="tabsBtn" type="button" aria-haspopup="true" aria-expanded="false">☰ Tabs</button><div id="tabsMenu" role="menu" hidden><a class="themebtn" id="vcBadge" href="#daily" hidden title="Your V Coins - open daily rewards"><span>🪙 <b id="vcN">0</b> V Coins</span></a><a class="themebtn" id="vcNav" href="#subrewards">🎁 Subscriber rewards</a><a class="themebtn" id="trNav" href="#trading">🔁 Trading</a><a class="themebtn" id="rwNav" href="#rewards">🏆 Big subscriber rewards</a></div></div></nav>
   </header>
 
   <div id="capBar" role="status" hidden><span id="capBarT"></span><button type="button" id="capBarGo" class="btn ghost">Check again</button><button type="button" id="capBarX" aria-label="Dismiss">&times;</button></div>
@@ -1362,5 +1364,14 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     }).catch(function(){});
   }
   V.onchange(me);me();setInterval(function(){if(!document.hidden)me()},15000);
+})();
+</script>
+<script>
+(function(){var b=document.getElementById('tabsBtn'),m=document.getElementById('tabsMenu'),w=document.getElementById('tabsW');if(!b||!m)return;
+function set(o){m.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');b.textContent=(o?'\u2715':'\u2630')+' Tabs'}
+b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden)});
+m.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});
+document.addEventListener('click',function(e){if(!m.hidden&&!w.contains(e.target))set(false)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){set(false);b.focus()}});
 })();
 </script>
