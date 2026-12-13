@@ -485,7 +485,17 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
       <label id="stGPL" hidden>Current password<input id="stGP" type="password" autocomplete="current-password"></label>
       <div id="stGBtn" style="min-height:44px;margin-top:6px" hidden></div><p class="err" id="stGoE" role="alert"></p>
     </div>
-<p style="margin-top:16px"><button class="btn" id="acSave" type="button">Save now</button> <button class="btn ghost" id="acOut" type="button">Sign out</button></p>
+<h3 style="margin:16px 0 6px;font-size:16px">Your accounts</h3>
+    <p class="note" style="margin:0 0 6px">Tap an account to switch to it. Each account has its own progress.</p>
+    <ul id="xaL" style="list-style:none;margin:0;padding:0;display:grid;gap:6px"></ul>
+    <button class="btn ghost" type="button" id="xaAdd" style="margin-top:8px">Add extra account</button>
+    <form id="xaF" autocomplete="off" hidden><label>Username for the new account<input id="xaU" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required></label><label>Password<input id="xaP" type="password" autocomplete="new-password" minlength="8" required></label>
+      <input id="xaW" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <p class="note" style="margin:0 0 6px">Extra accounts have no email, so a forgotten password can&rsquo;t be reset. You can have up to 5 accounts, and a ban applies to all of them.</p><p class="err" id="xaE" role="alert"></p><button class="btn" type="submit" id="xaB">Create account</button></form>
+    <h3 style="margin:16px 0 6px;font-size:16px">Emails</h3>
+    <label style="display:flex;align-items:center;gap:10px;margin:0"><input type="checkbox" id="stMail" style="width:22px;height:22px;flex:none"><span>Send me emails (such as new friend alerts)</span></label>
+    <p class="note" style="margin:6px 0 0">Turning this off stops these emails. Codes you ask for, like sign-in, password reset or email change codes, are still sent.</p>
+    <p style="margin-top:16px"><button class="btn" id="acSave" type="button">Save now</button> <button class="btn ghost" id="acOut" type="button">Sign out</button></p>
   </div>
 </dialog>
 <script>
@@ -1447,5 +1457,37 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
     else{V.req('POST','/account/email/verify',{code:$('stEmC').value}).then(function(r){b.disabled=false;
       if(!r.ok){er.textContent=r.body.error||'Wrong code.';return}
       $('stEmC').value='';$('stEmP').value='';$('stEmV').value='';step=0;chEm=false;$('stEmCL').hidden=true;b.textContent='Send code';load()}).catch(function(){b.disabled=false;er.textContent='Could not reach the server.'})}};
+})();
+</script>
+<script>
+/* ---- settings: extra accounts and email preference ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};if(!$('xaL'))return;
+  function row(a){var li=document.createElement('li');li.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px';
+    var av=document.createElement('span');av.textContent=a.username.charAt(0).toUpperCase();av.style.cssText='width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 16px system-ui,sans-serif;flex:none;background:'+(a.color||'#7a2fe0');li.appendChild(av);
+    var d=document.createElement('div');d.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';var b=document.createElement('b');b.textContent=a.username;d.appendChild(b);
+    var sm=document.createElement('small');sm.style.cssText='display:block;color:var(--dim)';sm.textContent=(a.main?'Main account':'Extra account')+(a.current?' \u00b7 signed in':'');d.appendChild(sm);li.appendChild(d);
+    if(!a.current){var bt=document.createElement('button');bt.type='button';bt.className='btn ghost';bt.textContent='Switch';bt.style.cssText='min-height:40px;padding:0 14px';bt.onclick=function(){sw(a.username,bt)};li.appendChild(bt)}
+    return li}
+  function load(){if(!V.signedIn())return;V.req('GET','/account/extra').then(function(r){if(!r.ok)return;var ul=$('xaL');ul.textContent='';r.body.accounts.forEach(function(a){ul.appendChild(row(a))})}).catch(function(){})}
+  function sw(name,bt){bt.disabled=true;$('xaE').textContent='';
+    V.syncNow().then(function(ok){
+      if(!ok&&!confirm('Your current progress could not be saved to its account right now. Switch anyway?')){bt.disabled=false;return}
+      return V.req('POST','/account/extra/switch',{username:name}).then(function(r){
+        if(!r.ok){bt.disabled=false;$('xaE').textContent=r.body.error||'Could not switch.';$('xaE').hidden=false;return}
+        try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('vg_')!==0)ks.push(k)}ks.forEach(function(k){localStorage.removeItem(k)});
+          ['vg_base','vg_hash','vg_color'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem('vg_token',r.body.token);localStorage.setItem('vg_user',r.body.username)}catch(e){}
+        return V.adopt(function(){return 'cloud'}).then(function(){location.reload()})})})
+    .catch(function(){bt.disabled=false})}
+  $('xaAdd').onclick=function(){$('xaF').hidden=!$('xaF').hidden;$('xaE').textContent=''};
+  $('xaF').onsubmit=function(e){e.preventDefault();var b=$('xaB'),er=$('xaE');er.textContent='';er.style.color='';b.disabled=true;
+    V.captcha('signup').catch(function(){return ''}).then(function(tok){return V.req('POST','/account/extra/create',{username:$('xaU').value.trim(),password:$('xaP').value,website:$('xaW').value,captcha:tok})}).then(function(r){b.disabled=false;
+      if(!r.ok){er.textContent=r.body.error||'Could not create the account.';return}
+      $('xaU').value=$('xaP').value='';$('xaF').hidden=true;load()}).catch(function(){b.disabled=false;er.textContent='Could not reach the server.'})};
+  $('stMail').onchange=function(){var on=this.checked;V.req('POST','/account/mail',{off:!on})};
+  function loadMail(){if(!V.signedIn())return;V.req('GET','/auth/me').then(function(r){if(r.ok)$('stMail').checked=!r.body.mailOff}).catch(function(){})}
+  function all(){load();loadMail()}
+  $('acctBtn').addEventListener('click',function(){$('xaF').hidden=true;$('xaE').textContent='';all()});
+  all();V.onchange(all);
 })();
 </script>

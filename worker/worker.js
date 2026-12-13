@@ -34,8 +34,8 @@ const maskEmail = e => { const [a, b] = String(e).split('@'); return (a.slice(0,
 const LEVEL = { owner: 3, trusted: 2, admin: 1 };
 const lvl = r => LEVEL[r] || 0;
 const PERM = 4102444800000; // "permanent" = year 2100
-async function activeBan(env, userId) {
-  return await env.DB.prepare('SELECT until, reason FROM bans WHERE user_id = ? AND until > ?').bind(userId, Date.now()).first();
+async function activeBan(env, userId) { // a ban also covers the person's linked extra accounts
+  return await env.DB.prepare('SELECT until, reason FROM bans WHERE until > ? AND (user_id = ? OR user_id IN (SELECT user_id FROM acct_group WHERE grp = (SELECT grp FROM acct_group WHERE user_id = ?))) ORDER BY until DESC LIMIT 1').bind(Date.now(), userId, userId).first();
 }
 async function rankOfName(env, row) { return rankOf(env, { id: row.id, name: row.username }); }
 function validDuration(d) { d = Number(d); return Number.isFinite(d) && (d === 0 || (d >= 60000 && d <= 3.2e10)) ? d : null; }
@@ -179,8 +179,8 @@ const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 async function emailNewFriend(env, userId, friendName) {
   if (!mailOn(env)) return;
   try {
-    const row = await env.DB.prepare('SELECT username, email FROM users WHERE id = ?').bind(userId).first();
-    if (!row || !row.email) return;
+    const row = await env.DB.prepare('SELECT username, email, mail_off FROM users WHERE id = ?').bind(userId).first();
+    if (!row || !row.email || row.mail_off) return;
     const n = escHtml(friendName);
     await sendMail(env, row.email, n + ' is now your friend on Void Games',
       '<div style="font-family:system-ui,sans-serif;max-width:460px;margin:auto"><h2>You have a new friend!</h2><p>Hi ' + escHtml(row.username) + ', <b>' + n + '</b> is now on your friends list on Void Games.</p><p>Open <a href="https://hpdvoid.com">hpdvoid.com</a> and press <b>Friends</b> to invite them to a game.</p><p style="color:#888;font-size:12px">You get this email because you have an account at hpdvoid.com.</p></div>',
@@ -943,6 +943,54 @@ export default {
       return json({ ok: true });
     }
 
+    if (u.pathname === '/account/mail' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      await env.DB.prepare('UPDATE users SET mail_off = ? WHERE id = ?').bind(b.off ? 1 : 0, t.id).run();
+      return json({ ok: true, off: !!b.off });
+    }
+    if (u.pathname.startsWith('/account/extra')) {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      const P = u.pathname;
+      const groupOf = async id => { const r = await env.DB.prepare('SELECT grp FROM acct_group WHERE user_id = ?').bind(id).first(); return r ? r.grp : null; };
+      const list = async id => {
+        const g = await groupOf(id);
+        if (g === null) return [{ username: t.name, color: null, current: true }];
+        const rows = await env.DB.prepare('SELECT u.id, u.username, u.color FROM acct_group a JOIN users u ON u.id = a.user_id WHERE a.grp = ? ORDER BY u.id').bind(g).all();
+        return rows.results.map(r => ({ username: r.username, color: r.color || null, current: r.id === id, main: r.id === g }));
+      };
+      if (P === '/account/extra' && req.method === 'GET') return json({ accounts: await list(t.id) });
+      if (P === '/account/extra/create' && req.method === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        if (b.website) return json({ error: 'Bad request.' }, 400);
+        const name = String(b.username || '').trim(), pw = String(b.password || '');
+        if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) return json({ error: 'Username must be 3-20 letters, numbers, - or _.' }, 400);
+        if (name.toLowerCase() === OWNER.toLowerCase()) return json({ error: 'That username is reserved.' }, 400);
+        if (pw.length < 8 || pw.length > 200) return json({ error: 'Password must be at least 8 characters.' }, 400);
+        if (await tooMany(env, 'xa:' + ip, 6, 36e5)) return json({ error: 'Too many new accounts from here. Try again later.' }, 429);
+        { const bad = await verifyCaptcha(env, b.captcha, ip, 'signup'); if (bad) return json({ error: bad }, 400); }
+        const cur = await list(t.id);
+        if (cur.length >= 5) return json({ error: 'You can have up to 5 accounts.' }, 400);
+        const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+        let id;
+        try { id = (await env.DB.prepare('INSERT INTO users (username, salt, hash, created) VALUES (?, ?, ?, ?)').bind(name, salt, await hashPw(pw, salt), Date.now()).run()).meta.last_row_id; }
+        catch (e) { return json({ error: 'That username is taken.' }, 409); }
+        const g = (await groupOf(t.id)) ?? t.id;
+        await env.DB.prepare('INSERT OR IGNORE INTO acct_group (user_id, grp) VALUES (?, ?)').bind(g, g).run();
+        await env.DB.prepare('INSERT OR IGNORE INTO acct_group (user_id, grp) VALUES (?, ?)').bind(t.id, g).run();
+        await env.DB.prepare('INSERT INTO acct_group (user_id, grp) VALUES (?, ?)').bind(id, g).run();
+        await note(env, 'xa:' + ip);
+        return json({ ok: true, accounts: await list(t.id) });
+      }
+      if (P === '/account/extra/switch' && req.method === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const g = await groupOf(t.id); if (g === null) return json({ error: 'No linked accounts.' }, 404);
+        const tgt = await env.DB.prepare('SELECT u.id, u.username FROM users u JOIN acct_group a ON a.user_id = u.id WHERE a.grp = ? AND u.username = ? COLLATE NOCASE').bind(g, String(b.username || '').trim()).first();
+        if (!tgt) return json({ error: 'That account is not linked to yours.' }, 404);
+        return json({ token: await makeToken(env, tgt), username: tgt.username });
+      }
+      return json({ error: 'Not found.' }, 404);
+    }
     if (u.pathname === '/auth/me' && req.method === 'GET') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Not signed in.' }, 401);
       const rk = await rankOf(env, t), bn = await activeBan(env, t.id);
@@ -951,9 +999,9 @@ export default {
       const inbox = rk ? await inboxCounts(env, t.id) : null;
       const own = await getOwn(env);
       const off = await env.DB.prepare('SELECT from_id FROM own_transfer WHERE to_id = ? AND to_cap IS NULL AND expires > ?').bind(t.id, Date.now()).first();
-      const colRow = await env.DB.prepare('SELECT color, email, hash FROM users WHERE id = ?').bind(t.id).first();
+      const colRow = await env.DB.prepare('SELECT color, email, hash, mail_off FROM users WHERE id = ?').bind(t.id).first();
       const gl = await env.DB.prepare('SELECT 1 AS o FROM google_links WHERE user_id = ?').bind(t.id).first();
-      return json({ username: t.name, color: (colRow && colRow.color) || null, email: colRow && colRow.email ? maskEmail(colRow.email) : null, google: !!gl, hasPw: !!(colRow && colRow.hash && colRow.hash !== '!'), mailOn: mailOn(env), admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, inbox: inbox ? inbox.messages + inbox.comments : 0, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
+      return json({ username: t.name, color: (colRow && colRow.color) || null, email: colRow && colRow.email ? maskEmail(colRow.email) : null, google: !!gl, mailOff: !!(colRow && colRow.mail_off), hasPw: !!(colRow && colRow.hash && colRow.hash !== '!'), mailOn: mailOn(env), admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, inbox: inbox ? inbox.messages + inbox.comments : 0, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
     if (u.pathname.startsWith('/friends')) {
