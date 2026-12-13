@@ -91,6 +91,7 @@ async function inboxCounts(env, uid) {
   return { messages: m, comments: c, last: row.comment_id };
 }
 const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city'];
+const VC_BONUS = 100; // Void Coins for subscribing
 const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
@@ -249,7 +250,8 @@ export default {
         const entered = !!await env.DB.prepare('SELECT 1 FROM rewards_entries WHERE user_id = ?').bind(t.id).first();
         const act = await env.DB.prepare("SELECT id, ends FROM rewards_draws WHERE status = 'active' ORDER BY id DESC LIMIT 1").first();
         const win = await env.DB.prepare("SELECT id FROM rewards_draws WHERE winner_id = ? AND game IS NULL AND status = 'done' ORDER BY id DESC LIMIT 1").bind(t.id).first();
-        return json({ entered, active: act ? { ends: act.ends } : null, win: win ? { id: win.id } : null, games: REWARD_GAMES });
+        const vc = await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first(), vg = !!await env.DB.prepare('SELECT 1 FROM vc_grants WHERE user_id = ?').bind(t.id).first();
+        return json({ entered, active: act ? { ends: act.ends } : null, win: win ? { id: win.id } : null, games: REWARD_GAMES, coins: vc ? vc.coins : 0, coinGrant: vg });
       }
       if (P.startsWith('/rewards/admin/')) { // owner only: start, end early or cancel a giveaway
         if ((await rankOf(env, t)) !== 'owner') return json({ error: 'Only the owner can do this.' }, 403);
@@ -281,8 +283,10 @@ export default {
       }
       if (P === '/rewards/enter' && M === 'POST') {
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const kind = b.kind === 'coins' ? 'coins' : 'big';
         const tok = String(b.token || ''); if (tok.length < 20 || tok.length > 4000) return json({ error: 'Connect your Google account first.' }, 400);
-        if (await env.DB.prepare('SELECT 1 FROM rewards_entries WHERE user_id = ?').bind(t.id).first()) return json({ ok: true, entered: true });
+        if (kind === 'coins') { if (await env.DB.prepare('SELECT 1 FROM vc_grants WHERE user_id = ?').bind(t.id).first()) return json({ ok: true, entered: true, coins: ((await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 }).coins }); }
+        else if (await env.DB.prepare('SELECT 1 FROM rewards_entries WHERE user_id = ?').bind(t.id).first()) return json({ ok: true, entered: true });
         if (await tooMany(env, 'rw:' + t.id, 60, 36e5)) return json({ error: 'Too many checks. Try again later.' }, 429);
         await note(env, 'rw:' + t.id);
         const H = { authorization: 'Bearer ' + tok };
@@ -300,6 +304,12 @@ export default {
           const sj = await sr.json();
           if (!sr.ok) return json({ error: (sj && sj.error && sj.error.message) || 'YouTube did not answer. Try again.' }, 502);
           if (!sj.items || !sj.items.length) return json({ ok: true, entered: false });
+          if (kind === 'coins') {
+            if (await env.DB.prepare('SELECT 1 FROM vc_grants WHERE sub = ?').bind(ui.sub).first()) return json({ error: 'That Google account already claimed Void Coins with another Void Games account.' }, 409);
+            await env.DB.prepare('INSERT INTO vc_grants (user_id, sub, created) VALUES (?, ?, ?)').bind(t.id, ui.sub, Date.now()).run();
+            await env.DB.prepare('INSERT INTO vcoins (user_id, coins) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET coins = coins + excluded.coins').bind(t.id, VC_BONUS).run();
+            return json({ ok: true, entered: true, coins: ((await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 }).coins });
+          }
           if (await env.DB.prepare('SELECT 1 FROM rewards_entries WHERE sub = ?').bind(ui.sub).first()) return json({ error: 'That Google account already entered with another Void Games account.' }, 409);
           await env.DB.prepare('INSERT INTO rewards_entries (user_id, sub, created) VALUES (?, ?, ?)').bind(t.id, ui.sub, Date.now()).run();
           return json({ ok: true, entered: true });
