@@ -525,9 +525,9 @@ export default {
         await env.DB.prepare('INSERT INTO google_links (sub, user_id) VALUES (?, ?)').bind(g.sub, id).run();
         if (g.email && g.email_verified) { try { await env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(String(g.email).toLowerCase(), id).run(); } catch (e) {} }
         await note(env, 'reg:' + ip);
-        link = { id, username: name };
+        link = { id, username: name, fresh: true };
       }
-      return json({ token: await makeToken(env, link), username: link.username });
+      return json({ token: await makeToken(env, link), username: link.username, fresh: !!link.fresh });
     }
 
     if (u.pathname === '/ratings') { // 1-5 star ratings, one per account per game

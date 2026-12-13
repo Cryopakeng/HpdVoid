@@ -161,6 +161,7 @@
     return call('POST', path, body).then(function (r) {
       if (!r.ok) return { ok: false, error: r.body.error || 'Something went wrong. Try again.' };
       set(K.token, r.body.token); set(K.user, r.body.username); del(K.base); del(K.hash);
+      if (path === '/auth/register' || path === '/auth/register/verify' || r.body.fresh) set('vg_tour', '1');   // a brand new account: offer the tour once
       emit(); checkBan();
       return { ok: true, username: r.body.username };
     }).catch(function () { return { ok: false, error: 'Could not reach the server. Check your connection.' } });

@@ -482,6 +482,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     <p class="note" id="acStat">Your progress saves automatically.</p>
     <h3 style="margin:14px 0 6px;font-size:16px">Appearance</h3>
     <div id="stTh" role="radiogroup" aria-label="Theme" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" data-m="light">☀ Light</button><button type="button" class="btn ghost" data-m="dark">☾ Dark</button><button type="button" class="btn ghost" data-m="auto">Match my device</button></div>
+    <h3 style="margin:14px 0 6px;font-size:16px">Website tour</h3>
+    <button type="button" class="btn ghost" id="stTour">Show me how the website works</button>
     <h3 style="margin:14px 0 6px;font-size:16px">Profile colour</h3>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span id="stAv" style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 20px system-ui,sans-serif;background:#7a2fe0">?</span><div id="stSw" style="display:flex;gap:8px;flex-wrap:wrap;flex:1"></div><input id="stCol" type="color" value="#7a2fe0" aria-label="Custom colour" style="width:44px;height:44px;padding:0;border:0;background:none"></div>
     <h3 style="margin:16px 0 6px;font-size:16px">Change username</h3>
@@ -1549,4 +1551,52 @@ window.__bothCaptcha=function(el,action,submit,onTick){
     if(el._w!==undefined){try{window.grecaptcha.reset(el._w)}catch(e){}el._cb=done;return}
     el._cb=done;el.textContent='';
     try{el._w=window.grecaptcha.render(el,{sitekey:RK,theme:document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light',callback:function(t){el._cb(t)},'expired-callback':function(){if(onTick)onTick('')}})}catch(e){el.textContent='Could not load the robot check.'}})},function(){el.textContent='Could not load the robot check. Turn off any blocker and reopen this window.'})};
+/* ---- first-time tour ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;
+  var css=document.createElement('style');css.textContent='#tourHi{position:fixed;z-index:9998;border:3px solid var(--accent,#7c5cff);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;transition:all .25s}#tourBox{position:fixed;z-index:9999;left:50%;transform:translateX(-50%);bottom:16px;width:min(440px,calc(100% - 32px));background:var(--panel,#16161f);color:var(--fg,#fff);border:1px solid var(--line,#333);border-radius:16px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.5)}#tourBox h3{margin:0 0 6px;font-size:17px}#tourBox p{margin:0 0 12px;line-height:1.45;font-size:15px}#tourBox .row{display:flex;gap:8px;justify-content:flex-end;align-items:center}#tourBox small{margin-right:auto;color:var(--dim,#99a)}#tourBox button{min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid var(--line,#444);background:var(--panel,#222);color:var(--fg,#fff);font:600 14px var(--font-b,inherit);cursor:pointer}#tourBox button.go{background:var(--accent,#7c5cff);border-color:transparent;color:#fff}';document.head.appendChild(css);
+  var $=function(i){return document.getElementById(i)};
+  var STEPS=[
+    {t:'Welcome to Void Games!',p:'This is the home page. Every game here is free and plays right in your browser.',el:null},
+    {t:'Pick a game',p:'Scroll the home page and tap any game card. It opens the game page with its controls, a rating and comments.',el:'#grid .card'},
+    {t:'How to play',p:'On a game page, read the controls, then press the Play button. On a phone, rotate to landscape if the game asks. Press Back or the menu button inside a game to return here.',el:null},
+    {t:'The Tabs button',p:'Press Tabs (top right) to open the menu with your V Coins, Subscriber rewards, Trading and Big subscriber rewards. Spend V Coins on in-game currency in Trading.',el:'#tabsBtn',before:function(){}},
+    {t:'Add friends',p:'Press Friends, pass the quick robot check, type a username in the search box and press Send friend request. When they accept you can invite each other to online games.',el:'#frBtn'},
+    {t:'Comment on games',p:'Open any game and scroll to the Comments box under it. Write something kind, press Post, and rate the game with the stars. Your first comment needs a quick robot check.',el:'#cmts'},
+    {t:'Account settings',p:'Press your name (top right) to open Settings. Change your username, password and colour, add an email or Google, and pick light or dark.',el:'#acctBtn'},
+    {t:'You are ready!',p:'Have fun. You can replay this tour any time from Settings.',el:null}];
+  var hi=null,box=null,i=0;
+  function vis(e){return e&&e.offsetParent!==null&&e.getBoundingClientRect().width>0}
+  function end(){if(hi){hi.remove();hi=null}if(box){box.remove();box=null}}
+  function show(){var s=STEPS[i],el=s.el?document.querySelector(s.el):null;
+    if(el&&vis(el)){el.scrollIntoView({block:'center'});var r=el.getBoundingClientRect();if(!hi){hi=document.createElement('div');hi.id='tourHi';document.body.appendChild(hi)}
+      hi.style.cssText='left:'+(r.left-6)+'px;top:'+(r.top-6)+'px;width:'+(r.width+12)+'px;height:'+(r.height+12)+'px'}
+    else if(hi){hi.remove();hi=null}
+    if(!box){box=document.createElement('div');box.id='tourBox';box.setAttribute('role','dialog');box.setAttribute('aria-live','polite');document.body.appendChild(box)}
+    box.textContent='';var h=document.createElement('h3'),p=document.createElement('p'),row=document.createElement('div');h.textContent=s.t;p.textContent=s.p;row.className='row';
+    var sm=document.createElement('small');sm.textContent=(i+1)+' / '+STEPS.length;row.appendChild(sm);
+    function b(l,c,f){var x=document.createElement('button');x.type='button';x.textContent=l;if(c)x.className=c;x.onclick=f;row.appendChild(x)}
+    if(i<STEPS.length-1)b('Skip','',end);if(i>0)b('Back','',function(){i--;show()});
+    b(i<STEPS.length-1?'Next':'Done','go',function(){if(i<STEPS.length-1){i++;show()}else end()});
+    box.appendChild(h);box.appendChild(p);box.appendChild(row);
+    window.scrollTo&&0}
+  function start(){end();i=0;if(location.hash&&location.hash!=='#home'&&location.hash!=='#')location.hash='#home';setTimeout(show,300)}
+  window.__startTour=start;
+  var ask=null;
+  function offer(){if(ask)return;ask=document.createElement('dialog');ask.setAttribute('data-nosnippet','');
+    ask.style.cssText='max-width:400px;width:calc(100% - 32px);border:1px solid var(--line,#333);border-radius:16px;background:var(--panel,#16161f);color:var(--fg,#fff);padding:22px';
+    var h=document.createElement('h3'),p=document.createElement('p'),row=document.createElement('div');h.textContent='Welcome to Void Games!';h.style.margin='0 0 8px';
+    p.textContent='Do you want to see how the website works? It takes about a minute.';p.style.cssText='margin:0 0 16px;line-height:1.45';row.style.cssText='display:flex;gap:10px;justify-content:flex-end';
+    function b(l,go,f){var x=document.createElement('button');x.type='button';x.textContent=l;x.style.cssText='min-height:42px;padding:8px 20px;border-radius:10px;border:1px solid var(--line,#444);font:700 15px var(--font-b,inherit);cursor:pointer;background:'+(go?'var(--accent,#7c5cff)':'var(--panel,#222)')+';color:'+(go?'#fff':'var(--fg,#fff)');x.onclick=f;row.appendChild(x)}
+    b('No',false,function(){ask.close()});b('Yes',true,function(){ask.close();start()});
+    ask.appendChild(h);ask.appendChild(p);ask.appendChild(row);ask.addEventListener('close',function(){ask.remove();ask=null});document.body.appendChild(ask);ask.showModal()}
+  function check(){var f=null;try{f=localStorage.getItem('vg_tour')}catch(e){}
+    if(f==='1'&&V.signedIn()){try{localStorage.removeItem('vg_tour')}catch(e){}
+      var d=document.querySelector('dialog[open]');if(d)try{d.close()}catch(e){}
+      setTimeout(offer,500)}}
+  V.onchange(check);window.addEventListener('load',function(){setTimeout(check,800)});
+  window.addEventListener('resize',function(){if(box)show()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box)end()});
+})();
+document.getElementById('stTour').onclick=function(){var d=document.getElementById('acct');if(d&&d.open)d.close();window.__startTour()};
 </script>
