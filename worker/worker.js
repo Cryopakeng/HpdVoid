@@ -27,7 +27,7 @@ async function checkPw(env, userId, pw) { // 'ok' | 'wrong' | 'nopw' | 'slow'
   if (await tooMany(env, key, 5, 600000)) return 'slow';
   const row = await env.DB.prepare('SELECT salt, hash FROM users WHERE id = ?').bind(userId).first();
   if (!row || row.hash === '!') return 'nopw';
-  if (same(await hashPw(String(pw || '').slice(0, 200), row.salt), row.hash)) return 'ok';
+  if (await verifyPw(String(pw || '').slice(0, 200), row.salt, row.hash)) return 'ok';
   await note(env, key); return 'wrong';
 }
 const maskEmail = e => { const [a, b] = String(e).split('@'); return (a.slice(0, 1) + '***@' + b); };
@@ -113,10 +113,22 @@ async function readToken(env, req) {
   if (!ok) return null;
   try { const o = JSON.parse(new TextDecoder().decode(unb64u(p))); return o.exp > Date.now() ? o : null; } catch (e) { return null; }
 }
-async function hashPw(pw, saltHex) {
+// Passwords are never stored: only a salted PBKDF2 hash. New hashes are also keyed with a secret "pepper" that lives only in
+// the Worker (PW_PEPPER), so a copy of the database alone cannot be used to guess passwords. Pepper hashes start with "p1$".
+let PEPPER = '';
+async function legacyHash(pw, saltHex) {
   const salt = Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16)));
   const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, k, 256));
+}
+async function hashPw(pw, saltHex) {
+  if (!PEPPER) return legacyHash(pw, saltHex);
+  const hk = await crypto.subtle.importKey('raw', enc.encode(PEPPER), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return 'p1$' + await legacyHash(hex(await crypto.subtle.sign('HMAC', hk, enc.encode(pw))), saltHex);
+}
+async function verifyPw(pw, saltHex, stored) {
+  const cand = String(stored).startsWith('p1$') ? await hashPw(pw, saltHex) : await legacyHash(pw, saltHex);
+  return same(cand, String(stored));
 }
 const same = (a, b) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
 async function tooMany(env, key, max, windowMs) {
@@ -174,6 +186,7 @@ async function emailNewFriend(env, userId, friendName) {
 
 export default {
   async fetch(req, env, ctx) {
+    PEPPER = env.PW_PEPPER || '';
     const u = new URL(req.url), ip = req.headers.get('CF-Connecting-IP') || '?';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Access-Control-Max-Age': '86400' } });
     ctx.waitUntil(env.DB.prepare('DELETE FROM attempts WHERE ts < ?').bind(Date.now() - 864e5).run());
@@ -374,8 +387,9 @@ export default {
       const key = 'login:' + name.toLowerCase() + ':' + ip;
       if (await tooMany(env, key, 8, 600000)) return json({ error: 'Too many tries. Wait 10 minutes and try again.' }, 429);
       const row = await env.DB.prepare(name.includes('@') ? 'SELECT id, username, salt, hash FROM users WHERE email = ?' : 'SELECT id, username, salt, hash FROM users WHERE username = ?').bind(name.includes('@') ? name.toLowerCase() : name).first();
-      const h = await hashPw(pw.slice(0, 200), row ? row.salt : '00'.repeat(16));
-      if (!row || !same(h, row.hash)) { await note(env, key); return json({ error: 'Wrong username or password.' }, 401); }
+      const okPw = row ? await verifyPw(pw.slice(0, 200), row.salt, row.hash) : (await legacyHash(pw.slice(0, 200), '00'.repeat(16)), false);
+      if (!row || !okPw) { await note(env, key); return json({ error: 'Wrong username or password.' }, 401); }
+      if (PEPPER && !String(row.hash).startsWith('p1$')) { try { await env.DB.prepare('UPDATE users SET hash = ? WHERE id = ?').bind(await hashPw(pw.slice(0, 200), row.salt), row.id).run(); } catch (e) {} }
       return json({ token: await makeToken(env, row), username: row.username });
     }
 
