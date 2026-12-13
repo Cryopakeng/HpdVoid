@@ -225,7 +225,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     </section>
     <section class="ap" id="rwSec" hidden>
       <h3>Big subscriber rewards</h3>
-      <p class="note">Start a giveaway and choose when it ends. One entered subscriber wins 1,000,000 currency in a game of their choice.</p>
+      <p class="note">Start a giveaway and choose when it ends. One entered subscriber wins 1,000,000 V Coins.</p>
       <a class="btn" href="#rewardsadmin">Open big subscriber rewards</a>
     </section>
     <section class="ap" id="ownSec" hidden>
@@ -303,7 +303,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     <a class="back" href="#home">&larr; All games</a>
     <section class="hero">
       <h2>Big subscriber rewards</h2>
-      <p>Subscribe to my YouTube channel to enter. When a giveaway ends, one entered subscriber is picked and wins <b>1,000,000 currency</b> in a game of their choice.</p>
+      <p>Subscribe to my YouTube channel to enter. When a giveaway ends, one entered subscriber is picked and wins <b>1,000,000 V Coins</b>.</p>
       <div class="actions"><button class="btn" id="rwSub" type="button">Subscribe</button></div>
       <p id="rwRun" style="font-weight:600;min-height:1.4em"></p>
       <p id="rwMsg" aria-live="polite" style="min-height:1.6em"></p>
@@ -417,8 +417,8 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
 <dialog id="rwDlg" data-nosnippet aria-labelledby="rwT">
   <button class="x" type="button" id="rwX" aria-label="Close">&times;</button>
   <h3 id="rwT">🎉 You won the subscriber rewards!</h3>
-  <p id="rwP">Congratulations! You get <b>1,000,000</b> currency in one game.</p>
-  <button class="btn" type="button" id="rwChoose">Choose a game to receive 1 million game currency</button>
+  <p id="rwP">Congratulations! You win <b>1,000,000 V Coins</b>.</p>
+  <button class="btn" type="button" id="rwChoose">Claim 1,000,000 V Coins</button>
   <ul id="rwList" hidden></ul>
   <p id="rwDMsg" class="msg" role="status"></p>
 </dialog>
@@ -1043,17 +1043,12 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   function paint(){paintC();var b=$('rwSub');if(!b)return;b.textContent=entered?'✓ You’re in':'Subscribe';b.disabled=entered;if(entered)$('rwMsg').textContent='You’re in! The winner is picked when the giveaway ends. If you win, you’ll see a pop-up here.'}
   function status(){if(!V.signedIn()){entered=false;coins=0;granted=false;paint();return Promise.resolve()}
     return V.req('GET','/rewards/status').then(function(r){if(!r.ok)return;entered=!!r.body.entered;coins=r.body.coins|0;granted=!!r.body.coinGrant;$('rwRun').textContent=r.body.active?'Giveaway running now \u2014 ends '+new Date(r.body.active.ends).toLocaleString()+'.':'No giveaway is running right now. You can still subscribe to be entered for the next one.';paint();if(r.body.win)offer(r.body.win)}).catch(function(){})}
-  function offer(w){var d=$('rwDlg');if(d.open)return;$('rwList').hidden=true;$('rwChoose').hidden=false;$('rwDMsg').textContent='';d.showModal()}
+  function offer(w){var d=$('rwDlg');if(d.open)return;$('rwChoose').hidden=false;$('rwChoose').disabled=false;$('rwDMsg').textContent='';d.showModal()}
   $('rwX').onclick=function(){$('rwDlg').close()};
-  $('rwChoose').onclick=function(){var ul=$('rwList');ul.textContent='';
-    Object.keys(GAMES).forEach(function(id){var g=GAMES[id],li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=g.n+' — +1,000,000 '+g.c;
-      b.onclick=function(){
-        if(g.check&&!g.check()){$('rwDMsg').textContent='Play '+g.n+' once and start a save, then pick it.';return}
-        b.disabled=true;V.req('POST','/rewards/claim',{game:id}).then(function(r){
-          if(!r.ok){$('rwDMsg').textContent=r.body.error||'Could not claim.';b.disabled=false;return}
-          var ok=false;try{ok=g.add()}catch(e){}
-          $('rwDMsg').textContent=ok?'Done! 1,000,000 '+g.c+' were added to '+g.n+'. Open the game to spend it.':'Could not add it on this device.';ul.hidden=true;$('rwChoose').hidden=true})};
-      li.appendChild(b);ul.appendChild(li)});ul.hidden=false;$('rwChoose').hidden=true};
+  $('rwChoose').onclick=function(){var b=$('rwChoose');b.disabled=true;
+    V.req('POST','/rewards/claim',{}).then(function(r){b.disabled=false;
+      if(!r.ok){$('rwDMsg').textContent=r.body.error||'Could not claim.';return}
+      $('rwDMsg').textContent='Done! 1,000,000 V Coins were added. You now have '+(r.body.coins|0).toLocaleString()+' V Coins. Spend them in the Trading tab.';b.hidden=true;coins=r.body.coins|0;paintC()}).catch(function(){b.disabled=false;$('rwDMsg').textContent='Could not reach the server.'})};
   function check(){if(!tok)return;V.req('POST','/rewards/enter',{token:tok,kind:kind}).then(function(r){
     if(!r.ok){msg(r.body.error||'Could not check.',1);return}
     if(r.body.entered){clearInterval(poll);poll=null;if(kind==='coins'){granted=true;coins=r.body.coins|0;msg('You got 100 V Coins!')}else entered=true;try{if(win&&!win.closed)win.close()}catch(e){}paint();window.focus()}}).catch(function(){})}
@@ -1085,7 +1080,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     $('raState').textContent=(a?'A giveaway is running and ends '+new Date(a.ends).toLocaleString()+'. ':'No giveaway is running. ')+r.body.entries+' subscriber'+(r.body.entries===1?' is':'s are')+' entered.';
     var ul=$('raPast');ul.textContent='';if(!r.body.past.length){var li=document.createElement('li');li.textContent='None yet.';li.style.color='var(--dim)';ul.appendChild(li)}
     r.body.past.forEach(function(x){var li=document.createElement('li');li.style.cssText='padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px';
-      li.textContent=new Date(x.ends).toLocaleString()+' — '+(x.status==='cancelled'?'cancelled':(x.winner?x.winner+(x.game?' claimed 1,000,000 in '+x.game:' (has not claimed yet)'):'no entries, no winner'));ul.appendChild(li)})
+      li.textContent=new Date(x.ends).toLocaleString()+' — '+(x.status==='cancelled'?'cancelled':(x.winner?x.winner+(x.game?(x.game==='vcoins'?' claimed 1,000,000 V Coins':' claimed 1,000,000 in '+x.game):' (has not claimed yet)'):'no entries, no winner'));ul.appendChild(li)})
   }).catch(function(){$('raState').textContent='Could not reach the server.'})}
   $('raForm').onsubmit=function(e){e.preventDefault();var t=new Date($('raEnd').value).getTime();if(!t){msg('Pick an end date and time.',1);return}
     V.req('POST','/rewards/admin/start',{ends:t}).then(function(r){if(r.ok){msg('Giveaway started.');load()}else msg(r.body.error||'Could not start.',1)})};

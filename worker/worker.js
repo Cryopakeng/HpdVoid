@@ -90,6 +90,7 @@ async function inboxCounts(env, uid) {
   const c = (await env.DB.prepare('SELECT COUNT(*) AS n FROM comments WHERE id > ? AND user_id != ?').bind(row.comment_id, uid).first()).n;
   return { messages: m, comments: c, last: row.comment_id };
 }
+const BIG_PRIZE = 1000000; // big subscriber rewards prize, paid in V Coins
 const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city', 'shadow-warden', 'voidborn', 'gate-rush'];
 const TRADE_RATE = 5;
 const DAILY_STEP = 10, DAILY_MAX = 500;
@@ -318,11 +319,11 @@ export default {
         } catch (e) { return json({ error: 'Could not check your subscription. Try again.' }, 502); }
       }
       if (P === '/rewards/claim' && M === 'POST') {
-        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
-        const g = String(b.game || ''); if (!REWARD_GAMES.includes(g)) return json({ error: 'That game has no currency.' }, 400);
-        const r = await env.DB.prepare("UPDATE rewards_draws SET game = ?, claimed = ? WHERE winner_id = ? AND game IS NULL AND status = 'done'").bind(g, Date.now(), t.id).run();
+        const r = await env.DB.prepare("UPDATE rewards_draws SET game = 'vcoins', claimed = ? WHERE winner_id = ? AND game IS NULL AND status = 'done'").bind(Date.now(), t.id).run();
         if (!r.meta.changes) return json({ error: 'You have no reward to claim.' }, 404);
-        return json({ ok: true, game: g });
+        await env.DB.prepare('INSERT INTO vcoins (user_id, coins) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET coins = coins + excluded.coins').bind(t.id, BIG_PRIZE).run();
+        const bal = (await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 };
+        return json({ ok: true, coins: bal.coins });
       }
       return json({ error: 'Not found.' }, 404);
     }
