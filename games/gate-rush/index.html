@@ -15,17 +15,27 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .card b{color:#fff}
 button{font:700 18px system-ui,sans-serif;min-height:52px;padding:0 28px;margin-top:12px;border:0;border-radius:14px;background:#2d8cff;color:#fff;cursor:pointer}
 button:active{transform:scale(.97)}
+#ld{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,#1a2a5e,#070b1a);transition:opacity .5s}
+#ld.off{opacity:0;pointer-events:none}
+#ld h2{margin:0;font-size:38px;letter-spacing:3px;color:#6fd0ff;text-shadow:0 0 24px #2d8cff}
+#ld .bar{width:min(300px,70vw);height:10px;border-radius:6px;background:#1c2650;overflow:hidden}
+#ld .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2d8cff,#6fd0ff);transition:width .3s}
+#ld .sq{display:flex;gap:6px}
+#ld .sq b{width:14px;height:26px;border-radius:7px 7px 3px 3px;background:#e8eefc;border-top:9px solid #4aa8ff;box-sizing:border-box;animation:hop .9s infinite}
+#ld .sq b:nth-child(2){animation-delay:.1s}#ld .sq b:nth-child(3){animation-delay:.2s}#ld .sq b:nth-child(4){animation-delay:.3s}#ld .sq b:nth-child(5){animation-delay:.4s}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#ld p{margin:0;color:#9fb0ff;font-size:14px;max-width:300px;text-align:center}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><span id="hr" style="color:#ffd84a">⚡ 1.0x</span><span id="hl">Level 1</span><span style="width:60px"></span></div>
 <div id="fl"></div>
-<div id="ov"><div class="card"><h1 id="t">GATE RUSH</h1><p id="p"></p><button id="go" type="button">Play</button><p id="best" style="font-size:13px;opacity:.75"></p></div></div>
+<div id="ld"><h2>GATE RUSH</h2><div class="sq"><b></b><b></b><b></b><b></b><b></b></div><div class="bar"><i id="ldb"></i></div><p id="ldt">Loading 3D engine\u2026</p></div>
+<div id="ov" hidden><div class="card"><h1 id="t">GATE RUSH</h1><p id="p"></p><button id="go" type="button">Play</button><p id="best" style="font-size:13px;opacity:.75"></p></div></div>
 <script>
-(function(){var ov=function(m){var p=document.getElementById('p');if(p)p.textContent=m};
+(function(){var ov=function(m){var t=document.getElementById('ldt');if(t){t.textContent=m;t.style.color='#ff8a8a'}};window.__grProg=function(f,m){var b=document.getElementById('ldb'),t=document.getElementById('ldt');if(b)b.style.width=f+'%';if(m&&t)t.textContent=m};window.__grProg(15);
 window.__grBoot=function(){try{window.__grMain()}catch(e){ov('Could not start 3D: '+(e&&e.message||e)+'. Try another browser or enable hardware acceleration.');console.error(e)}};
-function load(u,next){var s=document.createElement('script');s.src=u;s.onload=function(){window.__grBoot()};s.onerror=function(){next?next():ov('Could not load the 3D engine. Check your connection and reload.')};document.head.appendChild(s)}
+function load(u,next){var s=document.createElement('script');s.src=u;s.onload=function(){window.__grProg(45,'Building the road\u2026');setTimeout(window.__grBoot,30)};s.onerror=function(){next?next():ov('Could not load the 3D engine. Check your connection and reload.')};document.head.appendChild(s)}
 window.__grLoad=function(){load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',function(){load('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js')})};
-document.getElementById('go').onclick=function(){ov('Loading 3D engine\u2026')};
 })();
 </script>
 <script>
@@ -175,7 +185,8 @@ function render(dt){
   R.render(scene,cam)}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!document.hidden)update(dt);render(dt);requestAnimationFrame(loop)}
-makeWorld(200);requestAnimationFrame(loop);
+__grProg(80,'Getting the squad ready\u2026');makeWorld(200);requestAnimationFrame(loop);
+requestAnimationFrame(()=>requestAnimationFrame(()=>{__grProg(100,'Ready!');setTimeout(()=>{$('ld').classList.add('off');$('ov').hidden=false;setTimeout(()=>$('ld').remove(),600)},500)}));
 window.__gr={st:()=>({state,n,level,dist,rate,objs:objs.length}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)}};
 };window.__grLoad();
 </script></body></html>
