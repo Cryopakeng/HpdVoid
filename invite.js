@@ -44,7 +44,7 @@
     });
   }
   function join() {
-    var m = /[?&]join=([A-Za-z0-9]{5})(?:&|$)/.exec(location.search), c = m ? m[1].toUpperCase() : null;
+    var m = /[?&]join=([A-Za-z0-9]{4,5})(?:&|$)/.exec(location.search), c = m ? m[1].toUpperCase() : null;
     if (c) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
     return c;
   }

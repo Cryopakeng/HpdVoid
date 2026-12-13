@@ -191,7 +191,7 @@ export default {
       const origin = req.headers.get('Origin');
       if (origin !== SITE && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
       const name = decodeURIComponent(u.pathname.slice(6));
-      if (!/^(void|hs)-[a-z0-9]{5}$/.test(name)) return new Response('Bad room', { status: 400 });
+      if (!/^((void|hs)-[a-z0-9]{5}|(vb|sc)-[a-z0-9]{4,5})$/.test(name)) return new Response('Bad room', { status: 400 });
       if (await tooMany(env, 'room:' + ip, 30, 60000)) return new Response('Slow down', { status: 429 });
       await note(env, 'room:' + ip);
       return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(req);
@@ -824,8 +824,8 @@ export default {
         }
         if (P === '/friends/invite') {
           const game = String(b.game || ''), code = String(b.code || '').toUpperCase();
-          if (!['hide-and-seek', 'void-adventure'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
-          if (!/^[A-Z2-9]{5}$/.test(code)) return json({ error: 'Bad room code.' }, 400);
+          if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-soccer'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
+          if (!/^[A-Z2-9]{4,5}$/.test(code)) return json({ error: 'Bad room code.' }, 400);
           { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
           if (!(await areFriends(t.id, other.id))) return json({ error: 'You can only invite friends.' }, 400);
           if (await tooMany(env, 'inv:' + t.id, 30, 36e5)) return json({ error: 'Too many invites. Try again later.' }, 429);

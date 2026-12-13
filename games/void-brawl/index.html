@@ -1,4 +1,4 @@
-<!doctype html><html><head><script src="../../sync.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><script src="../../sync.js"></script><script src="../../room.js"></script><script src="../../invite.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
 <html lang="en">
 <head>
@@ -139,6 +139,7 @@ textarea{font:inherit;font-size:8px;width:min(92%,560px);height:84px;background:
       <div class="help">Play a friend online. One of you creates a room and gives the other the 4-letter code.</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="orc">CREATE ROOM</button><button id="orj">JOIN ROOM</button></div>
       <div id="ocode" style="font-size:clamp(22px,6vw,48px);color:#c79bff;letter-spacing:8px;min-height:1.3em;text-shadow:3px 3px 0 #000"></div>
+      <button id="oinv" style="min-width:0">INVITE A FRIEND</button>
       <div style="display:flex;gap:10px;justify-content:center"><input id="ocin" maxlength="4" placeholder="CODE" autocomplete="off" style="display:none;font:inherit;font-size:22px;width:150px;text-align:center;text-transform:uppercase;background:var(--panel);color:var(--ink);border:3px solid var(--pl);padding:8px"><button id="ocgo" style="display:none;min-width:0">JOIN</button></div>
       <div class="help" id="ostep"></div>
       <button id="oadv" style="min-width:0;font-size:8px;padding:6px 10px">ROOM CODE NOT WORKING? USE MANUAL CODES</button>
@@ -1665,6 +1666,13 @@ $('ocgo').onclick=async()=>{
   peer.on('open',()=>{clearTimeout(to);const conn=peer.connect('vbrawl-'+code,{reliable:true});const to2=setTimeout(()=>peerFail({type:'peer-unavailable'}),10000);conn.on('open',()=>clearTimeout(to2));peerConn(conn)});
   peer.on('error',err=>{clearTimeout(to);peerFail(err)});
 };
+$('oinv').onclick=()=>{const c=$('ocode').textContent.trim();if(!/^[A-Z2-9]{4}$/.test(c)){$('ostep').textContent='Press CREATE ROOM first, then invite your friend.';return}if(window.VoidInvite)VoidInvite.open('void-brawl',()=>c)};
+(function(){ // opened from an invite link: join that room once the menu is showing
+  const c=window.VoidInvite&&VoidInvite.join();if(!c)return;let n=0;
+  const t=setInterval(()=>{if(++n>80){clearInterval(t);return}
+    if($('menu').classList.contains('hide'))return;
+    clearInterval(t);$('bo').click();$('orj').click();$('ocin').value=c.slice(0,4);$('ocgo').click()},250);
+})();
 $('ocin').addEventListener('keydown',e=>{if(e.key==='Enter')$('ocgo').click();e.stopPropagation()});
 $('ocin').addEventListener('keyup',e=>e.stopPropagation());
 // ---- manual codes (no server): host sends a code, friend sends a reply; both steps now advance by themselves
