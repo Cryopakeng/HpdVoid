@@ -176,13 +176,14 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 @media (max-width:420px){.nav .url{display:none}.themebtn{padding:6px 10px}}.themebtn{white-space:nowrap}
 @media (pointer:coarse){.themebtn,.chip,.btn,.vbtn{min-height:44px}.chip{display:inline-flex;align-items:center}.themebtn{display:inline-flex;align-items:center;justify-content:center}a.themebtn{display:inline-flex}.themebtn[hidden],a.themebtn[hidden]{display:none}#msgSec li button,#modSec li button,#adList button{min-height:40px}}
 img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
+dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(420px,94vw);box-shadow:0 20px 60px #0008}dialog#rwDlg::backdrop{background:#000a}dialog#rwDlg .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}#rwList{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}#rwList button{width:100%;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 15px var(--font-b);cursor:pointer;min-height:44px}#rwList button:hover{border-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
-    <nav class="nav"><span class="url">hpdvoid.com</span><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
+    <nav class="nav"><span class="url">hpdvoid.com</span><a class="themebtn" id="rwNav" href="#rewards">🎁 Subscriber rewards</a><button class="themebtn" id="frBtn" type="button" hidden>👥 Friends</button><button class="themebtn" id="notifBtn" type="button" aria-label="Notifications" hidden>🔔<span class="dot" hidden></span></button><a class="themebtn" id="admBtn" href="#admin" hidden>Admin panel</a><button class="themebtn" id="retBtn" type="button" hidden>🏅 Retired owner</button><button class="themebtn" id="acctBtn" type="button">Sign in</button><button class="themebtn" id="themeBtn" type="button" aria-label="Switch theme"></button></nav>
   </header>
 
   <div id="capBar" role="status" hidden><span id="capBarT"></span><button type="button" id="capBarGo" class="btn ghost">Check again</button><button type="button" id="capBarX" aria-label="Dismiss">&times;</button></div>
@@ -244,6 +245,17 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
       <div id="rqBox" hidden><h4>Ban requests waiting for you</h4><ul id="rqList"></ul></div>
       <div id="myRqBox" hidden><h4>Your ban requests</h4><ul id="myRqList"></ul></div>
       <h4>Current bans</h4><ul id="bnList"></ul>
+    </section>
+  </main>
+
+  <main id="rewards" data-view="rewards" data-nosnippet>
+    <a class="back" href="#home">&larr; All games</a>
+    <section class="hero">
+      <h2>Subscriber rewards</h2>
+      <p>Subscribe to my YouTube channel to enter. On the last day of every month one subscriber is picked and wins <b>1,000,000 currency</b> in a game of their choice.</p>
+      <div class="actions"><button class="btn" id="rwSub" type="button">Subscribe</button></div>
+      <p id="rwMsg" aria-live="polite" style="min-height:1.6em"></p>
+      <p style="color:var(--dim);font-size:14px">You need to be signed in. Sign in with Google lets the site check that you subscribed (it can only see whether you follow this channel). Winners are shown a pop-up here on the site.</p>
     </section>
   </main>
 
@@ -333,6 +345,14 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
   <div id="rPw" hidden><label>Your password<input id="rP" type="password" autocomplete="current-password"></label></div>
   <p class="err" id="rErr" role="alert"></p>
   <button class="btn" id="rGo" type="button">Regain ownership</button>
+</dialog>
+<dialog id="rwDlg" data-nosnippet aria-labelledby="rwT">
+  <button class="x" type="button" id="rwX" aria-label="Close">&times;</button>
+  <h3 id="rwT">🎉 You won the subscriber rewards!</h3>
+  <p id="rwP">Congratulations! You get <b>1,000,000</b> currency in one game.</p>
+  <button class="btn" type="button" id="rwChoose">Choose a game to receive 1 million game currency</button>
+  <ul id="rwList" hidden></ul>
+  <p id="rwDMsg" class="msg" role="status"></p>
 </dialog>
 <dialog id="capDlg" data-nosnippet aria-labelledby="capT">
   <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
@@ -581,7 +601,8 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
   function show(){
     var h=(location.hash||'').replace('#',''),g=GAMES.filter(function(x){return x.id===h})[0];
     var home=document.getElementById('home'),page=document.getElementById('game'),em=document.getElementById('email');
-    var adm=document.getElementById('admin');adm.classList.remove('on');
+    var adm=document.getElementById('admin');adm.classList.remove('on');var rwv=document.getElementById('rewards');rwv.classList.remove('on');
+    if(h==='rewards'){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');rwv.classList.add('on');document.title='Subscriber rewards | Void Games';window.scrollTo(0,0);window.dispatchEvent(new Event('vgrewards'));return}
     if(h==='admin'&&window.__ADMIN){home.classList.remove('on');page.classList.remove('on');em.classList.remove('on');adm.classList.add('on');window.dispatchEvent(new Event('vgadmin'));document.title='Admin panel | Void Games';window.scrollTo(0,0);return}
     if(h==='email'){home.classList.remove('on');page.classList.remove('on');em.classList.add('on');document.title='Email | Void Games';window.scrollTo(0,0);return}
     em.classList.remove('on');
@@ -852,6 +873,61 @@ img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
       var y=document.createElement('button');y.type='button';y.textContent='Delete';y.onclick=function(){if(confirm('Delete this message?'))V.req('DELETE','/admin/messages?id='+m.id).then(load)};li.appendChild(y);ul.appendChild(li)})
   }).catch(function(){})}
   window.addEventListener('vgadmin',load);
+})();
+/* ---- subscriber rewards ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;
+  var $=function(i){return document.getElementById(i)},GID='692730197310-nj9j332od585l5u6ka78epqtavicgu7q.apps.googleusercontent.com',YT='https://www.youtube.com/@HPD_void?sub_confirmation=1';
+  var BIG=1000000,FRONT=function(k){return function(){return bump(k,'money')}};
+  function jget(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function jset(k,o){localStorage.setItem(k,JSON.stringify(o))}
+  function bump(k,f){var o=jget(k)||{};o[f]=((o[f]|0)||0)+BIG;jset(k,o);return true}
+  var GAMES={
+    'dodger-2d':{n:'Dodger 2D',c:'coins',add:function(){localStorage.setItem('dodgerCoins',String((parseInt(localStorage.getItem('dodgerCoins'),10)||0)+BIG));return true}},
+    'hide-and-seek':{n:'Hide & Seek',c:'coins',add:function(){var o=jget('hs_save');if(!o||typeof o!=='object')o={coins:0,items:[],modes:['classic'],name:''};o.coins=((o.coins|0)||0)+BIG;jset('hs_save',o);return true}},
+    'void-front':{n:'Void Front',c:'money',add:FRONT('voidFront.v1')},
+    'void-front-1916':{n:'Void Front 1916',c:'money',add:FRONT('voidFront1916.v1')},
+    'void-front-3':{n:'Void Front 3',c:'money',add:FRONT('voidFront3.v1')},
+    'void-front-nuclear-war':{n:'Void Front: Nuclear War',c:'money',add:FRONT('voidFront4.v1')},
+    'battle-front-worldwide-warfare':{n:'Battle Front: Worldwide Warfare',c:'money',add:FRONT('voidFront5.v1')},
+    'void-city':{n:'Void City',c:'coins',check:function(){return slot()!==null},add:function(){var k=slot();if(k===null)return false;bump(k,'coins');return true}}
+  };
+  function slot(){var best=null;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^voidCity\.slot\.\d+$/.test(k)&&(best===null||k<best)&&jget(k))best=k}}catch(e){}return best}
+  var tok='',poll=null,win=null,entered=false;
+  function msg(t,bad){var e=$('rwMsg');e.textContent=t;e.style.color=bad?'#e5484d':''}
+  function paint(){var b=$('rwSub');if(!b)return;b.textContent=entered?'✓ You’re in':'Subscribe';b.disabled=entered;if(entered)msg('You’re in! The draw is on the last day of the month. If you win, you’ll see a pop-up here.')}
+  function status(){if(!V.signedIn()){entered=false;paint();return Promise.resolve()}
+    return V.req('GET','/rewards/status').then(function(r){if(!r.ok)return;entered=!!r.body.entered;paint();if(r.body.win)offer(r.body.win)}).catch(function(){})}
+  function offer(w){var d=$('rwDlg');if(d.open)return;$('rwList').hidden=true;$('rwChoose').hidden=false;$('rwDMsg').textContent='';d.showModal()}
+  $('rwX').onclick=function(){$('rwDlg').close()};
+  $('rwChoose').onclick=function(){var ul=$('rwList');ul.textContent='';
+    Object.keys(GAMES).forEach(function(id){var g=GAMES[id],li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=g.n+' — +1,000,000 '+g.c;
+      b.onclick=function(){
+        if(g.check&&!g.check()){$('rwDMsg').textContent='Play '+g.n+' once and start a save, then pick it.';return}
+        b.disabled=true;V.req('POST','/rewards/claim',{game:id}).then(function(r){
+          if(!r.ok){$('rwDMsg').textContent=r.body.error||'Could not claim.';b.disabled=false;return}
+          var ok=false;try{ok=g.add()}catch(e){}
+          $('rwDMsg').textContent=ok?'Done! 1,000,000 '+g.c+' were added to '+g.n+'. Open the game to spend it.':'Could not add it on this device.';ul.hidden=true;$('rwChoose').hidden=true})};
+      li.appendChild(b);ul.appendChild(li)});ul.hidden=false;$('rwChoose').hidden=true};
+  function check(){if(!tok)return;V.req('POST','/rewards/enter',{token:tok}).then(function(r){
+    if(!r.ok){msg(r.body.error||'Could not check.',1);return}
+    if(r.body.entered){clearInterval(poll);poll=null;entered=true;try{if(win&&!win.closed)win.close()}catch(e){}paint();window.focus()}}).catch(function(){})}
+  function begin(){
+    if(poll)clearInterval(poll);var n=0;check();poll=setInterval(function(){if(++n>90){clearInterval(poll);poll=null;msg('Still not seeing your subscription. Press Subscribe to try again.',1);return}check()},4000);
+    try{win=window.open(YT,'vgyt','width=520,height=720')}catch(e){win=null}
+    msg(win?'Subscribe on the YouTube window. It closes by itself when you’re in.':'Allow pop-ups, or open the channel yourself and subscribe, then come back here.');
+    if(!win){var a=document.createElement('a');a.href=YT;a.target='_blank';a.rel='noopener';a.textContent=' Open YouTube';$('rwMsg').appendChild(a)}}
+  $('rwSub').onclick=function(){
+    if(!V.signedIn()){msg('Sign in first, then press Subscribe.',1);$('acctBtn').click();return}
+    if(tok){begin();return}
+    if(!window.google||!google.accounts||!google.accounts.oauth2){msg('Google is still loading. Try again in a moment.',1);return}
+    var tc=google.accounts.oauth2.initTokenClient({client_id:GID,scope:'openid https://www.googleapis.com/auth/youtube.readonly',callback:function(r){
+      if(r&&r.access_token&&(!r.scope||r.scope.indexOf('youtube.readonly')>-1)){tok=r.access_token;msg('Connected. Press Subscribe once more to open YouTube.');$('rwSub').textContent='Subscribe';rdy=true}
+      else msg('We need permission to see whether you subscribed. Try again and allow it.',1)}});
+    tc.requestAccessToken({prompt:''})};
+  var rdy=false,was=V.signedIn();V.onchange(function(){var n=V.signedIn();if(n!==was){was=n;status()}});
+  window.addEventListener('vgrewards',status);window.addEventListener('vgfriends',status);
+  window.addEventListener('load',function(){setTimeout(status,1500)});
 })();
 /* ---- bans (admin panel) ---- */
 (function(){

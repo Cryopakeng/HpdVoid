@@ -90,6 +90,7 @@ async function inboxCounts(env, uid) {
   const c = (await env.DB.prepare('SELECT COUNT(*) AS n FROM comments WHERE id > ? AND user_id != ?').bind(row.comment_id, uid).first()).n;
   return { messages: m, comments: c, last: row.comment_id };
 }
+const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city'];
 const INVITE_MS = 30 * 60000;
 const DAYS = 60, MAX_SAVE = 900000;
 const enc = new TextEncoder();
@@ -215,6 +216,60 @@ export default {
       await env.DB.prepare('INSERT INTO contact_msgs (name, email, topic, body, created, seen) VALUES (?, ?, ?, ?, ?, 0)').bind(name, email, topic, message, Date.now()).run();
       await env.DB.prepare('DELETE FROM contact_msgs WHERE id NOT IN (SELECT id FROM contact_msgs ORDER BY id DESC LIMIT 500)').run();
       return json({ ok: true });
+    }
+
+    // ---- subscriber rewards: enter by subscribing on YouTube (checked through the viewer's Google account), monthly draw, claim ----
+    if (u.pathname.startsWith('/rewards/')) {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      const P = u.pathname, M = req.method, nowD = new Date();
+      const monthKey = d => d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+      if (P === '/rewards/status' && M === 'GET') {
+        const tomorrow = new Date(nowD.getTime() + 864e5);
+        if (tomorrow.getUTCMonth() !== nowD.getUTCMonth()) { // last day of the month (UTC): draw once
+          const mk = monthKey(nowD);
+          if (!await env.DB.prepare('SELECT 1 FROM rewards_winners WHERE month = ?').bind(mk).first()) {
+            const w = await env.DB.prepare('SELECT e.user_id FROM rewards_entries e WHERE e.user_id NOT IN (SELECT user_id FROM bans WHERE until > ?) ORDER BY RANDOM() LIMIT 1').bind(Date.now()).first();
+            if (w) await env.DB.prepare('INSERT OR IGNORE INTO rewards_winners (month, user_id, created) VALUES (?, ?, ?)').bind(mk, w.user_id, Date.now()).run();
+          }
+        }
+        const entered = !!await env.DB.prepare('SELECT 1 FROM rewards_entries WHERE user_id = ?').bind(t.id).first();
+        const win = await env.DB.prepare('SELECT month FROM rewards_winners WHERE user_id = ? AND game IS NULL ORDER BY month DESC LIMIT 1').bind(t.id).first();
+        return json({ entered, win: win ? { month: win.month } : null, games: REWARD_GAMES });
+      }
+      if (P === '/rewards/enter' && M === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const tok = String(b.token || ''); if (tok.length < 20 || tok.length > 4000) return json({ error: 'Connect your Google account first.' }, 400);
+        if (await env.DB.prepare('SELECT 1 FROM rewards_entries WHERE user_id = ?').bind(t.id).first()) return json({ ok: true, entered: true });
+        if (await tooMany(env, 'rw:' + t.id, 60, 36e5)) return json({ error: 'Too many checks. Try again later.' }, 429);
+        await note(env, 'rw:' + t.id);
+        const H = { authorization: 'Bearer ' + tok };
+        try {
+          const ti = await (await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(tok))).json();
+          if (!ti || ti.aud !== env.GOOGLE_CLIENT_ID || !String(ti.scope || '').includes('youtube.readonly')) return json({ error: 'Google did not give the right permission. Try again.' }, 400);
+          const ui = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: H })).json();
+          if (!ui || !ui.sub) return json({ error: 'Could not read your Google account.' }, 400);
+          if (!env.YT_CHANNEL_ID && !globalThis.__ytc) {
+            const ch = await (await fetch('https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=%40HPD_void', { headers: H })).json();
+            globalThis.__ytc = ch && ch.items && ch.items[0] && ch.items[0].id;
+          }
+          const cid = env.YT_CHANNEL_ID || globalThis.__ytc; if (!cid) return json({ error: 'Could not find the channel. Try again later.' }, 502);
+          const sr = await fetch('https://www.googleapis.com/youtube/v3/subscriptions?part=id&mine=true&forChannelId=' + encodeURIComponent(cid), { headers: H });
+          const sj = await sr.json();
+          if (!sr.ok) return json({ error: (sj && sj.error && sj.error.message) || 'YouTube did not answer. Try again.' }, 502);
+          if (!sj.items || !sj.items.length) return json({ ok: true, entered: false });
+          if (await env.DB.prepare('SELECT 1 FROM rewards_entries WHERE sub = ?').bind(ui.sub).first()) return json({ error: 'That Google account already entered with another Void Games account.' }, 409);
+          await env.DB.prepare('INSERT INTO rewards_entries (user_id, sub, created) VALUES (?, ?, ?)').bind(t.id, ui.sub, Date.now()).run();
+          return json({ ok: true, entered: true });
+        } catch (e) { return json({ error: 'Could not check your subscription. Try again.' }, 502); }
+      }
+      if (P === '/rewards/claim' && M === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const g = String(b.game || ''); if (!REWARD_GAMES.includes(g)) return json({ error: 'That game has no currency.' }, 400);
+        const r = await env.DB.prepare('UPDATE rewards_winners SET game = ?, claimed = ? WHERE user_id = ? AND game IS NULL').bind(g, Date.now(), t.id).run();
+        if (!r.meta.changes) return json({ error: 'You have no reward to claim.' }, 404);
+        return json({ ok: true, game: g });
+      }
+      return json({ error: 'Not found.' }, 404);
     }
 
     if (u.pathname === '/auth/config' && req.method === 'GET') return json({ emailVerify: mailOn(env), google: !!env.GOOGLE_CLIENT_ID });
