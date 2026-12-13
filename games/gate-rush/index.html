@@ -42,7 +42,8 @@ window.__grLoad=function(){load('https://cdnjs.cloudflare.com/ajax/libs/three.js
 window.__grMain=function(){
 'use strict';
 const $=id=>document.getElementById(id),cv=$('c');
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+let R=null;for(const aa of[true,false]){try{R=new THREE.WebGLRenderer({canvas:cv,antialias:aa,powerPreference:'high-performance'});break}catch(e){}}
+if(!R){location.replace('flat.html');return}R.setPixelRatio(Math.min(2,devicePixelRatio||1));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x6aa8e8);scene.fog=new THREE.Fog(0x6aa8e8,40,115);
 const cam=new THREE.PerspectiveCamera(60,1,.1,300);
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?78:62;cam.updateProjectionMatrix()}
