@@ -234,12 +234,12 @@ input[type=text] { background: #0f0820; border: 2px solid var(--line); padding: 
     <div class="status" id="tourStatus" style="min-height:22px"></div>
     <div id="tourLadder"></div>
     <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn primary" id="tourGo">Start tournament</button><button class="btn" id="tourSpin" hidden>Spin</button></div>
-    <div class="lbl">Win all 10 matches for 100 Void Coins and a spin that unlocks a random character you do not have yet. Lose a match and you are out: the next tournament opens 30 minutes later. A tournament opens every 30 minutes.</div>
+    <div class="lbl">Win all 10 matches for 100 Void $ and a spin that unlocks a random character you do not have yet. Lose a match and you are out: the next tournament opens 30 minutes later. A tournament opens every 30 minutes.</div>
   </div>
 </div>
 <div id="skills" class="scr" hidden>
   <div class="wrap" style="margin-block: 0 auto">
-    <div class="teamHead"><div style="display:flex;flex-direction:column;gap:8px"><div class="lbl">Buy tricks with Void Coins. You earn 5 coins for every win.</div><h2>Skills</h2></div><div class="row"><div class="coinBox" id="coinBox"></div><button class="btn primary" id="skBack">Back</button></div></div>
+    <div class="teamHead"><div style="display:flex;flex-direction:column;gap:8px"><div class="lbl">Buy tricks with Void $. You earn 5 Void $ for every win.</div><h2>Skills</h2></div><div class="row"><div class="coinBox" id="coinBox"></div><button class="btn primary" id="skBack">Back</button></div></div>
     <div class="lbl" id="skNote" style="color:var(--warn);min-height:16px"></div>
     <div class="grid" id="skGrid"></div>
     <div class="lbl">The equipped skill is used with the Skill button (default E) while you have the ball.</div>
@@ -258,7 +258,7 @@ input[type=text] { background: #0f0820; border: 2px solid var(--line); padding: 
         <div class="tprev" id="tprev"><div class="pj"></div><div class="pg"><div class="pb a"></div><div class="pb b"></div><div class="pb c"></div></div></div>
       </section>
       <section class="setcard" id="adminCard" hidden><h3>Admin</h3>
-        <label class="ck"><input type="checkbox" id="sAdmin"> Admin mode: infinite Void Coins and every character unlocked</label>
+        <label class="ck"><input type="checkbox" id="sAdmin"> Admin mode: infinite Void $ and every character unlocked</label>
       </section>
       <section class="setcard"><h3>Gameplay</h3>
         <label class="ck"><input type="checkbox" id="sAuto"> Auto run: you run automatically and the run button goes away</label>
@@ -332,13 +332,13 @@ const CH = [
   { id:'frostborn', n:'Frostborn', spd:6, shot:7, tkl:9, gk:9, col:'#7ac8ff', body:'#1a1a6a', skin:'#6a8ae0', lock:LOCKS.frostborn },
   { id:'plague', n:'Plaguebloom', spd:10, shot:6, tkl:6, gk:5, col:'#a0ff50', body:'#2a8a2a', skin:'#7aff7a', lock:LOCKS.plague },
   { id:'future', n:'Future Void', spd:8, shot:9, tkl:8, gk:8, col:'#dfe8ff', body:'#e8e8f0', skin:'#d9a074', lock:LOCKS.future },
-  { id:'pouy', n:'Pouy', spd:10, shot:6, tkl:9, gk:6, col:'#ff4a8a', body:'#8a1f4a', skin:'#c98a5a', lock:{ k:'buy', n:700, t:'Buy for 700 Void Coins', buy:700 } },
-  { id:'levi', n:'Levi', spd:4, shot:6, tkl:3, gk:10, col:'#3cffb0', body:'#1f6f5a', skin:'#d9a074', lock:{ k:'buy', n:500, t:'Buy for 500 Void Coins', buy:500 } },
-  { id:'aria', n:'Selene', spd:7, shot:7, tkl:6, gk:5, col:'#ff7ad9', body:'#c23a8a', skin:'#f0b890', lock:{ k:'buy', n:400, t:'Buy for 400 Void Coins', buy:400 } },
+  { id:'pouy', n:'Pouy', spd:10, shot:6, tkl:9, gk:6, col:'#ff4a8a', body:'#8a1f4a', skin:'#c98a5a', lock:{ k:'buy', n:700, t:'Buy for 700 Void $', buy:700 } },
+  { id:'levi', n:'Levi', spd:4, shot:6, tkl:3, gk:10, col:'#3cffb0', body:'#1f6f5a', skin:'#d9a074', lock:{ k:'buy', n:500, t:'Buy for 500 Void $', buy:500 } },
+  { id:'aria', n:'Selene', spd:7, shot:7, tkl:6, gk:5, col:'#ff7ad9', body:'#c23a8a', skin:'#f0b890', lock:{ k:'buy', n:400, t:'Buy for 400 Void $', buy:400 } },
   { id:'void15', n:'15 Billion Void', spd:9, shot:10, tkl:9, gk:8, col:'#a855f7', body:'#050507', skin:'#050507', head:'#050507', lock:LOCKS.void15 },
 ];
-const BUY_ONLY = { hellflame:800, nova:300, morph:300, voidspawn:400, qs:350, frostborn:500, future:600, void15:1500 };   // 4 and 5 star characters can only be bought with Void Coins (Pouy, Levi and Selene are buy-only too)
-CH.forEach(c => { if (BUY_ONLY[c.id]) c.lock = { k:'buy', n:BUY_ONLY[c.id], t:'Buy for ' + BUY_ONLY[c.id] + ' Void Coins', buy:BUY_ONLY[c.id] }; });
+const BUY_ONLY = { hellflame:800, nova:300, morph:300, voidspawn:400, qs:350, frostborn:500, future:600, void15:1500 };   // 4 and 5 star characters can only be bought with Void $ (Pouy, Levi and Selene are buy-only too)
+CH.forEach(c => { if (BUY_ONLY[c.id]) c.lock = { k:'buy', n:BUY_ONLY[c.id], t:'Buy for ' + BUY_ONLY[c.id] + ' Void $', buy:BUY_ONLY[c.id] }; });
 (function migrateLineup() {   // earlier saves unlocked some of these through progress: lock them again until bought, then rebuild a valid team
   if (D.mig3) return; D.mig3 = true; if (!D.bought) D.bought = {};
   for (const id of ['nova', 'voidspawn', 'frostborn', 'future', 'void15']) if (D.unl[id] && !D.bought[id]) delete D.unl[id];
@@ -462,7 +462,7 @@ async function submitName() {
 (async () => { try { if (!window.claude || !claude.use) return; const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); DBX = db; UIDX = user ? await user.id() : null; if (DBX && D.team) { const r = await claimName(D.team); if (r === 'taken' && !$('home').hidden) { openCreate(true); $('nameErr').textContent = 'Team name already chosen. Pick another one.'; } } } catch (e) {} })();
 $('createBtn').onclick = submitName; $('teamName').addEventListener('keydown', e => { if (e.key === 'Enter') submitName(); });
 // home
-function openHome() { const v = validity(); $('homeName').textContent = D.team; $('crest').textContent = D.team.trim()[0].toUpperCase(); $('homeStatus').innerHTML = `<span>Record <b>${D.rec.w}W ${D.rec.d}D ${D.rec.l}L</b></span><span>Team rating <b style="color:var(--glow)">${D.rating}%</b></span><span>Void Coins <b style="color:var(--warn)">${coinTxt()}</b></span><span class="${v.ok ? 'ok' : 'no'}">${v.ok ? 'Lineup ready' : v.issues[0]}</span>`; $('homePlay').disabled = !v.ok; show('home'); }
+function openHome() { const v = validity(); $('homeName').textContent = D.team; $('crest').textContent = D.team.trim()[0].toUpperCase(); $('homeStatus').innerHTML = `<span>Record <b>${D.rec.w}W ${D.rec.d}D ${D.rec.l}L</b></span><span>Team rating <b style="color:var(--glow)">${D.rating}%</b></span><span>Void $ <b style="color:var(--warn)">${coinTxt()}</b></span><span class="${v.ok ? 'ok' : 'no'}">${v.ok ? 'Lineup ready' : v.issues[0]}</span>`; $('homePlay').disabled = !v.ok; show('home'); }
 $('homeTeam').onclick = openTeam; $('homeRename').onclick = () => openCreate(true); $('homePlay').onclick = () => startMatch(); $('homeTrain').onclick = () => { $('trainMenu').hidden = false; }; $('trainCancel').onclick = () => { $('trainMenu').hidden = true; }; document.querySelectorAll('#trainMenu [data-drill]').forEach(b => { b.onclick = () => { $('trainMenu').hidden = true; startMatch(b.dataset.drill === 'free' ? true : 'drill:' + b.dataset.drill); }; }); document.body.appendChild($('trainMenu')); $('homeTour').onclick = openTour; $('tourBack').onclick = openHome; $('tourGo').onclick = () => startMatch('tour'); $('tourSpin').onclick = doSpin;
 setInterval(() => { if (!$('home').hidden) $('homeTour').textContent = tourOpen() ? 'Tournament' : 'Tournament · opens in ' + fmtLeft(tourLeft()); }, 1000);
 // team screen
@@ -479,7 +479,7 @@ function openTeam() {
     const open = isOpen(c), card = document.createElement('div'), cv = document.createElement('canvas'), box = document.createElement('div'); card.className = 'card' + (open ? '' : ' locked') + (!open && c.lock.buy ? ' buyable' : ''); cv.width = cv.height = 152;
     drawChar(cv.getContext('2d'), c, 70, 140, 27, 1, { ph:.7, sp:.35, team:'#b36bff' });
     const bars = [['SPD', c.spd], ['SHOT', c.shot], ['TACKLE', c.tkl], ['KEEP', c.gk]].map(([k, v]) => `<span>${k}</span><div class="bar"><i style="width:${v*10}%"></i></div>`).join('');
-    box.innerHTML = `<div class="nm">${open ? '' : '&#128274; '}${c.n}</div><div class="stars" style="font-size:13px" title="Overall rating">${chStarTxt(c)}</div><div class="supTxt" title="${esc((SUPERS[c.id] || {}).d || '')}"><b>SUPER</b> ${esc((SUPERS[c.id] || {}).n || '')}<span>${esc((SUPERS[c.id] || {}).d || '')}</span></div>` + (open && D.manager === c.id ? '<div class="mgrTag">MANAGER</div>' : '') + (open ? `<div class="bars">${bars}</div>` : c.lock.buy ? `<div class="lockTxt">${c.lock.k === 'buy' ? c.lock.t : c.lock.t + ' (' + progress(c) + '/' + c.lock.n + '), or buy it for ' + c.lock.buy + ' Void Coins'}<br><div class="bars">${bars}</div><button class="btn primary" id="buy-${c.id}" style="margin-top:6px;width:100%">Buy · ${c.lock.buy}</button></div>` : `<div class="lockTxt">${c.lock.t}<br><b>${progress(c)}/${c.lock.n}</b></div>`);
+    box.innerHTML = `<div class="nm">${open ? '' : '&#128274; '}${c.n}</div><div class="stars" style="font-size:13px" title="Overall rating">${chStarTxt(c)}</div><div class="supTxt" title="${esc((SUPERS[c.id] || {}).d || '')}"><b>SUPER</b> ${esc((SUPERS[c.id] || {}).n || '')}<span>${esc((SUPERS[c.id] || {}).d || '')}</span></div>` + (open && D.manager === c.id ? '<div class="mgrTag">MANAGER</div>' : '') + (open ? `<div class="bars">${bars}</div>` : c.lock.buy ? `<div class="lockTxt">${c.lock.k === 'buy' ? c.lock.t : c.lock.t + ' (' + progress(c) + '/' + c.lock.n + '), or buy it for ' + c.lock.buy + ' Void $'}<br><div class="bars">${bars}</div><button class="btn primary" id="buy-${c.id}" style="margin-top:6px;width:100%">Buy · ${c.lock.buy}</button></div>` : `<div class="lockTxt">${c.lock.t}<br><b>${progress(c)}/${c.lock.n}</b></div>`);
     const sel = document.createElement('select'); sel.id = 'pos-' + c.id; sel.setAttribute('aria-label', 'Position for ' + c.n);
     sel.innerHTML = Object.keys(POSN).map(k => `<option value="${k}">${POSN[k]}</option>`).join(''); sel.value = open ? (D.pos[c.id] || 'BENCH') : 'BENCH'; if (!open) sel.disabled = true;
     sel.onchange = () => { D.pos[c.id] = sel.value; save(); refreshTeam(); };
@@ -724,12 +724,12 @@ document.body.appendChild($('spin'));
 function doSpin() {
   if (D.spins < 1) return; D.spins--; const pool = CH.filter(c => c.lock && !D.unl[c.id]), win = pool.length ? pool[Math.floor(Math.random()*pool.length)] : null, spin = $('spin'), box = $('spinBox'); save();
   box.innerHTML = '<div class="lbl">Spinning...</div><div class="big" id="spName">?</div>'; spin.hidden = false; const iv = setInterval(() => { const c = CH[Math.floor(Math.random()*CH.length)]; $('spName').textContent = c.n.toUpperCase(); sfx.tackle(); }, 90);
-  setTimeout(() => { clearInterval(iv); let msg; if (win) { D.unl[win.id] = true; (D.bought = D.bought || {})[win.id] = true; msg = `<div class="unlockBox">NEW CHARACTER UNLOCKED<br><b>${esc(win.n)}</b><br><span>Find them on the team screen.</span></div>`; } else { D.coins += 50; msg = '<div class="unlockBox">You already have every character.<br><b>+50 VOID COINS</b></div>'; } save(); sfx.goal(); box.innerHTML = `<div class="lbl">Your spin</div>${msg}<button class="btn primary" id="spinOk" style="width:100%">Nice!</button>`; $('spinOk').onclick = () => { spin.hidden = true; renderTour(); openHome(); openTour(); }; }, 2400);
+  setTimeout(() => { clearInterval(iv); let msg; if (win) { D.unl[win.id] = true; (D.bought = D.bought || {})[win.id] = true; msg = `<div class="unlockBox">NEW CHARACTER UNLOCKED<br><b>${esc(win.n)}</b><br><span>Find them on the team screen.</span></div>`; } else { D.coins += 50; msg = '<div class="unlockBox">You already have every character.<br><b>+50 VOID $</b></div>'; } save(); sfx.goal(); box.innerHTML = `<div class="lbl">Your spin</div>${msg}<button class="btn primary" id="spinOk" style="width:100%">Nice!</button>`; $('spinOk').onclick = () => { spin.hidden = true; renderTour(); openHome(); openTour(); }; }, 2400);
 }
 function tourEnd(a, b, pw) {
   const T = D.tour, round = M.tour.round, win = a > b || (a === b && pw === true); T.inMatch = false; const score = `<div class="lbl">Tournament · round ${round} of 10</div><div class="big"><span style="color:var(--home)">${esc(D.team)}</span><span>${a} : ${b}</span><span style="color:var(--away)">${esc(M.t[1].name)}</span></div>`; let html;
   if (win && round < 10) { T.round = round; save(); html = score + `<h2>Round ${round} cleared!</h2><div class="lbl">Next opponent: ${esc(TOUR_TEAMS[round])}</div><button class="btn primary" id="tNext" style="width:100%">Play round ${round + 1}</button><button class="btn" id="tMenu" style="width:100%">Tournament menu</button>`; }
-  else if (win) { T.round = 0; T.next = Date.now() + TOUR_WAIT; D.coins += 100; D.spins++; save(); html = score + `<h2>TOURNAMENT WON!</h2><div class="unlockBox">+100 VOID COINS<br><b>+1 SPIN</b></div><button class="btn primary" id="tSpin" style="width:100%">Spin now</button><button class="btn" id="tMenu" style="width:100%">Tournament menu</button>`; }
+  else if (win) { T.round = 0; T.next = Date.now() + TOUR_WAIT; D.coins += 100; D.spins++; save(); html = score + `<h2>TOURNAMENT WON!</h2><div class="unlockBox">+100 VOID $<br><b>+1 SPIN</b></div><button class="btn primary" id="tSpin" style="width:100%">Spin now</button><button class="btn" id="tMenu" style="width:100%">Tournament menu</button>`; }
   else { tourFail(); html = score + `<h2>Eliminated in round ${round}</h2><div class="lbl">You can play the tournament again in 30 minutes.</div><button class="btn primary" id="tMenu" style="width:100%">Tournament menu</button><button class="btn" id="tHome" style="width:100%">Main menu</button>`; }
   M.state = 'end'; $('overBox').innerHTML = html; $('over').hidden = false;
   const go = f => () => { $('over').hidden = true; M = null; f(); };
@@ -739,7 +739,7 @@ function endMatch(pw) {
   if (M.onl) { onlEnd(); return; }
   if (M.t[0].score === M.t[1].score && pw === undefined) { M.state = 'pens'; startPens(w => endMatch(w)); return; }
   M.state = 'end'; M.over = true; const a = M.t[0].score, b = M.t[1].score; if (M.tour) { tourEnd(a, b, pw); return; } const res = a > b ? 'w' : a < b ? 'l' : 'd'; D.rec[res]++; if (res === 'w') { D.stats.wins++; D.coins += 5; if (b === 0) D.stats.clean++; } if (pw === true) D.coins += 5; const won = res === 'w' || pw === true, lost = res === 'l' || pw === false, before = D.rating; if (won) D.rating += 5; else if (lost) D.rating = Math.max(10, D.rating - 5); const fresh = checkUnlocks(); save();
-  $('overBox').innerHTML = `<div class="lbl">Full time</div><div class="big"><span style="color:var(--home)">${esc(D.team)}</span><span>${a} : ${b}</span><span style="color:var(--away)">${esc(M.t[1].name)}</span></div><h2>${res === 'w' ? 'You win!' : res === 'l' ? 'You lose' : pw === true ? 'Draw · you win on penalties!' : pw === false ? 'Draw · you lose on penalties' : 'Draw'}</h2><div class="lbl">Record ${D.rec.w}W ${D.rec.d}D ${D.rec.l}L</div><div class="unlockBox" style="border-color:var(--glow)">TEAM RATING<br><b>${D.rating}%</b> (${D.rating >= before ? '+' : ''}${D.rating - before}%)</div>${res === 'w' || pw === true ? '<div class="unlockBox">+5 VOID COINS<br><b>' + coinTxt() + ' in total</b></div>' : ''}${fresh.length ? '<div class="unlockBox">NEW CHARACTER UNLOCKED<br><b>' + fresh.map(c => esc(c.n)).join(', ') + '</b><br><span>Find them on the team screen.</span></div>' : ''}<button class="btn primary" id="oAgain" style="width:100%">Play again</button><button class="btn" id="oTeam" style="width:100%">Team and positions</button><button class="btn" id="oHome" style="width:100%">Main menu</button>`;
+  $('overBox').innerHTML = `<div class="lbl">Full time</div><div class="big"><span style="color:var(--home)">${esc(D.team)}</span><span>${a} : ${b}</span><span style="color:var(--away)">${esc(M.t[1].name)}</span></div><h2>${res === 'w' ? 'You win!' : res === 'l' ? 'You lose' : pw === true ? 'Draw · you win on penalties!' : pw === false ? 'Draw · you lose on penalties' : 'Draw'}</h2><div class="lbl">Record ${D.rec.w}W ${D.rec.d}D ${D.rec.l}L</div><div class="unlockBox" style="border-color:var(--glow)">TEAM RATING<br><b>${D.rating}%</b> (${D.rating >= before ? '+' : ''}${D.rating - before}%)</div>${res === 'w' || pw === true ? '<div class="unlockBox">+5 VOID $<br><b>' + coinTxt() + ' in total</b></div>' : ''}${fresh.length ? '<div class="unlockBox">NEW CHARACTER UNLOCKED<br><b>' + fresh.map(c => esc(c.n)).join(', ') + '</b><br><span>Find them on the team screen.</span></div>' : ''}<button class="btn primary" id="oAgain" style="width:100%">Play again</button><button class="btn" id="oTeam" style="width:100%">Team and positions</button><button class="btn" id="oHome" style="width:100%">Main menu</button>`;
   $('over').hidden = false; $('oAgain').onclick = () => startMatch(); $('oTeam').onclick = () => { M = null; openTeam(); }; $('oHome').onclick = () => { M = null; openHome(); };
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
@@ -1016,7 +1016,7 @@ function resumeOut() {
   M.ctls.forEach(c => { if (c.team === o.team && taker.role !== 'GK' && !c.gkLock && !M.ctls.some(k => k !== c && k.p === taker)) c.p = taker; });
 }
 
-// ---- Skills: tricks you buy with Void Coins and use with the Skill button while you have the ball
+// ---- Skills: tricks you buy with Void $ and use with the Skill button while you have the ball
 const SKILLS = [
   { id:'turbo', n:'Turbo Touch', cost:10, d:'Burst of speed with the ball glued to your feet. Nobody can tackle you for a moment.', col:'#ffd24a' },
   { id:'nutmeg', n:'Nutmeg', cost:15, d:'Push the ball through the defenders\' legs. It goes straight through them, and you sprint after it.', col:'#6ae8ff' },
@@ -1177,12 +1177,12 @@ function bikeStep(dt) {   // flick up, drop, knock it up again, jump, bicycle ki
 }
 function ringFlash(p, col) { for (let i = 0; i < 40; i++) { const a = i/40*6.28; M.particles.push({ x:p.x, y:p.y - 20, vx:Math.cos(a)*600, vy:Math.sin(a)*600*.6, t:0, c:col }); } }
 function openSkills() {
-  const grid = $('skGrid'); grid.innerHTML = ''; $('coinBox').textContent = 'VOID COINS ' + coinTxt();
+  const grid = $('skGrid'); grid.innerHTML = ''; $('coinBox').textContent = 'VOID $ ' + coinTxt();
   let lastSk = 0;
   SKILLS.slice().sort((a, b) => a.stars - b.stars).forEach(k => {
     if (k.stars !== lastSk) { lastSk = k.stars; grid.appendChild(starHead(lastSk)); }
     const owned = !!D.skills.owned[k.id], s1 = D.skills.equip === k.id, s2 = D.skills.equip2 === k.id, card = document.createElement('div'); card.className = 'skCard' + (s1 || s2 ? ' eq' : '');
-    card.innerHTML = `<h3 style="color:${k.col}">${k.n}</h3><p>${k.d}</p><div class="stars">${starTxt(k)} <span>${k.passive ? 'passive' : STAR_CD[k.stars] + ' s cooldown'}</span></div><div class="cost">${owned ? (s1 ? 'In slot 1' : s2 ? 'In slot 2' : 'Owned') : k.cost + ' Void Coins'}</div>`;
+    card.innerHTML = `<h3 style="color:${k.col}">${k.n}</h3><p>${k.d}</p><div class="stars">${starTxt(k)} <span>${k.passive ? 'passive' : STAR_CD[k.stars] + ' s cooldown'}</span></div><div class="cost">${owned ? (s1 ? 'In slot 1' : s2 ? 'In slot 2' : 'Owned') : k.cost + ' Void $'}</div>`;
     if (!owned) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'sk-' + k.id; b.textContent = 'Buy · ' + k.cost; b.disabled = D.coins < k.cost; b.onclick = () => { if (D.coins < k.cost) return; D.coins -= k.cost; D.skills.owned[k.id] = true; if (!D.skills.equip) D.skills.equip = k.id; else if (!D.skills.equip2) D.skills.equip2 = k.id; save(); $('skNote').textContent = k.n + ' bought.'; openSkills(); }; card.appendChild(b); }
     else { const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px'; [1, 2].forEach(n => { const on = n === 1 ? s1 : s2, b = document.createElement('button'); b.className = 'btn'; b.id = 'sk' + n + '-' + k.id; b.style.flex = '1'; b.textContent = on ? 'Slot ' + n + ' ✓' : 'Slot ' + n; b.disabled = on; b.onclick = () => { const mine = n === 1 ? 'equip' : 'equip2', other = n === 1 ? 'equip2' : 'equip'; if (D.skills[other] === k.id) D.skills[other] = null; D.skills[mine] = k.id; save(); openSkills(); }; row.appendChild(b); }); card.appendChild(row); }
     grid.appendChild(card);
