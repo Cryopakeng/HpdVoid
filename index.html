@@ -469,7 +469,13 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   <div id="acctIn" hidden>
     <h2>Hi, <span id="acName"></span></h2>
     <p class="note" id="acStat">Your progress saves automatically.</p>
-    <p><button class="btn" id="acSave" type="button">Save now</button> <button class="btn ghost" id="acOut" type="button">Sign out</button></p>
+    <h3 style="margin:14px 0 6px;font-size:16px">Profile colour</h3>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span id="stAv" style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 20px system-ui,sans-serif;background:#7a2fe0">?</span><div id="stSw" style="display:flex;gap:8px;flex-wrap:wrap;flex:1"></div><input id="stCol" type="color" value="#7a2fe0" aria-label="Custom colour" style="width:44px;height:44px;padding:0;border:0;background:none"></div>
+    <h3 style="margin:16px 0 6px;font-size:16px">Change username</h3>
+    <form id="stUn" autocomplete="off"><label>New username<input id="stUnV" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required></label><label>Current password<input id="stUnP" type="password" autocomplete="current-password" required></label><p class="err" id="stUnE" role="alert"></p><button class="btn" type="submit" id="stUnB">Change username</button></form>
+    <h3 style="margin:16px 0 6px;font-size:16px">Change password</h3>
+    <form id="stPw" autocomplete="off"><label>Current password<input id="stPwO" type="password" autocomplete="current-password" required></label><label>New password<input id="stPwN" type="password" autocomplete="new-password" minlength="8" required></label><p class="err" id="stPwE" role="alert"></p><button class="btn" type="submit" id="stPwB">Change password</button></form>
+    <p style="margin-top:16px"><button class="btn" id="acSave" type="button">Save now</button> <button class="btn ghost" id="acOut" type="button">Sign out</button></p>
   </div>
 </dialog>
 <script>
@@ -823,7 +829,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     list.forEach(function(c){
       var li=document.createElement('li'),av=document.createElement('span'),hd=document.createElement('div'),w=document.createElement('span'),t=document.createElement('time'),p=document.createElement('p'),bx=document.createElement('div');
       var hue=0;for(var i=0;i<c.user.length;i++)hue=(hue*31+c.user.charCodeAt(i))%360;
-      av.className='av';av.textContent=c.user.charAt(0).toUpperCase();av.style.background='hsl('+hue+',55%,42%)';av.setAttribute('aria-hidden','true');
+      av.className='av';av.textContent=c.user.charAt(0).toUpperCase();av.style.background=c.color||'hsl('+hue+',55%,42%)';av.setAttribute('aria-hidden','true');
       w.className='who';w.textContent=c.user;t.textContent=ago(c.at);p.textContent=c.text;hd.className='hd';hd.appendChild(w);
       if(c.rank){var ad=document.createElement('span'),L={owner:'Owner',trusted:'Trusted admin',admin:'Admin'};ad.className='adm '+c.rank;ad.textContent=L[c.rank]||'Admin';hd.appendChild(ad)}
       if(c.mine){var you=document.createElement('span');you.className='you';you.textContent='You';hd.appendChild(you)}
@@ -1373,5 +1379,32 @@ b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden)});
 m.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});
 document.addEventListener('click',function(e){if(!m.hidden&&!w.contains(e.target))set(false)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){set(false);b.focus()}});
+})();
+</script>
+<script>
+/* ---- account settings: colour, username, password ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};if(!$('stSw'))return;
+  var COLS=['#7a2fe0','#e5484d','#f76b15','#e5a50a','#30a46c','#12a594','#0091ff','#3e63dd','#d6409f','#6b7280'],cur='';
+  function paint(c){cur=c||'';var col=cur||'#7a2fe0';$('stAv').style.background=col;$('stAv').textContent=(V.user()||'?').charAt(0).toUpperCase();$('stCol').value=col;
+    var b=$('acctBtn');if(b){b.style.borderColor=cur||'';b.style.boxShadow=cur?'0 0 0 2px '+cur+'55':''}
+    try{if(cur)localStorage.setItem('vg_color',cur);else localStorage.removeItem('vg_color')}catch(e){}
+    Array.prototype.forEach.call($('stSw').children,function(s){s.style.outline=s.dataset.c===col?'3px solid var(--fg,#fff)':'none'})}
+  COLS.forEach(function(c){var s=document.createElement('button');s.type='button';s.dataset.c=c;s.setAttribute('aria-label','Colour '+c);s.style.cssText='width:32px;height:32px;border-radius:50%;border:0;cursor:pointer;background:'+c;s.onclick=function(){setCol(c)};$('stSw').appendChild(s)});
+  function setCol(c){paint(c);V.req('POST','/auth/color',{color:c})}
+  $('stCol').onchange=function(){setCol(this.value)};
+  function load(){if(!V.signedIn())return;var c0='';try{c0=localStorage.getItem('vg_color')||''}catch(e){}paint(c0);
+    V.req('GET','/auth/me').then(function(r){if(r.ok)paint(r.body.color)}).catch(function(){})}
+  load();V.onchange(function(){load()});
+  $('acctBtn').addEventListener('click',load);
+  $('stUn').onsubmit=function(e){e.preventDefault();$('stUnE').textContent='';var b=$('stUnB');b.disabled=true;
+    V.req('POST','/auth/username',{username:$('stUnV').value.trim(),password:$('stUnP').value}).then(function(r){b.disabled=false;
+      if(!r.ok){$('stUnE').textContent=r.body.error||'Could not change the username.';return}
+      try{localStorage.setItem('vg_token',r.body.token);localStorage.setItem('vg_user',r.body.username)}catch(x){}
+      location.reload()}).catch(function(){b.disabled=false;$('stUnE').textContent='Could not reach the server.'})};
+  $('stPw').onsubmit=function(e){e.preventDefault();$('stPwE').textContent='';$('stPwE').style.color='';var b=$('stPwB');b.disabled=true;
+    V.req('POST','/auth/password',{oldPassword:$('stPwO').value,password:$('stPwN').value}).then(function(r){b.disabled=false;
+      if(!r.ok){$('stPwE').textContent=r.body.error||'Could not change the password.';return}
+      $('stPwO').value=$('stPwN').value='';$('stPwE').style.color='#1b7f4a';$('stPwE').textContent='Password changed.'}).catch(function(){b.disabled=false;$('stPwE').textContent='Could not reach the server.'})};
 })();
 </script>

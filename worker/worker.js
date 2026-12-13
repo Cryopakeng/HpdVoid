@@ -549,8 +549,8 @@ export default {
         if (!/^[a-z0-9-]{1,60}$/.test(game)) return json({ error: 'Bad game.' }, 400);
         const t = await readToken(env, req);
         const own = await getOwn(env);
-        const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, c.body, c.created, (SELECT rank FROM admins a WHERE a.user_id = c.user_id) AS rk FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? AND (SELECT COUNT(*) FROM reports r WHERE r.comment_id = c.id) < 3 ORDER BY c.id DESC LIMIT 50').bind(game).all();
-        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, text: r.body, at: r.created, rank: r.user_id === own.ownerId ? 'owner' : (r.user_id === own.retiredId ? null : (r.rk ? (r.rk === 'trusted' ? 'trusted' : 'admin') : null)), mine: !!t && t.id === r.user_id })) });
+        const rows = await env.DB.prepare('SELECT c.id, c.user_id, u.username, u.color, c.body, c.created, (SELECT rank FROM admins a WHERE a.user_id = c.user_id) AS rk FROM comments c JOIN users u ON u.id = c.user_id WHERE c.game = ? AND (SELECT COUNT(*) FROM reports r WHERE r.comment_id = c.id) < 3 ORDER BY c.id DESC LIMIT 50').bind(game).all();
+        return json({ comments: rows.results.map(r => ({ id: r.id, user: r.username, color: r.color || null, text: r.body, at: r.created, rank: r.user_id === own.ownerId ? 'owner' : (r.user_id === own.retiredId ? null : (r.rk ? (r.rk === 'trusted' ? 'trusted' : 'admin') : null)), mine: !!t && t.id === r.user_id })) });
       }
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to comment.' }, 401);
       if (req.method === 'POST') { const b = await activeBan(env, t.id); if (b) return json({ error: banMsg(b), banned: true }, 403); }
@@ -843,6 +843,49 @@ export default {
       return bad ? json({ error: bad }, 400) : json({ ok: true });
     }
 
+    if (u.pathname === '/auth/color' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const c = String(b.color || '');
+      if (c && !/^#[0-9a-fA-F]{6}$/.test(c)) return json({ error: 'Pick a valid colour.' }, 400);
+      await env.DB.prepare('UPDATE users SET color = ? WHERE id = ?').bind(c ? c.toLowerCase() : null, t.id).run();
+      return json({ ok: true, color: c ? c.toLowerCase() : null });
+    }
+    if (u.pathname === '/auth/username' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const name = String(b.username || '').trim(), pw = String(b.password || '').slice(0, 200);
+      if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) return json({ error: 'Username must be 3-20 letters, numbers, - or _.' }, 400);
+      const key = 'un:' + t.id;
+      if (await tooMany(env, key, 5, 36e5)) return json({ error: 'Too many tries. Wait an hour and try again.' }, 429);
+      const row = await env.DB.prepare('SELECT id, username, salt, hash FROM users WHERE id = ?').bind(t.id).first();
+      if (!row) return json({ error: 'Account not found.' }, 404);
+      if (!(await verifyPw(pw, row.salt, row.hash))) { await note(env, key); return json({ error: 'Wrong password.' }, 401); }
+      if (name.toLowerCase() === String(row.username).toLowerCase() && name === row.username) return json({ error: 'That is already your username.' }, 400);
+      { // the owner is found by name until ownership is pinned to an id, so pin it before anyone changes names
+        const own = await getOwn(env);
+        if (name.toLowerCase() === OWNER.toLowerCase() && t.id !== own.ownerId) return json({ error: 'That username is reserved.' }, 400);
+        if (t.id === own.ownerId) await env.DB.prepare('INSERT OR IGNORE INTO ownership (id, owner_id) VALUES (1, ?)').bind(t.id).run();
+      }
+      try { await env.DB.prepare('UPDATE users SET username = ? WHERE id = ?').bind(name, t.id).run(); }
+      catch (e) { return json({ error: 'That username is taken.' }, 409); }
+      return json({ token: await makeToken(env, { id: t.id, username: name }), username: name });
+    }
+    if (u.pathname === '/auth/password' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const oldPw = String(b.oldPassword || '').slice(0, 200), pw = String(b.password || '');
+      if (pw.length < 8 || pw.length > 200) return json({ error: 'New password must be at least 8 characters.' }, 400);
+      const key = 'pwc:' + t.id;
+      if (await tooMany(env, key, 5, 6e5)) return json({ error: 'Too many tries. Wait 10 minutes and try again.' }, 429);
+      const row = await env.DB.prepare('SELECT id, salt, hash FROM users WHERE id = ?').bind(t.id).first();
+      if (!row) return json({ error: 'Account not found.' }, 404);
+      if (!(await verifyPw(oldPw, row.salt, row.hash))) { await note(env, key); return json({ error: 'Your current password is wrong.' }, 401); }
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+      await env.DB.prepare('UPDATE users SET salt = ?, hash = ? WHERE id = ?').bind(salt, await hashPw(pw, salt), t.id).run();
+      return json({ ok: true });
+    }
+
     if (u.pathname === '/auth/me' && req.method === 'GET') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Not signed in.' }, 401);
       const rk = await rankOf(env, t), bn = await activeBan(env, t.id);
@@ -851,7 +894,8 @@ export default {
       const inbox = rk ? await inboxCounts(env, t.id) : null;
       const own = await getOwn(env);
       const off = await env.DB.prepare('SELECT from_id FROM own_transfer WHERE to_id = ? AND to_cap IS NULL AND expires > ?').bind(t.id, Date.now()).first();
-      return json({ username: t.name, admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, inbox: inbox ? inbox.messages + inbox.comments : 0, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
+      const colRow = await env.DB.prepare('SELECT color FROM users WHERE id = ?').bind(t.id).first();
+      return json({ username: t.name, color: (colRow && colRow.color) || null, admin: !!rk, rank: rk, retired: t.id === own.retiredId, offer: off ? await userName(env, off.from_id) : null, pending, reports, inbox: inbox ? inbox.messages + inbox.comments : 0, human: await isHuman(env, t.id), ban: bn ? { until: bn.until, reason: bn.reason || '' } : null });
     }
 
     if (u.pathname.startsWith('/friends')) {
