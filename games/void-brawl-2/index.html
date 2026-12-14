@@ -90,7 +90,7 @@ textarea{font:inherit;font-size:8px;width:min(92%,560px);height:84px;background:
   <div id="stage">
     <canvas id="c" width="320" height="180"></canvas>
     <div id="menu" class="ov">
-      <h1>VOID BRAWL UNIVERSE</h1>
+      <h1>VOID BRAWL 2</h1>
       <button id="btut">TUTORIAL</button>
       <button id="b1">PLAYER VS CPU</button>
       <button id="b2">PLAYER VS PLAYER</button>
@@ -100,8 +100,21 @@ textarea{font:inherit;font-size:8px;width:min(92%,560px);height:84px;background:
       <button id="bo">ONLINE (SHARE A CODE)</button>
       <button id="bfs">FULLSCREEN / LANDSCAPE</button>
       <button id="bmast">MASTERYS</button>
+      <button id="bacc">SIGN IN WITH HPDVOID.COM</button>
       <button id="bset">SETTINGS</button>
       <div class="help" id="help"></div>
+    </div>
+    <div id="accov" class="ov hide">
+      <h2>HPDVOID.COM ACCOUNT</h2>
+      <div class="help" id="accst" style="max-width:420px">Sign in with your hpdvoid.com account to save your Void Brawl progress to the cloud and play on any device.</div>
+      <div id="accf" style="display:flex;flex-direction:column;gap:8px;align-items:center;width:min(320px,90%)">
+        <input id="accu" type="text" maxlength="14" autocomplete="username" placeholder="USERNAME" style="font:inherit;font-size:11px;width:100%;box-sizing:border-box;background:var(--panel);color:var(--ink);border:3px solid var(--pl);padding:8px">
+        <input id="accp" type="password" autocomplete="current-password" placeholder="PASSWORD" style="font:inherit;font-size:11px;width:100%;box-sizing:border-box;background:var(--panel);color:var(--ink);border:3px solid var(--pl);padding:8px">
+        <button id="accgo">SIGN IN</button>
+      </div>
+      <button id="accout" class="hide">SIGN OUT</button>
+      <div class="help" id="accerr" style="min-height:1.4em;color:#ff7a8a"></div>
+      <button id="accback">BACK</button>
     </div>
     <div id="setov" class="ov hide">
       <h2>SETTINGS</h2>
@@ -1846,6 +1859,24 @@ $('bs').onclick=nextStage;$('bs2').onclick=()=>{nextStage();$('bs2').blur();beep
 $('bfs').onclick=()=>{try{const e=document.documentElement;(e.requestFullscreen?e.requestFullscreen():Promise.resolve()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(x){}};
 $('bco').onclick=()=>openSelect(false,false,true);$('bt').onclick=()=>openSelect(false,true);$('b1').onclick=()=>openSelect(true);$('b2').onclick=()=>openSelect(false);$('bc').onclick=()=>{if(onl.on&&onl.host){onlSend({t:'resel'});openSelect(false,false,false,true)}else openSelect(vsCPU,false,coop)};
 $('bk').onclick=()=>{show('setov',false);openKeys()};
+/* ---- hpdvoid.com account sign-in ---- */
+function accPaint(){const V=window.VoidSync,u=V&&V.signedIn()?V.user():null;$('bacc').textContent=u?'ACCOUNT: '+u.toUpperCase():'SIGN IN WITH HPDVOID.COM';
+  $('accf').style.display=u?'none':'flex';show('accout',!!u);$('accst').textContent=u?'Signed in as '+u+'. Your Void Brawl progress is saved to your hpdvoid.com account.':'Sign in with your hpdvoid.com account to save your Void Brawl progress to the cloud and play on any device.'}
+$('bacc').onclick=()=>{mode='menu';show('menu',false);show('accov',true);$('accerr').textContent='';accPaint()};
+$('accback').onclick=()=>{show('accov',false);show('menu',true)};
+$('accgo').onclick=async()=>{const V=window.VoidSync,e=$('accerr');e.style.color='#ff7a8a';
+  if(!V){e.textContent='Account system did not load. Refresh the page.';return}
+  const u=$('accu').value.trim(),pw=$('accp').value;if(!u||!pw){e.textContent='Enter your username and password.';return}
+  $('accgo').disabled=true;e.style.color='#9ad0ff';e.textContent='Signing in...';
+  const r=await V.login(u,pw);
+  if(!r.ok){$('accgo').disabled=false;e.style.color='#ff7a8a';e.textContent=r.error||'Could not sign in.';return}
+  e.textContent='Syncing your progress...';
+  const res=await V.adopt(()=>confirm('You have Void Brawl progress on this device AND in your account.\n\nOK = use the account (cloud) progress\nCancel = keep this device progress and upload it')?'cloud':'device');
+  $('accgo').disabled=false;$('accp').value='';
+  if(res==='downloaded'){e.style.color='#7dffa0';e.textContent='Signed in! Loading your saved progress...';setTimeout(()=>location.reload(),700);return}
+  e.style.color='#7dffa0';e.textContent='Signed in as '+r.username+'!';accPaint()};
+$('accout').onclick=async()=>{const V=window.VoidSync;if(V)await V.logout();accPaint();$('accerr').style.color='#9ad0ff';$('accerr').textContent='Signed out.'};
+if(window.VoidSync&&VoidSync.onchange)VoidSync.onchange(accPaint);accPaint();
 $('bset').onclick=()=>{mode='menu';show('menu',false);show('setov',true);syncSet()};
 $('bsetb').onclick=()=>{show('setov',false);show('menu',true)};
 function syncSet(){syncRes();$('vol').value=Math.round(S.vol*100);$('volv').textContent=Math.round(S.vol*100)+'%';$('bauto').textContent='AUTO AIR COMBO: '+(S.auto?'ON':'OFF');$('bfsx').textContent='FILL SCREEN WHEN FIGHTING: '+(S.fs?'ON':'OFF')}
