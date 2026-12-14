@@ -1243,21 +1243,31 @@ const slashHit=(f,a)=>{f.hit=false;f.tryHit(Object.assign({kb:2,stun:18,y0:-34,y
 const rn=n=>Math.floor(Math.random()*n);
 // Dr. Infinite: the whole body shifts between blue and beige skin
 const infBlue=()=>((Date.now()/1400)|0)%2===0;
-const DR_INF=BASE({name:'DR. INFINITE',tag:'SKIN SHIFTING SORCERER',hue:'#3c8fe0',spd:1,pow:1.05,def:1.05,hero:false,snd:240,bigScale:1.2,
+// Copy: Dr. Infinite steals one of the enemy's moves into one of 2 slots, then casts them with the other two skill keys
+const copyPool=o=>{const c=o.ch||{};return (c.sk||[]).concat(c.sp?[c.sp]:[]).filter(m=>m&&m.fire&&m.n!=='Copy'&&!/^Slot \d$/.test(m.n))};
+const useSlot=(f,o,i)=>{const m=f.cslots&&f.cslots[i];if(!m){popup(f.x,GY-60,'SLOT '+(i+1)+' EMPTY','#9aa');f.cd[1+i]=10;return}
+  f.cd[1+i]=Math.max(25,Math.round(m.cd*.8));popup(f.x,GY-60,m.n.toUpperCase(),'#7ec8ff');ring(f.x,GY-18,16,'#7ec8ff',10,1);m.fire(f,o)};
+const DR_INF=BASE({name:'DR. INFINITE',tag:'TELEKINETIC COPYCAT',hue:'#3c8fe0',spd:1,pow:1.05,def:1.05,hero:false,snd:240,bigScale:1.2,
+  atk:{punch:{s:6,a:5,r:12,dmg:7,reach:96,y0:-42,y1:-4,kb:2.2,stun:18}},   // telekinesis: the punch hits from a distance
   sk0:{leg:'#15152a',shoe:'#0a0a14',tor:'#1a2150',arm:'#1a2150',get hand(){return infBlue()?'#2a6fae':'#e0c6a0'},hand2:'#fff',fr:4,coat:6,torW:11,
     tex(r,p,ty,hw,tw,th,l){r(-hw+l,ty+th-1,tw,1,'#0e1233');r(-2+l,ty+3,2,1,'#7ec8ff');r(0+l,ty+4,2,1,'#7ec8ff');r(2+l,ty+3,2,1,'#7ec8ff');r(-1+l,ty+5,1,1,'#7ec8ff');r(3+l,ty+5,1,1,'#7ec8ff');r(-hw+l,ty+8,tw,1,'#3a3a46')},
     head(r,p,hy,l,f){const b=infBlue(),sk=b?'#2a6fae':'#e0c6a0',dk=b?'#1b4f86':'#c4a47c';
       headBox(r,hy,l,sk);r(-5+l,hy-1,11,3,'#10143a');r(-4+l,hy-2,9,1,'#10143a');r(-5+l,hy+3,2,5,dk);
       r(-3+l,hy+1,3,1,'#9a9aa2');r(-1+l,hy+2,1,3,'#9a9aa2');r(1+l,hy+1,3,1,'#9a9aa2');r(3+l,hy+2,1,2,'#9a9aa2');
       if(p.hurt){r(0+l,hy+4,2,1,'#05060c');r(3+l,hy+4,2,1,'#05060c')}else{r(0+l,hy+4,2,3,'#05060c');r(3+l,hy+4,2,3,'#05060c');r(1+l,hy+4,1,1,'#fff');r(4+l,hy+4,1,1,'#fff')}
-      r(1+l,hy+7,3,1,dk)}},
-  sp:{n:'Infinite Barrage',cd:300,s:8,r:34,rng:[20,260],fire:f=>{for(let i=0;i<5;i++)later(i*6,()=>{if(f.state==='special')proj(f,{sp:3.4,vy:(i-2)*.22,dmg:5,kb:1.4,stun:12,shape:'ring',w:6,h:8,col:'#7ec8ff',life:90,pierce:true})})}},
+      r(1+l,hy+7,3,1,dk)},
+    front(r,p,ty,hw,l,f){const c1=infBlue()?'#7ec8ff':'#ffe9c0';
+      if(f.state==='punch'&&p.ax!==null){const a=atkOf(f,'punch'),pr=Math.min(1,f.t/Math.max(1,a.s)),hx=hw+l+p.ax+4,hy=ty+2,len=Math.round(a.reach*pr),sc=f.sc();
+        for(let i=6;i<len;i+=7){const w=(i+((f.anim*2)%14))%14;R(hx+i,hy-1-(w>>2),2,2+(w>>2)*2,(i/7|0)%2?c1:'#3c8fe0')}
+        ctx.globalAlpha=.5;disc(hx+2,hy,5,c1);ctx.globalAlpha=1;
+        const o=foeOf(f);if(o&&o.state!=='ko'&&f.t>=a.s&&f.t<a.s+a.a+4){const dx=(o.x-f.x)*f.facing/sc;if(dx>0&&dx<a.reach+8){ctx.globalAlpha=.6;disc(dx,-22,9,c1);ctx.globalAlpha=1;circ(dx,-22,11+(f.t%4),'#fff',1);R(dx-4,-27,1,1,'#fff');R(dx+4,-17,1,1,'#fff')}}}}},
   sk:[
-    {n:'Infinity Ring',cd:50,s:8,r:14,rng:[40,300],fire:f=>proj(f,{sp:3.2,dmg:7,kb:1.6,stun:16,shape:'ring',w:7,h:8,col:'#7ec8ff',life:110,pierce:true})},
-    {n:'Loop Dash',cd:90,s:5,r:14,rng:[30,150],fire:f=>{ring(f.x,GY-18,16,'#7ec8ff',10,1);dash(f,6,13,{dmg:9,kb:1.6,stun:20})}},
-    {n:'Mirror Step',cd:110,s:5,r:12,rng:[0,200],fire:(f,o)=>{ring(f.x,GY-18,14,'#7ec8ff',10,1);if(o.state!=='ko'&&Math.abs(o.x-f.x)<170){const d=Math.sign(o.x-f.x)||f.facing;f.x=cl(o.x+d*22);f.facing=-d;f.inv=24;later(6,()=>{if(f.state==='special')slashHit(f,{dmg:10,kb:2.6,stun:24,reach:30})})}else f.x=cl(f.x+f.facing*60);ring(f.x,GY-18,14,'#3c8fe0',10,1)}},
-    {n:'Eternal Wave',cd:120,s:9,r:16,rng:[0,60],fire:f=>{aoe(f,f.x,52,{dmg:11,kb:4.5,stun:24},{col:'#3c8fe0',shake:4});ring(f.x,GY-20,36,'#e0c6a0',16,.5)}},
-    {n:'Skin Shift',cd:420,s:6,r:10,rng:[0,999],fire:f=>{buff(f,360);ring(f.x,GY-20,26,'#e0c6a0',14,.6)}},
+    {n:'Copy',cd:70,s:7,r:14,rng:[0,999],fire:(f,o)=>{f.cslots=f.cslots||[null,null];const pool=copyPool(o);
+      if(!pool.length||o.state==='ko'){popup(f.x,GY-60,'NOTHING TO COPY','#9aa');return}
+      const m=pool[rn(pool.length)];let i=f.cslots[0]?(f.cslots[1]?(f.cnext||0):1):0;f.cnext=1-i;f.cslots[i]=m;
+      popup(o.x,GY-60,'COPIED!','#e0c6a0');popup(f.x,GY-50,'SLOT '+(i+1)+': '+m.n.toUpperCase(),'#7ec8ff');ring(o.x,GY-20,20,'#7ec8ff',12,1);ring(f.x,GY-20,16,'#e0c6a0',12,1);spark(o.x,o.y-20,'#7ec8ff',10);spark(f.x,f.y-20,'#e0c6a0',10);fx.shake=2}},
+    {n:'Slot 1',cd:20,s:8,r:28,rng:[20,260],fire:(f,o)=>{f.cslots=f.cslots||[null,null];useSlot(f,o,0)}},
+    {n:'Slot 2',cd:20,s:8,r:28,rng:[20,260],fire:(f,o)=>{f.cslots=f.cslots||[null,null];useSlot(f,o,1)}},
   ]});
 // Shadow Ninja: summons any weapon
 const NWP={
@@ -1375,12 +1385,11 @@ FLAME.fin={n:'Inferno',s:12,r:60,rng:[0,200],fire:(f,o)=>{finFx(f,'INFERNO','#ff
 MORPH.fin={n:'Colossus Smash',s:12,r:70,rng:[0,200],fire:(f,o)=>{finFx(f,'COLOSSUS SMASH','#b36bff');const x=o.x;let t=0;ents.push({u(){t++;if(t===28)blast(f,x,42,{dmg:28,kb:6,stun:54,launch:5},'#7a2cd0',120);return t<34},d(){const y=t<28?-40+t*(GY-10+40)/28:GY-10;disc(x,y-14,14,'#1d0b36');R(x-16,y-26,32,18,'#2a1450');R(x-16,y-26,32,2,'#b36bff');for(let i=0;i<5;i++)R(x-14+i*7,y-8,5,5,'#1d0b36')}})}};
 MAX.fin={n:'Orbital C4',s:10,r:100,rng:[0,200],fire:(f,o)=>{finFx(f,'ORBITAL C4','#6ae8ff');for(let i=0;i<5;i++)later(i*13,()=>bomb(f,cl(o.x+(i-2)*24),10,38))}};
 
-DR_INF.fin={n:'Infinite Loop',s:10,r:90,rng:[0,200],fire:(f,o)=>{finFx(f,'INFINITE LOOP','#7ec8ff');for(let i=0;i<8;i++)later(i*7,()=>{const x=cl(o.x+Math.cos(i*.9)*(30-i*2),10);blast(f,x,20,{dmg:4.4,kb:i===7?6:.4,stun:i===7?40:14,launch:i===7?4:0},i%2?'#e0c6a0':'#3c8fe0',90)})}};
 SH_NINJA.fin={n:'Arsenal Rain',s:10,r:90,rng:[0,200],fire:(f,o)=>{finFx(f,'ARSENAL RAIN','#c6ced6');for(let i=0;i<9;i++)later(i*6,()=>{const x=cl(o.x+(i%3-1)*14+(Math.random()-.5)*14,10);blast(f,x,14,{dmg:4.2,kb:i===8?6:.3,stun:i===8?40:12,launch:i===8?4:0},'#c6ced6',110)})}};
 DARK_DOOM.fin={n:'Thousand Cuts',s:8,r:100,rng:[0,200],fire:(f,o)=>{finFx(f,'THOUSAND CUTS','#2ad0e0');for(let i=0;i<10;i++)later(i*5,()=>{const x=cl(o.x+(i%2?1:-1)*(4+i*2),10);blast(f,x,12,{dmg:3.6,kb:i===9?7:.2,stun:i===9?44:12,launch:i===9?5:0},i%2?'#2ad0e0':'#b020a8',100)})}};
 MAGMA.fin={n:'Meltdown',s:12,r:90,rng:[0,200],fire:(f,o)=>{finFx(f,'MELTDOWN','#ff6a10');lava(f,o.x,150);for(let i=0;i<4;i++)later(10+i*14,()=>blast(f,cl(o.x+(i-1.5)*18,10),22,{dmg:i===3?14:5,kb:i===3?6:.6,stun:i===3?44:16,launch:i===3?4:0},i%2?'#ffd24a':'#ff6a10',120))}};
 CYBORG.fin={n:'Orbital Laser',s:10,r:90,rng:[0,200],fire:(f,o)=>{finFx(f,'ORBITAL LASER','#37f0ff');for(let i=0;i<7;i++)later(i*8,()=>blast(f,cl(o.x+(i-3)*16,10),18,{dmg:i===6?14:4.4,kb:i===6?6:.4,stun:i===6?42:14,launch:i===6?4:0},i%2?'#e8ffff':'#37f0ff',120))}};
-QDEF['DR. INFINITE']=[W3,['Cast Infinity Ring 25 times',25,'skill:Infinity Ring'],['Cast Loop Dash 10 times',10,'skill:Loop Dash'],['Cast Mirror Step 8 times',8,'skill:Mirror Step'],['Cast Eternal Wave 8 times',8,'skill:Eternal Wave'],['Use Skin Shift 4 times',4,'skill:Skin Shift'],['Use Infinite Barrage 5 times',5,'special'],R4,FIN3];
+QDEF['DR. INFINITE']=[W3,['Copy enemy moves 15 times',15,'skill:Copy'],['Cast Slot 1 moves 15 times',15,'skill:Slot 1'],['Cast Slot 2 moves 15 times',15,'skill:Slot 2'],['Land 60 hits',60,'hit'],R4];
 QDEF['SHADOW NINJA']=[W3,['Summon Sword 20 times',20,'skill:Summon Sword'],['Summon Spear 12 times',12,'skill:Summon Spear'],['Summon Bow 15 times',15,'skill:Summon Bow'],['Summon Hammer 8 times',8,'skill:Summon Hammer'],['Summon Scythe 8 times',8,'skill:Summon Scythe'],['Use Armory 5 times',5,'special'],R4,FIN3];
 QDEF['DARK DOOM']=[W3,['Cast Dark Slash 30 times',30,'skill:Dark Slash'],['Cast Flash Step 15 times',15,'skill:Flash Step'],['Cast Crescent Wave 15 times',15,'skill:Crescent Wave'],['Cast Triple Cut 8 times',8,'skill:Triple Cut'],['Use Blade Storm 5 times',5,'special'],R4,FIN3];
 QDEF['PROFESSOR MAGMA']=[W3,['Throw Magma Flask 20 times',20,'skill:Magma Flask'],['Cast Lava Pool 8 times',8,'skill:Lava Pool'],['Cast Eruption 10 times',10,'skill:Eruption'],['Use Fire Breath 8 times',8,'skill:Fire Breath'],['Use Magma Armor 5 times',5,'skill:Magma Armor'],['Use Volcano 4 times',4,'special'],R4,FIN3];
