@@ -101,6 +101,7 @@ textarea{font:inherit;font-size:8px;width:min(92%,560px);height:84px;background:
       <button id="bfs">FULLSCREEN / LANDSCAPE</button>
       <button id="bmast">MASTERYS</button>
       <button id="bacc">SIGN IN WITH HPDVOID.COM</button>
+      <button id="badm" class="hide">OWNER ADMIN</button>
       <button id="bset">SETTINGS</button>
       <div class="help" id="help"></div>
     </div>
@@ -115,6 +116,16 @@ textarea{font:inherit;font-size:8px;width:min(92%,560px);height:84px;background:
       <button id="accout" class="hide">SIGN OUT</button>
       <div class="help" id="accerr" style="min-height:1.4em;color:#ff7a8a"></div>
       <button id="accback">BACK</button>
+    </div>
+    <div id="admov" class="ov hide">
+      <h2>OWNER ADMIN</h2>
+      <div class="help" style="max-width:440px">You are signed in as the owner of hpdvoid.com. Every mastery is unlocked. These powers work offline fights only.</div>
+      <button id="adgod">GOD MODE: OFF</button>
+      <button id="adinf">INFINITE SPECIAL + FINISHER: OFF</button>
+      <button id="adcd">NO SKILL COOLDOWNS: OFF</button>
+      <button id="adohk">ONE-HIT KO: OFF</button>
+      <button id="adm">UNLOCK + USE ALL MASTERIES</button>
+      <button id="adback">BACK</button>
     </div>
     <div id="setov" class="ov hide">
       <h2>SETTINGS</h2>
@@ -311,7 +322,8 @@ function statAdd(f,key,n){
 const QS=nm=>QDEF[nm]||QDEF.VOID;
 const MNAME={'EGGY GRANDPA':'ELDER EGGY','GRANDPA STICK':'MASTER STICK','EGGY BABY':'MEGA BABY','EGGY FISH':'KING FISH','EGGY DOG':'ALPHA EGGY DOG','EGGY CAT':'SHADOW CAT','EGGY GRANDMA':'GRAND MATRIARCH',EGGY:'GOLDEN EGGY','EGGY BRO':'DJ EGGY BRO','EGGY SIS':'EGGY QUEEN','EGGY MOM':'EGGY EMPRESS','EGGY DAD':'EGGY TITAN',DOG:'ALPHA WOLF',VOID:'15 BILLION VOID',FLAME:'INFERNO FLAME','DARK MORPH':'ABYSS MORPH',MAX:'OVERCLOCK MAX','DOUBLE BROS':'ZENITH BROS','THE THIRD':'ELDER THIRD',LIGHT:'SOLAR LIGHT',ICE:'ABSOLUTE ICE',QUICKSAND:'DESERT KING',VIRUS:'PANDEMIC VIRUS'};
 const MST={prog:{},done:{},use:{},active:null};try{const o2=localStorage.getItem('vb_mast2');if(o2)Object.assign(MST,JSON.parse(o2));else{const o=JSON.parse(localStorage.getItem('vb_mast')||'{}');MST.done=o.done||{};MST.use=o.use||{};MST.active=o.active||null}}catch(e){}
-const saveM=()=>{try{localStorage.setItem('vb_mast2',JSON.stringify(MST))}catch(e){}};
+const OWN={on:false,add:{}},ADM={god:false,inf:false,cd:false,ohk:false};   // owner mode: every mastery is unlocked in memory only (never saved)
+const saveM=()=>{try{const c=JSON.parse(JSON.stringify(MST));for(const n in OWN.add){delete c.done[n];if(OWN.add[n]===1)delete c.use[n];else c.use[n]=OWN.add[n]==='f'?false:c.use[n]}localStorage.setItem('vb_mast2',JSON.stringify(c))}catch(e){}};
 const questDone=nm=>{const pr=MST.prog[nm];return !!pr&&pr.every((v,k)=>v>=QS(nm)[k][1])};
 function qAdd(f,key,n,isMax){
   if(key==='win'||key==='hit'||key==='fin')statAdd(f,key,n);
@@ -1877,6 +1889,20 @@ $('accgo').onclick=async()=>{const V=window.VoidSync,e=$('accerr');e.style.color
   e.style.color='#7dffa0';e.textContent='Signed in as '+r.username+'!';accPaint()};
 $('accout').onclick=async()=>{const V=window.VoidSync;if(V)await V.logout();accPaint();$('accerr').style.color='#9ad0ff';$('accerr').textContent='Signed out.'};
 if(window.VoidSync&&VoidSync.onchange)VoidSync.onchange(accPaint);accPaint();
+/* ---- owner: detect the hub account rank, unlock every mastery, show the admin panel ---- */
+function ownerApply(on){
+  if(on===OWN.on)return;OWN.on=on;
+  if(on){ROSTER.forEach(e=>{const n=e.name;if(!MST.done[n]){MST.done[n]=1;OWN.add[n]=MST.use[n]===undefined?1:(MST.use[n]?2:'f');if(MST.use[n]===undefined)MST.use[n]=true}})}
+  else{for(const n in OWN.add){delete MST.done[n];if(OWN.add[n]===1)delete MST.use[n];else if(OWN.add[n]==='f')MST.use[n]=false;delete OWN.add[n]}for(const k in ADM)ADM[k]=false}
+  show('badm',on);try{paintSel()}catch(e){}}
+function ownerCheck(){const V=window.VoidSync;if(!V||!V.signedIn()){ownerApply(false);return}
+  V.req('GET','/auth/me').then(r=>ownerApply(!!(r.ok&&r.body&&r.body.rank==='owner'))).catch(()=>{})}
+ownerCheck();if(window.VoidSync&&VoidSync.onchange)VoidSync.onchange(ownerCheck);
+const admPaint=()=>{$('adgod').textContent='GOD MODE: '+(ADM.god?'ON':'OFF');$('adinf').textContent='INFINITE SPECIAL + FINISHER: '+(ADM.inf?'ON':'OFF');$('adcd').textContent='NO SKILL COOLDOWNS: '+(ADM.cd?'ON':'OFF');$('adohk').textContent='ONE-HIT KO: '+(ADM.ohk?'ON':'OFF')};
+[['adgod','god'],['adinf','inf'],['adcd','cd'],['adohk','ohk']].forEach(([id,k])=>$(id).onclick=()=>{if(!OWN.on)return;ADM[k]=!ADM[k];admPaint();beep(700,.08,'triangle',.06,200)});
+$('adm').onclick=()=>{ROSTER.forEach(e=>{if(OWN.on)MST.use[e.name]=true});beep(900,.2,'triangle',.07,500);try{paintSel()}catch(e){}};
+$('badm').onclick=()=>{if(!OWN.on)return;mode='menu';show('menu',false);show('admov',true);admPaint()};
+$('adback').onclick=()=>{show('admov',false);show('menu',true)};
 $('bset').onclick=()=>{mode='menu';show('menu',false);show('setov',true);syncSet()};
 $('bsetb').onclick=()=>{show('setov',false);show('menu',true)};
 function syncSet(){syncRes();$('vol').value=Math.round(S.vol*100);$('volv').textContent=Math.round(S.vol*100)+'%';$('bauto').textContent='AUTO AIR COMBO: '+(S.auto?'ON':'OFF');$('bfsx').textContent='FILL SCREEN WHEN FIGHTING: '+(S.fs?'ON':'OFF')}
@@ -2334,6 +2360,7 @@ function step(){
     if(++tick%60===0)timeLeft--;
   }else if(mode==='fight'&&!cine){a=keyCtrl(0,true,vsCPU||training);b=training?dummyCtrl():(vsCPU?aiCtrl(p2,p1):keyCtrl(1,false,false));if(!training&&++tick%60===0)timeLeft--}
   if(RULES.eFin&&!onl.on&&mode==='fight'&&!cine){a=Object.assign({},a,{fin:!!K.KeyE});if(!training&&!vsCPU)b=Object.assign({},b,{fin:!!K.ShiftRight})}
+  if(OWN.on&&!onl.on&&mode==='fight'){if(ADM.god&&p1.state!=='ko')p1.hp=MAXHP;if(ADM.inf){p1.cd[6]=0;p1.meter=100}if(ADM.cd)for(let i=0;i<6;i++)p1.cd[i]=0;if(ADM.ohk&&!coop&&p2.state!=='ko'&&p2.hp<MAXHP-.01)p2.drain(999)}
   if(coop){const c3=(mode==='fight'&&!cine)?aiCtrl(p3,foeOf(p3)):NOCTRL;p1.update(a,foeOf(p1));p2.update(b,foeOf(p2));p3.update(c3,foeOf(p3))}else{p1.update(a,p2);p2.update(b,p1)}
   for(const k in PR)delete PR[k];
   for(let i=sched.length-1;i>=0;i--){if(--sched[i].t<=0){const s=sched.splice(i,1)[0];try{s.fn()}catch(e){}}}
