@@ -472,7 +472,10 @@ const ATK={
   sweep:{s:6,a:4,r:12,dmg:7,reach:28,y0:-8,y1:0,kb:0,stun:34,knock:true,low:true},
   drop:{dmg:9,reach:20,y0:-16,y1:6,kb:3,stun:20}
 };
-const atkOf=(f,n)=>{const a=Object.assign({},ATK[n],f.ch.atk&&f.ch.atk[n]);if(f.bhf>0)a.dmg*=2;return a};
+const SWN=['TELEKINESIS','BLASTER','POWER FIST'],SWC=['#7ec8ff','#ff9a3a','#ff5a5a'],SWH=180;
+const SWA=[null,{reach:0,dmg:0,s:5,a:1,r:9,y0:-28,y1:-17,shoot:f=>{ring(f.x+f.facing*14,f.y-26,5,'#ff9a3a',6,1);proj(f,{sp:6.2,dmg:6,kb:1.4,stun:12,shape:'bullet',w:5,h:3,col:'#ff9a3a',y:26})}},
+  {reach:19,dmg:17,s:7,a:4,r:13,y0:-30,y1:-14,kb:4,stun:26}];
+const atkOf=(f,n)=>{const a=Object.assign({},ATK[n],f.ch.atk&&f.ch.atk[n]);if(n==='punch'&&f.ch.sw&&f.swMode)Object.assign(a,SWA[f.swMode]);if(f.bhf>0)a.dmg*=2;return a};
 
 /* ---------- reusable move effects ---------- */
 function ring(x,y,r1,col,dur=14,sq=.35){col=CASTC||col;let t=0;ents.push({u(){return ++t<dur},d(){circ(x,y,r1*t/dur,col,sq)}})}
@@ -597,7 +600,7 @@ class Fighter{
     if(this.base&&this.base.forms){this.form=0;this.ch=this.mast?mastCh(this.base.forms[0]):this.base.forms[0]}
     this.hp=this.revenge?70:MAXHP;this.shown=this.hp;this.state='idle';this.t=0;this.stun=0;this.hit=false;this.mv=null;
     this.pp=this.pk=this.pu=this.q1=this.q2=this.q3=this.q4=this.q5=false;this.meter=0;this.finActive=0;this.anim=0;
-    this.cd=[0,0,0,0,0,0,0];this.cd[6]=SPC;this._pcd=this.cd[6];this.spFlash=0;this.inv=0;this.big=0;this.bhf=0;this.smoke=0;this.frozen=0;this.poison=null;this.slow=0;this.chained=0;this.chainOwner=null;
+    this.cd=[0,0,0,0,0,0,0];this.cd[6]=SPC;this.swMode=0;this.swCd=0;this.spH=0;this._pcd=this.cd[6];this.spFlash=0;this.inv=0;this.big=0;this.bhf=0;this.smoke=0;this.frozen=0;this.poison=null;this.slow=0;this.chained=0;this.chainOwner=null;
     this.vz=null;this.pf=false;this.ftap=0;this.fRel=false;this.dCd=0;this.adT=0;this.airDashed=false;this.wallN=0;this.wallT=0;this.upN=0;this.upT=0;this.upBy=null;this.pushT=0;this.costume=this.costume||0;this.airStun=false;this.airCombo=false;this.dive=false;this.noAtk=0;this.slam=false;this.hang=0;this.flip=false;this.flipDir=-1;this.flipT=0;this.combo=0;this.comboT=0;this.juggle=0;this.dashT=0;this.dashV=0;this.barrage=null;this.leap=false;this.leapT=0;this.jumps=1;this.spin=0;this.shield=0;this.form=this.form||0;
   }
   sc(){return(this.mast?1.08:1)*(this.ch.scale||1)*(this.big>0?(this.ch.bigScale||1.4):1)}
@@ -610,6 +613,8 @@ class Fighter{
     if(coop&&this.base===FLAME&&this!==p3){const m=this===p1?p2:p1;if(m.base===VOID&&m.state!=='ko'&&!m.revenge){m.revenge=true;redEyes(m)}}
     this.hp=0;this.state='ko';this.vy=-3;this.vx=dir*2.8;this.poison=null;this.frozen=0;this.chained=0;this.dashT=0;beep(70,.5,'sawtooth',.1,-40);fx.stop=14;fx.shake=6}
   start(s){this.bp=false;this.state=s;this.t=0;this.hit=false;if(this.y>=GY)this.vx=this.facing*.8;beep(s==='punch'?420:260,.07,'square',.04,-120)}
+  swSwitch(){if(this.swCd>0){popup(this.x,GY-60,'SWITCH '+(this.swCd/60).toFixed(1)+'s','#9aa');return}
+    this.swMode=((this.swMode||0)+1)%3;this.swCd=120;popup(this.x,GY-60,SWN[this.swMode],SWC[this.swMode]);ring(this.x,this.y-18,16,SWC[this.swMode],12,1);spark(this.x,this.y-20,SWC[this.swMode],10);beep(520+this.swMode*180,.08,'triangle',.06,200)}
   useSkill(i){
     let m;if(i===7){if(this.meter<100||!this.ch.fin)return false;m=this.ch.fin;this.meter=0}else{m=i===6?this.ch.sp:(this.ch.sk&&this.ch.sk[i]);if(!m||this.cd[i]>0)return false;this.cd[i]=i===6?SPC:m.cd}
     if(i===6){qAdd(this,'special',1);tutEvt(this,'special')}else if(i!==7){tutEvt(this,'skill');qAdd(this,'skill:'+m.n,1)}
@@ -627,6 +632,17 @@ class Fighter{
         if(ok&&this.y>=GY&&(this.state==='idle'||this.state==='walk')){this.dashT=12;this.dashV=this.facing*5.5;this.dashHit=true;this.dashDir=this.facing;this.dCd=24;this.ftap=0;beep(380,.08,'triangle',.05,200);ring(this.x-this.facing*6,this.y-10,10,'#cfe8ff',8,.5)}
         else if(ok&&this.y<GY-2&&this.state==='jump'&&!this.airDashed&&!this.airCombo){this.dashT=12;this.dashV=this.facing*5.5;this.dashHit=true;this.dashDir=this.facing;this.adT=12;this.vy=0;this.flip=false;this.flipT=0;this.airDashed=true;this.dCd=24;this.ftap=0;beep(460,.08,'triangle',.05,240);ring(this.x-this.facing*6,this.y-14,10,'#cfe8ff',8,.5)}
         else{this.ftap=16;this.fRel=false}}}
+    if(this.ch.sw){
+      if(this.swCd>0)this.swCd--;
+      if(this.state!=='ko'){
+        if(c.cpu){if(!k4&&this.swCd<=0&&Math.random()<.003)this.swSwitch()}
+        else{
+          if(c.sp){this.spH=(this.spH||0)+1;if(this.spH>18&&this.spH<SWH&&this.spH%8===0)spark(this.x,this.y-10,'#7ec8ff',2);k4=this.spH===SWH}
+          else{if(this.spH>0&&this.spH<=18)this.swSwitch();this.spH=0;k4=false}
+          if(this.spH!==SWH)k4=false;else{ring(this.x,this.y-16,26,'#7ec8ff',14,1);if(this.cd[6]>0)popup(this.x,GY-60,'SUPER NOT READY','#9aa')}
+        }
+      }
+    }else this.spH=0;
     if(this.noAtk>0){this.noAtk--;pp=pk=k1=k2=k3=k4=k5=kc=false}
     for(let i=0;i<6;i++)if(this.cd[i]>0)this.cd[i]--;
     if(this.cd[6]===0&&this._pcd>0&&this.state!=='ko'){this.spFlash=40;if(this.side===0)beep(900,.07,'triangle',.05,300)}
@@ -667,7 +683,7 @@ class Fighter{
       else if(ground&&this.t>2){this.state='idle';this.vx=0;this.dive=false}
     }else if(st==='punch'||st==='kick'||st==='upper'||st==='sweep'){
       const a=atkOf(this,st);this.t++;if(st==='upper'&&this.t===a.s&&ground)this.vy=-2.4;
-      if(this.t>=a.s&&this.t<a.s+a.a&&!this.hit)this.tryHit(a,o);
+      if(a.shoot){if(this.t===a.s)a.shoot(this)}else if(this.t>=a.s&&this.t<a.s+a.a&&!this.hit)this.tryHit(a,o);
       if(this.t>=a.s+a.a+a.r)this.state='idle';
       if(ground)this.vx*=.8;
       if(st==='upper'&&this.hit&&(pu||c.up||S.auto)&&!RULES.noAir&&this.t>=a.s+2){this.state='jump';this.vy=-4.8;this.vx=this.facing*.5;this.hit=false;this.flip=false;this.airCombo=true;if(o.airStun&&o.state==='hit')o.hang=180;spark(this.x,this.y,'#fff',4);beep(520,.06,'triangle',.05,250)}
@@ -773,6 +789,7 @@ class Fighter{
     if(this.hp<=0)this.die(from.facing);
   }
   draw(port){
+    if(this.spH>18&&this.spH<SWH&&!port){ctx.fillStyle='#10143a';ctx.fillRect(Math.round(this.x)-11,Math.round(this.y)-58,22,4);ctx.fillStyle='#7ec8ff';ctx.fillRect(Math.round(this.x)-10,Math.round(this.y)-57,Math.round(20*this.spH/SWH),2)}
     if(this.mast&&!port&&this.state!=='ko'){const tt=performance.now()/180,sc=this.sc();ctx.globalAlpha=.22+.08*Math.sin(tt);ctx.fillStyle=(MSKIN[this.base.name]||{}).aura||'#ffd84d';ctx.beginPath();ctx.ellipse(this.x,this.y-16*sc,15*sc,24*sc,0,0,7);ctx.fill();ctx.globalAlpha=.18;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(this.x,this.y-16*sc,9*sc,17*sc,0,0,7);ctx.fill();ctx.globalAlpha=1;if(this.anim%6===0)spark(this.x+(Math.random()-.5)*14,this.y-8-Math.random()*26,(MSKIN[this.base.name]||{}).aura||'#ffd84d',1)}
     if(!port){const h=GY-this.y;ctx.globalAlpha=Math.max(.12,.4-h/120);ctx.fillStyle='#000';const sw=Math.max(8,16-h/8)*this.sc();ctx.fillRect(Math.round(this.x-sw/2),GY,Math.round(sw),2);ctx.globalAlpha=1}
     ctx.save();
@@ -1244,7 +1261,7 @@ const rn=n=>Math.floor(Math.random()*n);
 // Dr. Infinite: the whole body shifts between blue and beige skin
 const infBlue=()=>((Date.now()/1400)|0)%2===0;
 // Copy: Dr. Infinite steals one of the enemy's moves into one of 2 slots, then casts them with the other two skill keys
-const copyPool=o=>{const c=o.ch||{};return (c.sk||[]).concat(c.sp?[c.sp]:[]).filter(m=>m&&m.fire&&m.n!=='Copy'&&!/^Slot \d$/.test(m.n))};
+const copyPool=o=>{const c=o.ch||{};return (c.sk||[]).concat(c.sp?[c.sp]:[]).filter(m=>m&&m.fire&&!m.nc)};
 const useSlot=(f,o,i)=>{const m=f.cslots&&f.cslots[i];if(!m){popup(f.x,GY-60,'SLOT '+(i+1)+' EMPTY','#9aa');f.cd[1+i]=10;return}
   f.cd[1+i]=Math.max(25,Math.round(m.cd*.8));popup(f.x,GY-60,m.n.toUpperCase(),'#7ec8ff');ring(f.x,GY-18,16,'#7ec8ff',10,1);m.fire(f,o)};
 const DR_INF=BASE({name:'DR. INFINITE',tag:'TELEKINETIC COPYCAT',hue:'#3c8fe0',spd:1,pow:1.05,def:1.05,hero:false,snd:240,bigScale:1.2,
@@ -1257,17 +1274,22 @@ const DR_INF=BASE({name:'DR. INFINITE',tag:'TELEKINETIC COPYCAT',hue:'#3c8fe0',s
       if(p.hurt){r(0+l,hy+4,2,1,'#05060c');r(3+l,hy+4,2,1,'#05060c')}else{r(0+l,hy+4,2,3,'#05060c');r(3+l,hy+4,2,3,'#05060c');r(1+l,hy+4,1,1,'#fff');r(4+l,hy+4,1,1,'#fff')}
       r(1+l,hy+7,3,1,dk)},
     front(r,p,ty,hw,l,f){const c1=infBlue()?'#7ec8ff':'#ffe9c0';
-      if(f.state==='punch'&&p.ax!==null){const a=atkOf(f,'punch'),pr=Math.min(1,f.t/Math.max(1,a.s)),hx=hw+l+p.ax+4,hy=ty+2,len=Math.round(a.reach*pr),sc=f.sc();
+      if(f.ch.sw){r(-1+l,ty+8,2,2,['#7ec8ff','#ff9a3a','#ff5a5a'][f.swMode||0])}
+      if(f.state==='punch'&&p.ax!==null&&atkOf(f,'punch').reach>60){const a=atkOf(f,'punch'),pr=Math.min(1,f.t/Math.max(1,a.s)),hx=hw+l+p.ax+4,hy=ty+2,len=Math.round(a.reach*pr),sc=f.sc();
         for(let i=6;i<len;i+=7){const w=(i+((f.anim*2)%14))%14;R(hx+i,hy-1-(w>>2),2,2+(w>>2)*2,(i/7|0)%2?c1:'#3c8fe0')}
         ctx.globalAlpha=.5;disc(hx+2,hy,5,c1);ctx.globalAlpha=1;
         const o=foeOf(f);if(o&&o.state!=='ko'&&f.t>=a.s&&f.t<a.s+a.a+4){const dx=(o.x-f.x)*f.facing/sc;if(dx>0&&dx<a.reach+8){ctx.globalAlpha=.6;disc(dx,-22,9,c1);ctx.globalAlpha=1;circ(dx,-22,11+(f.t%4),'#fff',1);R(dx-4,-27,1,1,'#fff');R(dx+4,-17,1,1,'#fff')}}}}},
+  sp:{n:'Copy Super',nc:1,cd:300,s:10,r:30,rng:[0,999],fire:(f,o)=>{const m=o&&o.ch&&o.ch.sp;
+    if(!m||!m.fire||m.nc||o.state==='ko'){popup(f.x,GY-60,'NO SUPER TO COPY','#9aa');return}
+    popup(o.x,GY-64,'SUPER COPIED!','#e0c6a0');popup(f.x,GY-52,m.n.toUpperCase(),'#7ec8ff');ring(o.x,GY-20,26,'#7ec8ff',14,1);ring(f.x,GY-20,20,'#e0c6a0',14,1);spark(o.x,o.y-20,'#7ec8ff',12);fx.shake=4;
+    f.mv=Object.assign({},f.mv,{r:Math.max(f.mv.r,m.r||30)});m.fire(f,o)}},
   sk:[
-    {n:'Copy',cd:70,s:7,r:14,rng:[0,999],fire:(f,o)=>{f.cslots=f.cslots||[null,null];const pool=copyPool(o);
+    {n:'Copy',nc:1,cd:70,s:7,r:14,rng:[0,999],fire:(f,o)=>{f.cslots=f.cslots||[null,null];const pool=copyPool(o);
       if(!pool.length||o.state==='ko'){popup(f.x,GY-60,'NOTHING TO COPY','#9aa');return}
       const m=pool[rn(pool.length)];let i=f.cslots[0]?(f.cslots[1]?(f.cnext||0):1):0;f.cnext=1-i;f.cslots[i]=m;
       popup(o.x,GY-60,'COPIED!','#e0c6a0');popup(f.x,GY-50,'SLOT '+(i+1)+': '+m.n.toUpperCase(),'#7ec8ff');ring(o.x,GY-20,20,'#7ec8ff',12,1);ring(f.x,GY-20,16,'#e0c6a0',12,1);spark(o.x,o.y-20,'#7ec8ff',10);spark(f.x,f.y-20,'#e0c6a0',10);fx.shake=2}},
-    {n:'Slot 1',cd:20,s:8,r:28,rng:[20,260],fire:(f,o)=>{f.cslots=f.cslots||[null,null];useSlot(f,o,0)}},
-    {n:'Slot 2',cd:20,s:8,r:28,rng:[20,260],fire:(f,o)=>{f.cslots=f.cslots||[null,null];useSlot(f,o,1)}},
+    {n:'Slot 1',nc:1,cd:20,s:8,r:28,rng:[20,260],fire:(f,o)=>{f.cslots=f.cslots||[null,null];useSlot(f,o,0)}},
+    {n:'Slot 2',nc:1,cd:20,s:8,r:28,rng:[20,260],fire:(f,o)=>{f.cslots=f.cslots||[null,null];useSlot(f,o,1)}},
   ]});
 // Shadow Ninja: summons any weapon
 const NWP={
@@ -1504,6 +1526,46 @@ const MMUT={
  }
 };
 
+// masteries of the five new fighters
+const orig=(m,n)=>(m.sk.find(x=>x.n===n)||{}).fire;
+MMUT['DR. INFINITE']=(m,ov)=>{
+  m.sw=true;   // mastery: tap SPECIAL to switch punch mode (Telekinesis / Blaster / Power Fist, 2s cooldown); hold it 3s for Copy Super
+  const c0=orig(m,'Copy');
+  ov('Copy',{n:'Mass Copy',fire:(f,o)=>{c0(f,o);later(6,()=>c0(f,o))}});
+};
+MMUT['SHADOW NINJA']=(m,ov)=>{
+  [['Summon Sword','sword'],['Summon Spear','spear'],['Summon Bow','bow'],['Summon Hammer','hammer'],['Summon Kunai','kunai'],['Summon Scythe','scythe']].forEach(([n,id])=>ov(n,{fire:f=>{summon(f,id);later(8,()=>{if(f.state==='special')NWP[id](f)})},r:(m.sk.find(x=>x.n===n)||{}).r+8}));
+  m.sp=Object.assign(m.sp,{n:'Grand Armory',r:56,fire:f=>{for(let i=0;i<5;i++)later(i*9,()=>{if(f.state==='special')summon(f,NW_IDS[rn(NW_IDS.length)])})}});
+  finX(m,'Arsenal Storm',(f,e)=>wavesX(f,e,9,16,110,20,'#c6ced6'));
+};
+MMUT['DARK DOOM']=(m,ov)=>{
+  const ds=orig(m,'Dark Slash'),cw=orig(m,'Crescent Wave');
+  ov('Dark Slash',{n:'Void Slash',fire:(f,o)=>{ds(f,o);proj(f,{sp:5,dmg:6,kb:1.4,stun:14,shape:'ring',w:5,h:9,col:'#e020c8',life:50,pierce:true,y:22})}});
+  ov('Crescent Wave',{n:'Twin Crescent',fire:(f,o)=>{cw(f,o);later(6,()=>{if(f.state==='special')cw(f,o)})},r:26});
+  ov('Flash Step',{n:'Phantom Step',fire:(f,o)=>{f.inv=22;ring(f.x,GY-18,14,'#e020c8',10,1);dash(f,12,10,{dmg:10,kb:1.4,stun:20})}});
+  m.sp=Object.assign(m.sp,{n:'Blade Tempest',r:56,fire:f=>{for(let i=0;i<8;i++)later(i*5,()=>{if(f.state==='special'){slashHit(f,{dmg:4.6,kb:i===7?5:.6,stun:i===7?32:14,reach:46});ring(f.x,GY-20,22+i*4,i%2?'#e020c8':'#2ad0e0',10,.5);fx.shake=Math.max(fx.shake,2)}})}});
+  finX(m,'Ten Thousand Cuts',(f,e)=>wavesX(f,e,10,14,100,18,'#e020c8'));
+};
+MMUT['PROFESSOR MAGMA']=(m,ov)=>{
+  const fl=orig(m,'Magma Flask'),lp=orig(m,'Lava Pool');
+  ov('Magma Flask',{n:'Volatile Flask',fire:(f,o)=>{fl(f,o);later(5,()=>{if(f.state==='special')proj(f,{sp:3.6,vy:-2.8,grav:.09,dmg:8,kb:2,stun:18,shape:'fire',w:5,h:5,col:'#ffc020',life:140,y:26})})},r:20});
+  ov('Lava Pool',{n:'Lava Lake',fire:(f,o)=>{lava(f,cl(f.x+f.facing*40),300);lava(f,cl(f.x+f.facing*84),300)}});
+  ov('Magma Armor',{n:'Molten Armor',fire:f=>{f.inv=210;f.shield=210;f.hp=Math.min(MAXHP,f.hp+10);spark(f.x,f.y-16,'#ffc020',14)}});
+  m.sp=Object.assign(m.sp,{n:'Super Volcano',fire:(f,o)=>{for(let i=0;i<5;i++)marker(f,cl(o.x+(i-2)*30,10),18,22+i*6,'#ff6a10',{dmg:10,kb:i===2?6:2,stun:26,launch:i===2?5:0},{h:100})}});
+  finX(m,'Total Meltdown',(f,e)=>{lava(f,e.x,220);wavesX(f,e,8,18,110,22,'#ffd24a')});
+};
+MMUT['CYBORG']=(m,ov)=>{
+  const ls=orig(m,'Laser Shot'),lb=orig(m,'Laser Burst');
+  ov('Laser Shot',{n:'Twin Lasers',fire:(f,o)=>{ls(f,o);later(3,()=>{if(f.state==='special')ls(f,o)})},r:14});
+  ov('Laser Burst',{n:'Laser Storm',fire:(f,o)=>{lb(f,o);later(22,()=>{if(f.state==='special')lb(f,o)})},r:36});
+  ov('Charge Up',{n:'Overcharge',fire:f=>{buff(f,1100);ring(f.x,GY-20,34,'#37f0ff',16,.6);ring(f.x,GY-20,20,'#fff',12,.6);spark(f.x,f.y-18,'#37f0ff',18)}});
+  ov('Plasma Cannon',{n:'Plasma Railgun',fire:f=>proj(f,{sp:6,dmg:20,kb:5.5,stun:32,shape:'ring',w:9,h:12,col:'#e8ffff',life:100,pierce:true,y:22})});
+  m.sp=Object.assign(m.sp,{n:'Total Overload',r:48,fire:f=>{for(let i=0;i<11;i++)later(i*4,()=>{if(f.state==='special')proj(f,{sp:7.5,vy:(i%3-1)*.14,dmg:4,kb:.8,stun:9,shape:'bullet',w:4,h:2,col:'#37f0ff',y:20+(i%3)*3})});later(26,()=>{if(f.state==='special')storm(f)})}});
+  finX(m,'Orbital Barrage',(f,e)=>wavesX(f,e,9,16,110,20,'#37f0ff'));
+};
+Object.assign(MNAME,{'DR. INFINITE':'OMNI INFINITE','SHADOW NINJA':'SHADOW SHOGUN','DARK DOOM':'DOOM.EXE','PROFESSOR MAGMA':'DOCTOR CALDERA','CYBORG':'OMEGA CYBORG'});
+Object.assign(MSKIN,{'DR. INFINITE':{l:1.12,s:1.1,aura:'#7ec8ff'},'SHADOW NINJA':{gh:275,gs:.6,l:1.15,aura:'#b36bff'},'DARK DOOM':{h:120,aura:'#ff40e0'},'PROFESSOR MAGMA':{h:-20,s:1.2,l:1.05,aura:'#ff3a30'},'CYBORG':{h:100,aura:'#c070ff'}});
+
 /* ---------- background: the city avenue ---------- */
 const stars=[];
 const STAGES=[];
@@ -1666,7 +1728,7 @@ function aiCtrl(me,o){
       else if(r<P.aggr+.25){ai.c.down=1;ai.hold=12}
     }
   }
-  const out={...ai.c};
+  const out={...ai.c,cpu:1};
   if(ai.c.punch||ai.c.kick||ai.c.s1||ai.c.s2||ai.c.s3||ai.c.sp||ai.c.fin){ai.c.punch=ai.c.kick=ai.c.s1=ai.c.s2=ai.c.s3=ai.c.sp=ai.c.fin=0;if(ai.c.down&&out.down&&(out.s1||out.s2||out.s3))ai.c.down=0}
   return out;
 }
@@ -1882,6 +1944,7 @@ function renderMast(){
   const nm=mSel,d=MST.done[nm],pr=MST.prog[nm]||Array(10).fill(0);
   let h='<div style="text-align:center;margin:6px 0;color:'+(d?'#ffd84d':'var(--accent)')+'">'+nm+(d?' &mdash; MASTERED: '+MNAME[nm]:'')+'</div>';
   QS(nm).forEach(([q,t],k)=>{const v=Math.min(t,pr[k]||0),ok=v>=t;h+='<div style="font-size:8px;line-height:1.5;margin:4px 0;color:'+(ok?'#7dffa0':'var(--ink)')+'">'+(k+1)+'. '+q+' <span style="float:right">'+v+'/'+t+'</span><div style="height:4px;background:#2a1a50;margin-top:2px"><i style="display:block;height:4px;width:'+Math.round(v/t*100)+'%;background:'+(ok?'#7dffa0':'#37e6ff')+'"></i></div></div>'});
+  if(nm==='DR. INFINITE')h+='<div style="font-size:8px;line-height:1.6;margin-top:8px;color:#ffd84d">MASTERY PERK: tap SPECIAL to switch punch mode (Telekinesis / Blaster / Power Fist, 2s cooldown). Hold SPECIAL for 3 seconds to copy the enemy\'s super. Copy fills both slots at once.</div>';
   D.innerHTML=h;
   const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap';
   if(!d){const a=document.createElement('button');a.textContent=MST.active===nm?'ACTIVE MASTERY':'MAKE ACTIVE MASTERY';a.onclick=()=>{MST.active=nm;saveM();renderMast()};row.appendChild(a)}
