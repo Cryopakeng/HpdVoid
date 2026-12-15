@@ -374,7 +374,7 @@ function step(dt){
   if(p.slide>0){p.slide-=dt;if(p.z>0)p.slide=0;else{const f=Math.pow(Math.max(0,p.slide)/.8,1.5);const v=(p.slSp||190)*(.5+2.1*f);move(p,p.sdx*v*dt,p.sdy*v*dt)}}
   if(p.isP)p.crT=(keys[KB.crouch]||touch.crouch||p.slide>0)&&p.z<=0?1:0;
   p.cr+=(p.crT-p.cr)*Math.min(1,dt*10);
-  if(p.stabT>0)p.stabT-=dt*3;if(p.fl>0)p.fl-=dt*6;if(p.flinch>0)p.flinch-=dt;if(p.swapT>0)p.swapT-=dt;
+  if(p.grT>0){p.grT-=dt;if(p.grT<=.27&&!p.grRel){p.grRel=1;if(p.gren>0)throwG(p,p.x+Math.cos(p.ang)*400,p.y+Math.sin(p.ang)*400)}if(p.grT<=0){p.grT=0;p.grRel=0}}if(p.stabT>0)p.stabT-=dt*3;if(p.fl>0)p.fl-=dt*6;if(p.flinch>0)p.flinch-=dt;if(p.swapT>0)p.swapT-=dt;
   if(p.ping>0)p.ping-=dt;if(p.cd>0)p.cd-=dt;if(p.inv>0)p.inv-=dt;if(p.surge>0)p.surge-=dt;if(p.dash>0)p.dash-=dt;
   if(p.dead>0){p.dead-=dt;if(p.dead<=0){if(g.mode==='sv'&&p.team===1){p.dead=1e9}else if(g.mode==='sv'&&p.isP&&g.lives<=0){p.dead=1e9}else spawn(p)}continue}
   if(p.rel>0){p.rel-=dt;if(p.rel<=0){const w=p.w[p.cur],S2=WPN[w.k],need=S2.mag-w.ammo,take=S2.sec?need:Math.min(need,w.res);w.ammo+=take;if(!S2.sec)w.res-=take}}
@@ -541,6 +541,7 @@ function initGL(){
   const mg=new THREE.ShapeGeometry(bs);mg.rotateY(Math.PI/2);const mk=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));mk.renderOrder=9;sg.add(mk)}
  VM.add(sg);VM.userData.parts.shield=sg}
  {const kg=mkKnife();kg.scale.setScalar(1.45);kg.position.set(0,-.03,-.06);kg.rotation.x=.3;kg.visible=false;kg.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(kg);VM.userData.parts.knife=kg}
+ {const gg=mkGrenade();gg.scale.setScalar(.8);gg.position.set(.02,-.02,.08);gg.rotation.x=.3;gg.visible=false;gg.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(gg);VM.userData.parts.gren=gg}
  add('hand',bx(.1,.1,.14),mat(0xd7a47a),0,-.13,.1);add('hand2',bx(.09,.09,.12),mat(0xd7a47a),0,-.07,-.25);
  add('arm',bx(.1,.1,.45),mat(0x37e6ff),.05,-.17,.4);add('arm2',bx(.1,.1,.4),mat(0x37e6ff),-.02,-.11,.0);
  const mf=add('mf',new THREE.PlaneGeometry(.3,.3),bas(0xfff2a0,.95),0,.02,-.7);mf.visible=false;
@@ -573,11 +574,12 @@ function render(){
  else{CAM.position.set(pl.x*K+rnd(-shk,shk),EYE-.62*pl.cr+pl.z+bob*(1-pl.cr*.5)+rnd(-shk,shk),pl.y*K+rnd(-shk,shk));CAM.rotation.z=pl.slide>0?.06:0;CAM.rotation.y=-yaw-Math.PI/2;CAM.rotation.x=pitch}
  const pw=pl.w[pl.cur].k,Wd=WPN[pw],kn=!!Wd.melee&&!Wd.shield,shd=!!Wd.shield,ads=mouse.right&&!dead&&!Wd.melee,sn=Wd.len>=1.5&&!Wd.melee;
  const tf=ads?(sn?22:S.fov*.66):S.fov;CAM.fov+=(tf-CAM.fov)*.25;CAM.updateProjectionMatrix();
- const vm=VM,P=vm.userData.parts;vm.visible=!dead&&!(ads&&sn&&CAM.fov<30);for(const n of ['body','barrel','grip','mag','hand2','arm2'])P[n].visible=!kn&&!shd;P.knife.visible=kn;P.shield.visible=shd;if(shd){P.shield.userData.win.material.opacity=.28+Math.max(0,g.shF||0)*3;P.hand.position.set(.05,-.1,.12);P.arm.position.set(.12,-.2,.4)}else if(kn){P.hand.position.set(0,-.045,.07);P.arm.position.set(.03,-.1,.34)}else{P.hand.position.set(0,-.13,.1);P.arm.position.set(.05,-.17,.4)}
+ const vm=VM,P=vm.userData.parts;vm.visible=!dead&&!(ads&&sn&&CAM.fov<30);const gt=pl.grT>0;for(const n of ['body','barrel','grip','mag','hand2','arm2'])P[n].visible=!kn&&!shd&&!gt;P.knife.visible=kn&&!gt;P.shield.visible=shd&&!gt;P.gren.visible=gt&&pl.grT>.27;if(shd){P.shield.userData.win.material.opacity=.28+Math.max(0,g.shF||0)*3;P.hand.position.set(.05,-.1,.12);P.arm.position.set(.12,-.2,.4)}else if(kn){P.hand.position.set(0,-.045,.07);P.arm.position.set(.03,-.1,.34)}else{P.hand.position.set(0,-.13,.1);P.arm.position.set(.05,-.17,.4)}
  const swp=pl.swapT>0?pl.swapT/.3:0,rlt=pl.rel>0?1:0;
  const hv=kn&&mouse.right,tx=shd?0:kn?.22:ads?0:.2,ty=shd?-.03-swp*.45:kn?(hv?-.12:-.22)-swp*.35:(ads?-.12:-.2)-swp*.35-rlt*.18,tz=shd?-.5-pl.stabT*.3:kn?-.45-pl.stabT*.35:ads?-.4:-.5;
  vm.position.x+=(tx-vm.position.x)*.3;vm.position.y+=(ty-vm.position.y)*.3+(bobOn?bob*.2:0);vm.position.z+=((tz+(g.kick>0?g.kick*.05:0))-vm.position.z)*.5;
  vm.rotation.x=shd?-pl.stabT*.15:kn?(hv?.5-pl.stabT*.7:-pl.stabT*.35):g.kick>0?g.kick*.05:rlt*.8;vm.rotation.z=shd?0:kn?(hv?-.45*(1-pl.stabT*.8):pl.stabT*.3):rlt?Math.sin(g.t*8)*.12:0;
+if(gt){const u=1-pl.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.position.set(.02,-.1,.1);P.arm.position.set(.06,-.17,.4);vm.position.x=.14;vm.position.y=-.24+.22*Math.sin(pb*Math.PI/2)-th*.25;vm.position.z=-.5+.1*pb-.3*th;vm.rotation.x=.55*pb-1.0*th;vm.rotation.z=0}
  P.body.scale.z=Wd.len;P.barrel.position.z=-.15-.3*Wd.len;P.body.material=mat(new THREE.Color(Wd.col).getHex());P.mag.material=mat(new THREE.Color(SV.skin.gun).getHex());
  P.mag.position.y=-.14-(rlt?Math.max(0,Math.sin(g.t*8))*.15:0);P.mf.visible=g.flash>0;P.mf.position.z=P.barrel.position.z-.25;if(g.flash>0)g.flash-=1/60;
  // players: position, animation
@@ -648,7 +650,7 @@ function hud(){
 }
 
 /* ---------- input ---------- */
-const act={swap(d){if(!G||!G.run)return;const p=G.pl;p.bq=0;p.cur=(p.cur+(d||1)+p.w.length)%p.w.length;p.rel=0;p.swapT=.3;snd(300,.05)},sel(i){if(!G||!G.run)return;const p=G.pl;if(i<p.w.length&&p.cur!==i){p.bq=0;p.cur=i;p.rel=0;p.swapT=.3;snd(300,.05)}},gren(){if(G&&G.run&&!G.pl.dead)throwG(G.pl,G.pl.x+Math.cos(G.pl.ang)*400,G.pl.y+Math.sin(G.pl.ang)*400)},
+const act={swap(d){if(!G||!G.run)return;const p=G.pl;p.bq=0;p.cur=(p.cur+(d||1)+p.w.length)%p.w.length;p.rel=0;p.swapT=.3;snd(300,.05)},sel(i){if(!G||!G.run)return;const p=G.pl;if(i<p.w.length&&p.cur!==i){p.bq=0;p.cur=i;p.rel=0;p.swapT=.3;snd(300,.05)}},gren(){if(G&&G.run&&!G.pl.dead&&G.pl.gren>0&&!(G.pl.grT>0)){G.pl.grT=.5;G.pl.grRel=0;snd(220,.06,'triangle',.04)}},
  dash(){if(!G||!G.run)return;const p=G.pl;if(p.dash>0||p.dead)return;let mx=p.mvx||0,my=p.mvy||0;if(!mx&&!my){mx=Math.cos(p.ang);my=Math.sin(p.ang)}const l=Math.hypot(mx,my);p.dvx=mx/l*620;p.dvy=my/l*620;p.dashT=.18;p.dash=2.5;p.inv=Math.max(p.inv||0,.2);snd(500,.15,'sawtooth',.05,300)},
  surge(){if(!G||!G.run)return;const p=G.pl;if(p.charge>=100&&p.surge<=0&&!p.dead){p.charge=0;p.surge=6;p.hp=Math.min(p.maxhp,p.hp+30);snd(300,.4,'triangle',.08,500)}},
  reload(){if(G&&G.run)reload(G.pl)},
