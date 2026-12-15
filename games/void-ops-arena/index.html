@@ -152,7 +152,18 @@ const WPN={
  arcpistol:{n:'Arc Pistol',cls:'Energy pistol',sec:1,pr:1400,dmg:22,rate:.12,mag:18,rel:1.5,spr:.04,spd:1100,rng:600,pel:1,auto:1,len:.65,col:'#1a4a5a',tr:'#6affff'},
  magnum:{n:'Magnum',cls:'Pistol',sec:1,pr:700,dmg:55,rate:.6,mag:6,rel:1.8,spr:.015,spd:1000,rng:700,pel:1,auto:0,len:.7,col:'#4a4a2b',tr:'#fff2a0'},
  mpistol:{n:'Spitfire',cls:'Machine pistol',sec:1,pr:1000,dmg:8,rate:.07,mag:20,rel:1.3,spr:.1,spd:700,rng:380,pel:1,auto:1,len:.6,col:'#2b4a2b',tr:'#b0ffb0'},
- hcannon:{n:'Void Cannon',cls:'Pistol',sec:1,pr:2000,dmg:48,rate:.25,mag:8,rel:1.6,spr:.02,spd:1100,rng:800,pel:1,auto:0,len:.8,col:'#3a1a5a',tr:'#c58aff'}};
+ hcannon:{n:'Void Cannon',cls:'Pistol',sec:1,pr:2000,dmg:48,rate:.25,mag:8,rel:1.6,spr:.02,spd:1100,rng:800,pel:1,auto:0,len:.8,col:'#3a1a5a',tr:'#c58aff'},
+ wasp:{n:'Wasp',cls:'SMG',pr:1100,dmg:9,rate:.045,mag:40,rel:1.6,spr:.09,spd:800,rng:380,pel:1,auto:1,len:.75,col:'#5a4a1a',tr:'#ffe27a'},
+ dragoon:{n:'Dragoon',cls:'Assault',pr:1800,dmg:26,rate:.11,mag:30,rel:1.9,spr:.03,spd:1050,rng:760,pel:1,auto:1,len:.95,col:'#4a3a2a',tr:'#fff2a0'},
+ anvil:{n:'Anvil',cls:'Marksman',pr:2000,dmg:58,rate:.45,mag:12,rel:2.1,spr:.008,spd:1500,rng:1050,pel:1,auto:0,len:1.3,col:'#3a3a4a',tr:'#fff2a0'},
+ judge:{n:'Judge',cls:'Shotgun',pr:1300,dmg:14,rate:.9,mag:6,rel:2.8,spr:.2,spd:760,rng:300,pel:9,auto:0,len:1.2,col:'#2a2a2a',tr:'#ffb27a'},
+ stormcaller:{n:'Stormcaller',cls:'Energy',pr:3200,dmg:16,rate:.06,mag:60,rel:2.4,spr:.05,spd:1300,rng:600,pel:1,auto:1,len:1.1,col:'#2a1a5a',tr:'#b98aff'},
+ lancer:{n:'Lancer',cls:'Sniper',pr:3800,dmg:150,rate:1.6,mag:3,rel:3.2,spr:.002,spd:2600,rng:1600,pel:1,auto:0,len:1.7,col:'#1a2a3a',tr:'#ff6a6a'},
+ ripper:{n:'Ripper',cls:'LMG',pr:2800,dmg:14,rate:.065,mag:100,rel:4,spr:.07,spd:900,rng:650,pel:1,auto:1,len:1.4,hv:.8,col:'#3a2a22',tr:'#fff2a0'},
+ handcannon:{n:'Hand Cannon',cls:'Revolver',sec:1,pr:1500,dmg:110,rate:1,mag:5,rel:2.6,spr:.006,spd:1400,rng:800,pel:1,auto:0,len:.85,col:'#5a4a3a',tr:'#ffd27a'},
+ sawnoff:{n:'Sawn-Off',cls:'Pistol',sec:1,pr:1100,dmg:11,rate:.8,mag:2,rel:1.8,spr:.22,spd:740,rng:200,pel:8,auto:0,len:.7,col:'#4a3a3a',tr:'#ffb27a'},
+ duelist:{n:'Duelist',cls:'Pistol',sec:1,pr:800,dmg:30,rate:.22,mag:12,rel:1.5,spr:.02,spd:1100,rng:620,pel:1,auto:0,len:.65,col:'#3a4a5a',tr:'#fff2a0'},
+ sparker:{n:'Sparker',cls:'Energy pistol',sec:1,burst:3,pr:1600,dmg:14,rate:.3,mag:24,rel:1.7,spr:.03,spd:1200,rng:560,pel:1,auto:0,len:.65,col:'#4a1a5a',tr:'#ff7aff'}};
 const BS=3.2; // bullet speed multiplier (range stays the same)
 const PRIM=Object.keys(WPN).filter(k=>!WPN[k].sec&&!WPN[k].melee),SECS=Object.keys(WPN).filter(k=>WPN[k].sec);
 const MELS=['knife','shield'];
