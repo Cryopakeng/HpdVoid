@@ -56,13 +56,55 @@ button.buy[disabled]{background:#3a2a6b;color:#9a90c0;cursor:not-allowed}
 #res h2{font-size:34px;margin:0 0 8px}
 table{border-collapse:collapse;font-size:13px;margin:8px 0}td,th{padding:3px 12px;border-bottom:1px solid #2a1c4d}
 #fps{position:fixed;right:8px;top:8px;z-index:3;font-size:11px;color:#7dff9a;background:rgba(0,0,0,.5);padding:2px 6px;border-radius:4px}
+
+/* ---- main menu v2 ---- */
+#menu{position:fixed;background:radial-gradient(120% 80% at 70% -10%,#2a1260 0%,#0b0618 55%,#070311 100%)}
+#menu::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;background:linear-gradient(rgba(122,44,255,.35) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(122,44,255,.35) 1px,transparent 1px) 0 0/48px 48px;transform:perspective(520px) rotateX(58deg) translateY(30%);transform-origin:50% 100%;animation:gridmove 6s linear infinite;mask-image:linear-gradient(transparent,#000 40%)}
+#menu::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 1px,transparent 1px 3px)}
+@keyframes gridmove{to{background-position:0 48px,48px 0}}
+#menu>*{position:relative;z-index:1}
+.top{background:linear-gradient(180deg,rgba(25,10,60,.95),rgba(15,7,36,.85));backdrop-filter:blur(6px)}
+.logo{line-height:1.05;font-size:clamp(18px,3.6vw,28px);text-shadow:0 0 18px #7a2cff,0 0 2px #fff}
+.logo small{display:block;font-size:9px;letter-spacing:4px;color:#37e6ff;opacity:.85;text-shadow:none;margin-top:3px;font-weight:400}
+.usr{display:flex;align-items:center;gap:12px}
+.av{width:44px;height:44px;border-radius:10px;border:2px solid #ffd84d;display:flex;overflow:hidden;flex:none;box-shadow:0 0 14px rgba(255,216,77,.35)}
+.av i{flex:1}
+.who{display:flex;flex-direction:column;gap:3px;min-width:150px}
+.who .nm{font-size:15px;font-weight:700;color:#fff;letter-spacing:1px}
+.who .rk{font-size:10px;letter-spacing:2px;color:#37e6ff}
+.xp{height:5px;background:#241346;border-radius:3px;overflow:hidden}.xp i{display:block;height:100%;background:linear-gradient(90deg,#7a2cff,#37e6ff);border-radius:3px}
+.cred{background:#1a1033;border:1px solid #ffd84d;color:#ffd84d;border-radius:20px;padding:6px 14px;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 0 12px rgba(255,216,77,.2)}
+.cred small{opacity:.7;font-weight:400;font-size:10px;letter-spacing:2px;margin-left:4px}
+.nav{background:rgba(15,7,36,.8)}
+.nav button{display:flex;align-items:center;gap:9px;transition:transform .12s,border-color .12s,background .12s}
+.nav button:hover{border-color:#b36bff;transform:translateX(3px)}
+.nav button .ic{font-size:15px;width:18px;text-align:center;opacity:.9}
+.nav button.on{box-shadow:0 0 16px rgba(122,44,255,.6);background:linear-gradient(90deg,#7a2cff,#5a1fd0)}
+.h2{display:flex;align-items:center;gap:10px}
+.h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#3a2a6b,transparent)}
+.card{transition:transform .12s,border-color .12s,box-shadow .12s}
+.card:hover{transform:translateY(-2px);border-color:#7a4bff}
+.card.on{box-shadow:0 0 14px rgba(255,216,77,.25)}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+.play .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));align-items:start}
+@media(max-width:980px){.play{grid-template-columns:1fr}}
+.mc{display:flex;gap:10px;align-items:center}.mc .mi{font-size:26px;width:34px;text-align:center;flex:none}.mc div{min-width:0}
+.mapc{padding:6px}.mapc img{display:block;width:100%;border-radius:5px;margin-bottom:5px;background:#0b0618}
+.sum{position:sticky;top:0;background:linear-gradient(180deg,#1a0d3a,#12082b);border:2px solid #3a2a6b;border-radius:12px;padding:12px;box-shadow:0 0 24px rgba(122,44,255,.25)}
+.sum img{display:block;width:100%;border-radius:8px;border:1px solid #3a2a6b}
+.sum .ttl{font-size:10px;letter-spacing:3px;color:#37e6ff;margin:10px 0 4px}
+.sum .big{font-size:18px;font-weight:700;color:#fff;letter-spacing:1px}
+.sum .rowl{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px solid #2a1c4d}.sum .rowl span:first-child{opacity:.65}.sum .rowl b{color:#ffd84d;font-weight:600;text-align:right}
+.sum button.go{width:100%;margin-top:12px;font-size:20px;padding:14px;background:linear-gradient(180deg,#9650ff,#6a1fe0);box-shadow:0 0 22px rgba(150,80,255,.55);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 34px rgba(150,80,255,.9)}}
+.tip{margin-top:10px;font-size:11px;line-height:1.5;opacity:.75;border-left:3px solid #37e6ff;padding-left:8px}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="cv"></canvas>
 <div id="fps" class="hide"></div>
 <button class="sm" id="back">&larr; MENU</button>
 
 <div class="ov" id="menu">
- <div class="top"><div class="logo">VOID <b>OPS</b> ARENA</div><div class="usr"><span id="uName"></span> &middot; <b id="uCr"></b> CREDITS &middot; <span id="uSt"></span></div></div>
+ <div class="top"><div class="logo">VOID <b>OPS</b> ARENA<small>3D TACTICAL ARENA SHOOTER</small></div><div class="usr" id="usr"></div></div>
  <div class="mainw"><div class="nav" id="nav"></div><div class="pane" id="pane"></div></div>
 </div>
 <div class="ov hide" id="pause"><h1>PAUSED</h1><div id="pset"></div><div><button class="go" id="resume">RESUME</button> <button class="go alt" id="quit">QUIT TO MENU</button></div></div>
@@ -170,7 +212,19 @@ let TAB='play',PV=null;
 const TABS=[['play','PLAY'],['load','LOADOUT'],['shop','SHOP'],['cust','CUSTOMIZE'],['set','SETTINGS']];
 const wStat=k=>{const w=WPN[k];return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')};
 function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'')+'" data-a="'+a+'" data-v="'+v+'">'+inner+'</div>'}
-function hdr(){$('uName').textContent=SV.name;$('uCr').textContent=SV.cr.toLocaleString();$('uSt').textContent=SV.st.k+' kills · '+SV.st.w+' wins'}
+const RANKS=[['RECRUIT',0],['PRIVATE',25],['CORPORAL',75],['SERGEANT',150],['LIEUTENANT',300],['CAPTAIN',500],['MAJOR',800],['COLONEL',1200],['LEGEND',2000]];
+function rankOf(k){let i=0;for(let n=0;n<RANKS.length;n++)if(k>=RANKS[n][1])i=n;const a=RANKS[i][1],b=RANKS[i+1]?RANKS[i+1][1]:a;return{n:RANKS[i][0],lv:i+1,p:b>a?clamp((k-a)/(b-a),0,1):1,next:RANKS[i+1]?RANKS[i+1][1]-k:0}}
+function hdr(){const r=rankOf(SV.st.k),sk=SV.skin,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ $('usr').innerHTML='<div class="av"><i style="background:'+sk.body+'"></i><i style="background:'+sk.vest+'"></i><i style="background:'+sk.helm+'"></i></div><div class="who"><div class="nm">'+esc(SV.name)+'</div><div class="rk">LV '+r.lv+' · '+r.n+' · '+SV.st.k+' KILLS · '+SV.st.w+' WINS</div><div class="xp"><i style="width:'+Math.round(r.p*100)+'%"></i></div></div><div class="cred">'+SV.cr.toLocaleString()+'<small>CREDITS</small></div>'}
+const MAPIMG={};
+function mapImg(i){if(MAPIMG[i])return MAPIMG[i];const m=MAPS[i],c=document.createElement('canvas');c.width=320;c.height=Math.round(320*m.h/m.w);const x=c.getContext('2d'),k=c.width/m.w;
+ const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#1d0f45');g.addColorStop(1,'#0e0724');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+ x.strokeStyle='rgba(122,44,255,.18)';x.lineWidth=1;for(let a=0;a<m.w;a+=100){x.beginPath();x.moveTo(a*k,0);x.lineTo(a*k,c.height);x.stroke()}for(let a=0;a<m.h;a+=100){x.beginPath();x.moveTo(0,a*k);x.lineTo(c.width,a*k);x.stroke()}
+ for(const b of m.r){x.fillStyle='#6a3de0';x.fillRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k);x.strokeStyle='#b99bff';x.lineWidth=1.5;x.strokeRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k)}
+ x.strokeStyle='#37e6ff';x.lineWidth=3;x.strokeRect(1.5,1.5,c.width-3,c.height-3);return MAPIMG[i]=c.toDataURL()}
+const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡'},TABIC={play:'▶',load:'✚',shop:'◈',cust:'✦',set:'⚙'};
+const TIPS=['Crouch to move silently: enemies cannot hear your footsteps.','Aim where your crosshair is: bullets follow it exactly, up and down too.','Riot Shield blocks bullets from the front, and from behind while on your back.','Bots hear you when you walk. Sneak past them with C.','A heavy stab (aim + click) from behind with the knife does 150 damage.','Look up to lob grenades farther and over walls.','Slide with C while running to cut round corners.','Earn credits by playing, then buy new weapons in the Shop.'];
+let TIPN=Math.floor(Math.random()*TIPS.length);
 function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
 function setRows(){
  const r=(l,c)=>'<div class="srow"><span>'+l+'</span>'+c+'</div>',rg=(k,mn,mx,st)=>'<input type="range" data-k="'+k+'" min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+S[k]+'">',ck=k=>'<input type="checkbox" data-k="'+k+'"'+(S[k]?' checked':'')+'>';
@@ -182,11 +236,17 @@ function setRows(){
 function paneHTML(){
  const mo=MODES[C.mode];let h='';
  if(TAB==='play'){
-  h+='<div class="h2">GAME MODE</div><div class="grid">'+Object.keys(MODES).map(k=>card('mode',k,C.mode===k,'<b>'+MODES[k].n+'</b><i>'+MODES[k].d+'</i>','mode')).join('')+'</div>';
-  h+='<div class="h2">MAP</div><div class="grid">'+MAPS.map((m,i)=>card('map',i,C.map===i,'<b>'+m.name+'</b>')).join('')+'</div>';
+  const wn=k=>WPN[k]?WPN[k].n:k,melN=(C.mel==='shield'&&SV.own.shield)?'Riot Shield':'Combat Knife',tg=mo.tg[C.tgt];
+  h+='<div class="play"><div>';
+  h+='<div class="h2">GAME MODE</div><div class="grid">'+Object.keys(MODES).map(k=>card('mode',k,C.mode===k,'<div class="mc"><span class="mi">'+MODEIC[k]+'</span><div><b>'+MODES[k].n+'</b><i>'+MODES[k].d+'</i></div></div>','mode')).join('')+'</div>';
+  h+='<div class="h2">MAP</div><div class="grid">'+MAPS.map((m,i)=>card('map',i,C.map===i,'<img src="'+mapImg(i)+'" alt=""><b>'+m.name+'</b>','mapc')).join('')+'</div>';
   h+='<div class="h2">BOT DIFFICULTY</div><div class="grid">'+DIFF.map((d,i)=>card('dif',i,C.dif===i,'<b>'+d.n+'</b>')).join('')+'</div>';
   if(mo.tg.length>1)h+='<div class="h2">TARGET ('+mo.unit+')</div><div class="grid">'+mo.tg.map((t,i)=>card('tgt',i,C.tgt===i,'<b>'+t+' '+mo.unit+'</b>')).join('')+'</div>';
-  h+='<button class="go" data-a="go">DEPLOY</button><div class="help">WASD move (rebind in Settings) · mouse look · click fire · right-click aim (heavy stab with the knife) · R reload · 1/2/3 (3 = melee: knife or riot shield), Q, wheel or middle mouse to switch weapon · Space jump · C crouch (press while moving to slide) · G grenade · Shift dash · F killstreak · E Void Surge · P pause</div>'}
+  h+='<div class="help">WASD move (rebind in Settings) · mouse look · click fire · right-click aim (heavy stab with the knife) · R reload · 1/2/3 (3 = melee: knife or riot shield), Q, wheel or middle mouse to switch weapon · Space jump · C crouch (press while moving to slide) · G grenade · Shift dash · F killstreak · E Void Surge · P pause</div></div>';
+  h+='<div class="sum"><img src="'+mapImg(C.map)+'" alt=""><div class="ttl">MATCH</div><div class="big">'+mo.n+'</div>'
+   +'<div class="rowl"><span>Map</span><b>'+MAPS[C.map].name+'</b></div><div class="rowl"><span>Bots</span><b>'+DIFF[C.dif].n+'</b></div><div class="rowl"><span>Target</span><b>'+tg+' '+mo.unit+'</b></div>'
+   +'<div class="ttl">LOADOUT</div><div class="rowl"><span>Operative</span><b>'+OPS[C.op].name+'</b></div>'+(C.mode==='gg'?'<div class="rowl"><span>Weapons</span><b>Gun Game ladder</b></div>':'<div class="rowl"><span>Primary</span><b>'+wn(C.pri)+'</b></div><div class="rowl"><span>Sidearm</span><b>'+wn(C.sec)+'</b></div>')+'<div class="rowl"><span>Melee</span><b>'+melN+'</b></div>'
+   +'<button class="go" data-a="go">DEPLOY</button><div class="tip">TIP: '+TIPS[TIPN%TIPS.length]+'</div></div></div>'}
  else if(TAB==='load'){
   h+='<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>')).join('')+'</div>';
   h+='<div class="h2">PRIMARY</div><div class="grid">'+PRIM.map(k=>wCard(k,'pri',C.pri)).join('')+'</div>';
@@ -205,7 +265,7 @@ function paneHTML(){
  else h+='<div class="h2">SETTINGS</div>'+setRows()+'<div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
  return h}
 function renderMenu(){
- hdr();$('nav').innerHTML=TABS.map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(TAB===t[0]?'on':'')+'">'+t[1]+'</button>').join('');
+ hdr();$('nav').innerHTML=TABS.map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(TAB===t[0]?'on':'')+'"><span class="ic">'+TABIC[t[0]]+'</span>'+t[1]+'</button>').join('');
  $('pane').innerHTML=paneHTML();
  if(TAB==='cust')pvAttach();
 }
