@@ -614,9 +614,14 @@ if(gt){const u=1-pl.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.po
 function proj(wx,wy,h){const v=new THREE.Vector3(wx*K,h,wy*K).project(CAM);return{x:(v.x*.5+.5)*W,y:(-v.y*.5+.5)*H,z:v.z}}
 function hud(){
  const g=G,pl=g.pl;ctx.textAlign='left';
- // footstep indicators
- if(!pl.dead)for(const f of g.fs){const dx=f.x-pl.x,dy=f.y-pl.y,L=Math.hypot(dx,dy)||1,fw=(dx*Math.cos(yaw)+dy*Math.sin(yaw))/L,rt=(-dx*Math.sin(yaw)+dy*Math.cos(yaw))/L,R0=Math.min(W,H)*.2,x=W/2+rt*R0,y=H/2-fw*R0,al=Math.min(1,f.t/.6)*(.45+.55*(1-clamp(L/430,0,1))),ag=Math.atan2(rt,-fw)+Math.PI/2;
-  ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.fillStyle='rgba(0,0,0,.35)';ctx.strokeStyle='#ffb84d';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,11,0,6.283);ctx.fill();ctx.stroke();ctx.rotate(Math.atan2(rt,fw));ctx.fillStyle='#ffb84d';ctx.beginPath();ctx.moveTo(0,-26);ctx.lineTo(-7,-15);ctx.lineTo(7,-15);ctx.closePath();ctx.fill();ctx.restore()}
+ // footstep indicator: a footprint badge with triangles pointing at where the steps came from
+ if(!pl.dead&&g.fs.length){const bx=W/2,by=Math.max(112,H*.2),BR=30;let mx=0;
+  for(const f of g.fs)mx=Math.max(mx,Math.min(1,f.t/.6)*(.5+.5*(1-clamp(f.d/430,0,1))));
+  for(const f of g.fs){const dx=f.x-pl.x,dy=f.y-pl.y,L=Math.hypot(dx,dy)||1,fw=(dx*Math.cos(yaw)+dy*Math.sin(yaw))/L,rt=(-dx*Math.sin(yaw)+dy*Math.cos(yaw))/L,al=Math.min(1,f.t/.6)*(.5+.5*(1-clamp(f.d/430,0,1)));
+   ctx.save();ctx.globalAlpha=al;ctx.translate(bx,by);ctx.rotate(Math.atan2(rt,fw));ctx.fillStyle='#ffb84d';ctx.strokeStyle='#3a2200';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-BR-20);ctx.lineTo(-13,-BR+2);ctx.lineTo(13,-BR+2);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+  ctx.save();ctx.globalAlpha=Math.max(.5,mx);ctx.translate(bx,by);ctx.fillStyle='rgba(12,10,24,.78)';ctx.strokeStyle='#ffb84d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,BR,0,6.283);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffb84d';for(const [fx,fy,rot] of [[-9,-3,-.15],[9,5,.15]]){ctx.save();ctx.translate(fx,fy);ctx.rotate(rot);ctx.beginPath();ctx.ellipse(0,3,5.2,8,0,0,6.283);ctx.fill();ctx.beginPath();ctx.ellipse(0,-9,3.6,3.2,0,0,6.283);ctx.fill();ctx.restore()}
+  ctx.restore()}
  // score bar
  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W/2-130,6,260,34);ctx.textAlign='center';
  if(g.mode==='tdm'){ctx.font='bold 22px monospace';ctx.fillStyle='#4da6ff';ctx.fillText(g.score[0],W/2-95,32);ctx.fillStyle='#fff';ctx.font='12px monospace';ctx.fillText('FIRST TO '+g.target,W/2,30);ctx.fillStyle='#ff4d6a';ctx.font='bold 22px monospace';ctx.fillText(g.score[1],W/2+95,32)}
