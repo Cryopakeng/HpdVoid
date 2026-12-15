@@ -112,6 +112,8 @@ dialog#notif .err,dialog#friends .err{color:#ff6b6b;min-height:1.2em;font-size:1
 #ntList small,#frList small,#frRes small{display:block;color:var(--dim)}#ntList li .acts,#frList li .acts,#frRes li .acts{display:flex;gap:6px}#ntList button,#frList button,#frRes button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 10px;cursor:pointer}#frSearch{display:flex;gap:8px;margin:0 0 10px}#frSearch input{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:15px var(--font-b)}#frSearch button{padding:9px 14px;border-radius:10px;border:0;background:var(--accent);color:#fff;font:600 14px var(--font-b);cursor:pointer}#frRes{margin-bottom:10px}dialog#friends h3{margin:14px 0 8px;font-size:15px;color:var(--dim)}#frList{max-height:34vh}#frRes .ok,#frList .ok,#ntList .ok{background:var(--accent);color:#fff;border-color:var(--accent)}
 .themebtn .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;text-align:center}.themebtn .dot[hidden]{display:none}
 .themebtn[hidden]{display:none}
+.nw{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#ffd84d;color:#1a1033;font:800 10px var(--font-b);letter-spacing:1px;vertical-align:middle}
+.chip[data-t="New"]{border-color:#ffd84d}
 .tabsw{position:relative}#tabsMenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;gap:6px;min-width:230px;max-width:calc(100vw - 24px);padding:10px;background:var(--panel,var(--bg));border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0008}#tabsMenu[hidden]{display:none}
 #tabsMenu .themebtn{display:flex;align-items:center;text-align:left;border-radius:10px;width:100%;box-sizing:border-box;margin:0}#tabsMenu .themebtn[hidden]{display:none}
 .nav{display:flex;align-items:center;gap:10px}
@@ -735,19 +737,21 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
   }
   function toggleFav(id){var i=favs.indexOf(id);if(i>-1)favs.splice(i,1);else favs.unshift(id);sv('vg_fav',favs);strips();paintFav(id)}
   function played(id){recent=[id].concat(recent.filter(function(x){return x!==id})).slice(0,8);sv('vg_recent',recent)}
+  var NEWIDS=['void-ops-arena','void-brawl-tournament','void-brawl-2'];
+  function isNew(g){return NEWIDS.indexOf(g.id)>-1}
   function cards(el,list){
     el.innerHTML=list.map(function(g){
       var on=favs.indexOf(g.id)>-1;
-      return '<div class="cw"><a class="card" href="#'+g.id+'">'+art(g)+'<div class="txt"><span class="tag">'+g.tag+'</span><h3>'+g.name+'</h3><p>'+g.short+'</p></div></a>'
+      return '<div class="cw"><a class="card" href="#'+g.id+'">'+art(g)+'<div class="txt"><span class="tag">'+g.tag+(isNew(g)?' <b class="nw">NEW</b>':'')+'</span><h3>'+g.name+'</h3><p>'+g.short+'</p></div></a>'
         +'<button type="button" class="fav'+(on?' on':'')+'" data-id="'+g.id+'" aria-pressed="'+on+'" aria-label="'+(on?'Remove from favourites':'Add to favourites')+': '+g.name.replace(/"/g,'')+'">'+(on?'\u2665':'\u2661')+'</button></div>';
     }).join('');
   }
   var qEl=document.getElementById('q'),chipsEl=document.getElementById('chips'),noneEl=document.getElementById('none'),tagSel='All',cnt=document.getElementById('count');
-  var tags=['All'];GAMES.forEach(function(g){if(tags.indexOf(g.tag)<0)tags.push(g.tag)});
-  chipsEl.innerHTML=tags.map(function(t){var n=t==='All'?GAMES.length:GAMES.filter(function(g){return g.tag===t}).length;return '<button type="button" class="chip'+(t==='All'?' on':'')+'" data-t="'+t+'" aria-pressed="'+(t==='All')+'">'+t+' <small>'+n+'</small></button>'}).join('');
+  var tags=['All','New'];GAMES.forEach(function(g){if(tags.indexOf(g.tag)<0)tags.push(g.tag)});
+  chipsEl.innerHTML=tags.map(function(t){var n=t==='All'?GAMES.length:t==='New'?GAMES.filter(isNew).length:GAMES.filter(function(g){return g.tag===t}).length;return '<button type="button" class="chip'+(t==='All'?' on':'')+'" data-t="'+t+'" aria-pressed="'+(t==='All')+'">'+t+' <small>'+n+'</small></button>'}).join('');
   function filt(){
     var q=qEl.value.trim().toLowerCase();
-    var list=GAMES.filter(function(g){return (tagSel==='All'||g.tag===tagSel)&&(!q||(g.name+' '+g.tag+' '+g.short+' '+g.desc).toLowerCase().indexOf(q)>-1)});
+    var list=GAMES.filter(function(g){return (tagSel==='All'||(tagSel==='New'?isNew(g):g.tag===tagSel))&&(!q||(g.name+' '+g.tag+' '+g.short+' '+g.desc).toLowerCase().indexOf(q)>-1)});
     cards(document.getElementById('grid'),list);noneEl.hidden=list.length>0;
     cnt.textContent=(list.length===GAMES.length?GAMES.length+' games':list.length+' of '+GAMES.length+' games');
   }
