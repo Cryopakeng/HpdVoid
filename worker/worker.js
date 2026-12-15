@@ -1,6 +1,7 @@
 // Accounts + cloud saves for hpdvoid.com. Cloudflare Worker + D1, served at api.hpdvoid.com
 // Secret: SESSION_SECRET. Var: GOOGLE_CLIENT_ID (public, set in wrangler.toml)
 import { JJKWorld } from './jjk.js';
+import { tournRoute } from './tourn.js';
 export { JJKWorld };
 const SITE = 'https://hpdvoid.com';
 const OWNER = 'hpd_void'; // permanent admin; usernames are unique (case-insensitive), so only the real owner can hold this name
@@ -208,7 +209,7 @@ export default {
       const origin = req.headers.get('Origin');
       if (origin !== SITE && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
       const name = decodeURIComponent(u.pathname.slice(6));
-      if (!/^((void|hs)-[a-z0-9]{5}|(vb|sc)-[a-z0-9]{4,5})$/.test(name)) return new Response('Bad room', { status: 400 });
+      if (!/^((void|hs)-[a-z0-9]{5}|(vb|sc)-[a-z0-9]{4,5}|vt-[a-z0-9]{12})$/.test(name)) return new Response('Bad room', { status: 400 });
       if (await tooMany(env, 'room:' + ip, 30, 60000)) return new Response('Slow down', { status: 429 });
       await note(env, 'room:' + ip);
       return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(req);
@@ -329,6 +330,11 @@ export default {
         return json({ ok: true, coins: bal.coins });
       }
       return json({ error: 'Not found.' }, 404);
+    }
+
+    if (u.pathname.startsWith('/tourn/')) {   // Void Brawl Tournament (see tourn.js)
+      const t = await readToken(env, req);
+      return tournRoute(env, req, u, ip, t, { json, rankOf, activeBan, verifyCaptcha, verifyCaptchaV2, tooMany, note });
     }
 
     if (u.pathname === '/vcoins/give' && req.method === 'POST') { // owner only: hand out V Coins
