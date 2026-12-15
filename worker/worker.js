@@ -92,7 +92,7 @@ async function inboxCounts(env, uid) {
   return { messages: m, comments: c, last: row.comment_id };
 }
 const BIG_PRIZE = 1000000; // big subscriber rewards prize, paid in V Coins
-const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city', 'shadow-warden', 'voidborn', 'gate-rush', 'void-soccer', 'jujutsu-rpg'];
+const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city', 'shadow-warden', 'voidborn', 'gate-rush', 'void-soccer', 'jujutsu-rpg', 'void-ops-arena'];
 const TRADE_RATE = 5;
 const DAILY_STEP = 10, DAILY_MAX = 500;
 const VC_BONUS = 100; // V Coins for subscribing

@@ -153,7 +153,7 @@ function kn(a){const c=KB[a]||'';return c==='Space'?'SPACE':c.startsWith('Key')?
 let rebind=null;
 function fixCfg(){SV.own.knife=1;if(!SV.own[C.mel]||MELS.indexOf(C.mel)<0)C.mel='knife';if(!SV.own[C.pri]||WPN[C.pri]===undefined||WPN[C.pri].sec)C.pri='rifle';if(!SV.own[C.sec]||!WPN[C.sec]||!WPN[C.sec].sec)C.sec='pistol';if(!MODES[C.mode])C.mode='tdm';C.tgt=clamp(C.tgt|0,0,MODES[C.mode].tg.length-1)}
 if(!SV.skin.pants)SV.skin.pants=SKINS[0].pants;
-fixCfg();
+fixCfg();save();
 const cleanName=v=>(String(v||'').replace(/[^A-Za-z0-9_ ]/g,'').trim().slice(0,12)||'OPERATOR').toUpperCase();
 
 /* ---------- audio ---------- */
