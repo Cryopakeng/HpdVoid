@@ -271,7 +271,7 @@ function spawn(p){const M=G.M,m=G.mode,wide=m==='ffa'||m==='gg';let x,y,n=0;cons
 function dropPickup(){const M=G.M;let x,y,n=0;do{x=rnd(50,M.w-50);y=rnd(50,M.h-50);n++}while(solidAt(x,y,16)&&n<50);G.pk.push({x,y,k:Math.random()<.5?'hp':'ammo'})}
 function start(){
  fixCfg();const M=MAPS[C.map],mode=C.mode,pri=mode==='gg'?LAD[0]:C.pri,sec=mode==='gg'?'pistol':C.sec;
- G={M,mode,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fx:[],pk:[],feed:[],score:new Array(8).fill(0),
+ G={M,mode,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],fx:[],pk:[],feed:[],score:new Array(8).fill(0),
   target:mode==='gg'?LAD.length:MODES[mode].tg[Math.min(C.tgt,MODES[mode].tg.length-1)],shake:0,cam:{x:0,y:0},hm:0,dmg:0,kick:0,flash:0,wave:0,queue:0,wt:null,spT:0,lives:3,dmgA:0};
  const pl=newPlayer(0,true,C.op,pri,sec,SV.name,0);G.ps.push(pl);G.pl=pl;
  const names=CALL.slice().sort(()=>Math.random()-.5),rop=()=>(Math.random()*4)|0,rpr=()=>PRIM[(Math.random()*PRIM.length)|0],rsc=()=>SECS[(Math.random()*SECS.length)|0];
@@ -382,6 +382,8 @@ function step(dt){
   if(p.slide>0){p.slide-=dt;if(p.z>0)p.slide=0;else{const f=Math.pow(Math.max(0,p.slide)/.8,1.5);const v=(p.slSp||190)*(.5+2.1*f);move(p,p.sdx*v*dt,p.sdy*v*dt)}}
   if(p.isP)p.crT=(keys[KB.crouch]||touch.crouch||p.slide>0)&&p.z<=0?1:0;
   p.cr+=(p.crT-p.cr)*Math.min(1,dt*10);
+  {const dd=p.px===undefined?0:Math.hypot(p.x-p.px,p.y-p.py);p.px=p.x;p.py=p.y;const pl0=G.pl;
+   if(!p.isP&&!p.dead&&dd/dt>70&&p.cr<.35&&p.z<=.05&&p.slide<=0&&pl0&&!pl0.dead&&p.team!==pl0.team){p.stT=(p.stT||0)-dt;const dp=dist(p.x,p.y,pl0.x,pl0.y);if(p.stT<=0&&dp<430){p.stT=.36;G.fs.push({x:p.x,y:p.y,t:1.2,d:dp})}}}
   if(p.grT>0){p.grT-=dt;if(p.grT<=.27&&!p.grRel){p.grRel=1;if(p.gren>0)throwG(p,p.x+Math.cos(p.ang)*400,p.y+Math.sin(p.ang)*400,pitch+.3)}if(p.grT<=0){p.grT=0;p.grRel=0}}if(p.stabT>0)p.stabT-=dt*3;if(p.fl>0)p.fl-=dt*6;if(p.flinch>0)p.flinch-=dt;if(p.swapT>0)p.swapT-=dt;
   if(p.ping>0)p.ping-=dt;if(p.cd>0)p.cd-=dt;if(p.inv>0)p.inv-=dt;if(p.surge>0)p.surge-=dt;if(p.dash>0)p.dash-=dt;
   if(p.dead>0){p.dead-=dt;if(p.dead<=0){if(g.mode==='sv'&&p.team===1){p.dead=1e9}else if(g.mode==='sv'&&p.isP&&g.lives<=0){p.dead=1e9}else spawn(p)}continue}
@@ -418,7 +420,7 @@ function step(dt){
  g.feed.forEach(f=>f.t-=dt);g.feed=g.feed.filter(f=>f.t>0);
  if(g.pk.length<8&&Math.random()<dt*.15)dropPickup();
  g.shake=Math.max(0,g.shake-dt*18);
- g.cam.x=pl.x;g.cam.y=pl.y;if(g.shF>0)g.shF-=dt;if(g.hitTxt&&g.hitTxt.t>0)g.hitTxt.t-=dt;if(g.hm>0)g.hm-=dt;if(g.dmg>0)g.dmg-=dt;if(g.kick>0)g.kick-=dt*4}
+ for(let i=g.fs.length-1;i>=0;i--){g.fs[i].t-=dt;if(g.fs[i].t<=0)g.fs.splice(i,1)}g.cam.x=pl.x;g.cam.y=pl.y;if(g.shF>0)g.shF-=dt;if(g.hitTxt&&g.hitTxt.t>0)g.hitTxt.t-=dt;if(g.hm>0)g.hm-=dt;if(g.dmg>0)g.dmg-=dt;if(g.kick>0)g.kick-=dt*4}
 
 function bot(p,dt){
  const a=p.ai,D=DIFF[C.dif];a.t-=dt;a.sT-=dt;
@@ -612,6 +614,9 @@ if(gt){const u=1-pl.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.po
 function proj(wx,wy,h){const v=new THREE.Vector3(wx*K,h,wy*K).project(CAM);return{x:(v.x*.5+.5)*W,y:(-v.y*.5+.5)*H,z:v.z}}
 function hud(){
  const g=G,pl=g.pl;ctx.textAlign='left';
+ // footstep indicators
+ if(!pl.dead)for(const f of g.fs){const dx=f.x-pl.x,dy=f.y-pl.y,L=Math.hypot(dx,dy)||1,fw=(dx*Math.cos(yaw)+dy*Math.sin(yaw))/L,rt=(-dx*Math.sin(yaw)+dy*Math.cos(yaw))/L,R0=Math.min(W,H)*.2,x=W/2+rt*R0,y=H/2-fw*R0,al=Math.min(1,f.t/.6)*(.45+.55*(1-clamp(L/430,0,1))),ag=Math.atan2(rt,-fw)+Math.PI/2;
+  ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.fillStyle='rgba(0,0,0,.35)';ctx.strokeStyle='#ffb84d';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,11,0,6.283);ctx.fill();ctx.stroke();ctx.rotate(Math.atan2(rt,fw));ctx.fillStyle='#ffb84d';ctx.beginPath();ctx.moveTo(0,-26);ctx.lineTo(-7,-15);ctx.lineTo(7,-15);ctx.closePath();ctx.fill();ctx.restore()}
  // score bar
  ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W/2-130,6,260,34);ctx.textAlign='center';
  if(g.mode==='tdm'){ctx.font='bold 22px monospace';ctx.fillStyle='#4da6ff';ctx.fillText(g.score[0],W/2-95,32);ctx.fillStyle='#fff';ctx.font='12px monospace';ctx.fillText('FIRST TO '+g.target,W/2,30);ctx.fillStyle='#ff4d6a';ctx.font='bold 22px monospace';ctx.fillText(g.score[1],W/2+95,32)}
