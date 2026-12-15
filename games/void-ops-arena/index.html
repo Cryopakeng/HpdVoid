@@ -97,6 +97,7 @@ table{border-collapse:collapse;font-size:13px;margin:8px 0}td,th{padding:3px 12p
 .sum .rowl{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px solid #2a1c4d}.sum .rowl span:first-child{opacity:.65}.sum .rowl b{color:#ffd84d;font-weight:600;text-align:right}
 .sum button.go{width:100%;margin-top:12px;font-size:20px;padding:14px;background:linear-gradient(180deg,#9650ff,#6a1fe0);box-shadow:0 0 22px rgba(150,80,255,.55);animation:pulse 2.2s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 34px rgba(150,80,255,.9)}}
+.wi{display:block;width:100%;height:64px;object-fit:contain;margin:2px 0 6px;filter:drop-shadow(0 0 6px rgba(122,44,255,.5))}
 .tip{margin-top:10px;font-size:11px;line-height:1.5;opacity:.75;border-left:3px solid #37e6ff;padding-left:8px}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="cv"></canvas>
@@ -216,6 +217,41 @@ const RANKS=[['RECRUIT',0],['PRIVATE',25],['CORPORAL',75],['SERGEANT',150],['LIE
 function rankOf(k){let i=0;for(let n=0;n<RANKS.length;n++)if(k>=RANKS[n][1])i=n;const a=RANKS[i][1],b=RANKS[i+1]?RANKS[i+1][1]:a;return{n:RANKS[i][0],lv:i+1,p:b>a?clamp((k-a)/(b-a),0,1):1,next:RANKS[i+1]?RANKS[i+1][1]-k:0}}
 function hdr(){const r=rankOf(SV.st.k),sk=SV.skin,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  $('usr').innerHTML='<div class="av"><i style="background:'+sk.body+'"></i><i style="background:'+sk.vest+'"></i><i style="background:'+sk.helm+'"></i></div><div class="who"><div class="nm">'+esc(SV.name)+'</div><div class="rk">LV '+r.lv+' · '+r.n+' · '+SV.st.k+' KILLS · '+SV.st.w+' WINS</div><div class="xp"><i style="width:'+Math.round(r.p*100)+'%"></i></div></div><div class="cred">'+SV.cr.toLocaleString()+'<small>CREDITS</small></div>'}
+
+// ---- weapon icons (drawn procedurally, side view, facing right) ----
+const ICONS={};
+function lighten(hex,f){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,m=v=>Math.round(v+(255-v)*f);return 'rgb('+m(r)+','+m(g)+','+m(b)+')'}
+function wIcon(k){if(ICONS[k])return ICONS[k];const w=WPN[k],c=document.createElement('canvas');c.width=220;c.height=80;const x=c.getContext('2d');
+ const col=lighten(w.col,.38),dk=lighten(w.col,.08),ac=w.tr||'#ffd84d',cl=w.cls,L=62+w.len*62,x0=(220-L)/2,cy=38;
+ const R=(a,b,cw,ch,f)=>{x.fillStyle=f||col;x.fillRect(x0+a,b,cw,ch);x.strokeStyle='#07030f';x.lineWidth=1.5;x.strokeRect(x0+a,b,cw,ch)};
+ const P=(pts,f)=>{x.fillStyle=f||col;x.strokeStyle='#07030f';x.lineWidth=1.5;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(x0+p[0],p[1]):x.moveTo(x0+p[0],p[1]));x.closePath();x.fill();x.stroke()};
+ const C=(a,b,r,f)=>{x.fillStyle=f||col;x.strokeStyle='#07030f';x.lineWidth=1.5;x.beginPath();x.arc(x0+a,b,r,0,6.283);x.fill();x.stroke()};
+ const glow=(a,b,cw,ch)=>{x.save();x.shadowColor=ac;x.shadowBlur=8;x.fillStyle=ac;x.fillRect(x0+a,b,cw,ch);x.restore()};
+ x.lineJoin='round';
+ if(k==='knife'){const b=[[18,cy-3],[L*.62,cy-6],[L*.9,cy+2],[L*.62,cy+8],[18,cy+4]];P(b,'#e3e8f4');x.strokeStyle='#8aa';x.beginPath();x.moveTo(x0+22,cy);x.lineTo(x0+L*.82,cy+1);x.stroke();R(8,cy-9,10,20,'#8a6a2a');R(-14,cy-5,22,11,'#2a2a38');C(-16,cy,5,'#8a6a2a')}
+ else if(k==='shield'){const sx=x0+L*.1,sw=L*.8;x.fillStyle='#3a4150';x.strokeStyle='#07030f';x.lineWidth=2;x.beginPath();x.roundRect(sx,8,sw,66,10);x.fill();x.stroke();x.fillStyle='rgba(74,168,255,.55)';x.strokeStyle='#07030f';x.beginPath();x.roundRect(sx+8,14,sw-16,26,5);x.fill();x.stroke();x.fillStyle='#37e6ff';x.fillRect(sx+4,44,sw-8,4);x.fillStyle='#2a2f3a';x.fillRect(sx+sw/2-4,52,8,18)}
+ else if(cl==='Pistol'||cl==='Revolver'||cl==='Machine pistol'||cl==='Energy pistol'){
+  const sl=L*.78;R(10,cy-14,sl,15);R(10+sl,cy-11,10,9,dk);P([[10+sl*.18,cy+1],[10+sl*.18+22,cy+1],[10+sl*.18+14,cy+34],[10+sl*.18-6,cy+32]],dk);R(10+sl*.3,cy+1,14,6,dk);
+  if(cl==='Revolver'){C(10+sl*.42,cy-6,11,dk);R(10+sl,cy-9,14,6,dk)}
+  if(cl==='Machine pistol'){R(10+sl*.35,cy+1,12,26,dk)}
+  if(cl==='Energy pistol'){glow(18,cy-10,sl-10,4);C(10+sl+22,cy-6,4,ac)}
+  if(k==='hcannon'){R(10,cy-17,sl,5,dk);glow(20,cy-8,sl-16,3)}
+  R(14,cy-17,10,4,dk)}
+ else if(cl==='Shotgun'){const bl=L*.58;R(L*.34,cy-11,L*.66,8);R(L*.34,cy-3,L*.66,8,dk);R(L*.38,cy+6,L*.34,8,dk);P([[L*.2,cy-12],[L*.36,cy-12],[L*.36,cy+8],[L*.2,cy+10]],dk);P([[0,cy-8],[L*.22,cy-12],[L*.22,cy+10],[0,cy+22]],dk);if(k==='autoshot'||k==='scatter'){C(L*.5,cy+18,9,dk)}}
+ else if(cl==='Launcher'){R(L*.12,cy-14,L*.86,22,col);R(L*.9,cy-17,L*.1,28,dk);C(L*.12+4,cy-3,9,dk);P([[L*.35,cy-14],[L*.45,cy-24],[L*.6,cy-24],[L*.62,cy-14]],dk);R(L*.3,cy+8,14,26,dk);R(L*.06,cy-8,L*.08,14,dk)}
+ else if(cl==='Flamer'){R(L*.3,cy-10,L*.62,12);R(L*.9,cy-7,L*.1,6,dk);C(L*.2,cy-18,13,'#c75a3a');C(L*.2,cy+10,13,'#c75a3a');R(L*.18,cy-14,L*.16,26,dk);x.save();x.shadowColor='#ff7a2a';x.shadowBlur=10;x.fillStyle='#ff9a3a';x.beginPath();x.moveTo(x0+L,cy-5);x.quadraticCurveTo(x0+L+16,cy-14,x0+L+22,cy-3);x.quadraticCurveTo(x0+L+14,cy+6,x0+L,cy+1);x.fill();x.restore();R(L*.45,cy+2,10,24,dk);P([[0,cy-6],[L*.18,cy-10],[L*.18,cy+8],[0,cy+16]],dk)}
+ else if(cl==='Crossbow'){R(0,cy-4,L*.86,9);R(L*.14,cy+5,16,22,dk);x.strokeStyle='#07030f';x.lineWidth=7;x.beginPath();x.arc(x0+L*.74,cy,26,-1.25,1.25,false);x.stroke();x.strokeStyle=col;x.lineWidth=4;x.beginPath();x.arc(x0+L*.74,cy,26,-1.25,1.25,false);x.stroke();x.strokeStyle='#e8e0ff';x.lineWidth=1.2;const bx=x0+L*.74+26*Math.cos(1.25),by=cy-26*Math.sin(1.25);x.beginPath();x.moveTo(bx,by);x.lineTo(x0+L*.5,cy);x.lineTo(bx,cy+26*Math.sin(1.25));x.stroke();glow(L*.3,cy-8,L*.56,3)}
+ else if(cl==='Minigun'){R(L*.3,cy-17,L*.7,7);R(L*.3,cy-6,L*.7,7);R(L*.3,cy+5,L*.7,7);R(L*.2,cy-20,L*.14,36,dk);C(L*.12,cy-2,14,dk);R(L*.38,cy+14,12,18,dk);R(L*.1,cy+6,L*.1,22,dk)}
+ else if(cl==='Energy'){const bl=L;R(L*.1,cy-9,L*.62,18);R(L*.72,cy-5,L*.28,10,dk);glow(L*.14,cy-3,L*.56,4);for(let i=0;i<3;i++)glow(L*.76+i*8,cy-9,3,18);R(L*.28,cy+9,13,24,dk);P([[0,cy-4],[L*.12,cy-8],[L*.12,cy+10],[0,cy+16]],dk);if(k==='railgun'){R(L*.1,cy-16,L*.9,5,dk);R(L*.1,cy+11,L*.9,5,dk)}}
+ else{ // rifles, SMGs, snipers, LMGs
+  const stock=cl!=='SMG'&&cl!=='Assault'?1:1;P([[0,cy-6],[L*.2,cy-10],[L*.2,cy+8],[L*.04,cy+18],[0,cy+12]],dk);
+  R(L*.18,cy-11,L*.52,20);R(L*.7,cy-6,L*.3,8,dk);
+  if(cl==='Sniper'||cl==='Marksman'){R(L*.3,cy-20,L*.26,9,dk);C(L*.31,cy-15,6,'#6ad');C(L*.56,cy-15,5,'#6ad');R(L*.7,cy-6,L*.3,6,dk)}
+  if(cl==='LMG'){C(L*.42,cy+20,15,dk);R(L*.6,cy+2,L*.34,5,dk);x.strokeStyle='#07030f';x.lineWidth=2;x.beginPath();x.moveTo(x0+L*.78,cy+4);x.lineTo(x0+L*.72,cy+20);x.moveTo(x0+L*.82,cy+4);x.lineTo(x0+L*.88,cy+20);x.stroke()}
+  else{P([[L*.34,cy+8],[L*.34+12,cy+8],[L*.34+(cl==='SMG'?8:18),cy+34],[L*.34+(cl==='SMG'?-4:6),cy+34]],dk)}
+  P([[L*.2,cy+8],[L*.2+9,cy+8],[L*.2+4,cy+24],[L*.2-6,cy+22]],dk);R(L*.3,cy-14,L*.18,4,dk);glow(L*.74,cy-4,L*.24,2);if(cl==='Burst rifle')R(L*.52,cy-15,L*.1,4,dk)}
+ return ICONS[k]=c}
+function wIconURL(k){const c=wIcon(k);if(!c._u)c._u=c.toDataURL();return c._u}
 const MAPIMG={};
 function mapImg(i){if(MAPIMG[i])return MAPIMG[i];const m=MAPS[i],c=document.createElement('canvas');c.width=320;c.height=Math.round(320*m.h/m.w);const x=c.getContext('2d'),k=c.width/m.w;
  const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#1d0f45');g.addColorStop(1,'#0e0724');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
@@ -225,7 +261,7 @@ function mapImg(i){if(MAPIMG[i])return MAPIMG[i];const m=MAPS[i],c=document.crea
 const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡'},TABIC={play:'▶',load:'✚',shop:'◈',cust:'✦',set:'⚙'};
 const TIPS=['Crouch to move silently: enemies cannot hear your footsteps.','Aim where your crosshair is: bullets follow it exactly, up and down too.','Riot Shield blocks bullets from the front, and from behind while on your back.','Bots hear you when you walk. Sneak past them with C.','A heavy stab (aim + click) from behind with the knife does 150 damage.','Look up to lob grenades farther and over walls.','Slide with C while running to cut round corners.','Earn credits by playing, then buy new weapons in the Shop.'];
 let TIPN=Math.floor(Math.random()*TIPS.length);
-function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
+function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
 function setRows(){
  const r=(l,c)=>'<div class="srow"><span>'+l+'</span>'+c+'</div>',rg=(k,mn,mx,st)=>'<input type="range" data-k="'+k+'" min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+S[k]+'">',ck=k=>'<input type="checkbox" data-k="'+k+'"'+(S[k]?' checked':'')+'>';
  const kbRows='<div class="h2" style="margin-top:18px">KEY BINDINGS</div>'+KBL.map(x=>'<div class="srow"><span>'+x[1]+'</span><button class="sm" data-kb="'+x[0]+'" style="min-width:110px">'+(rebind===x[0]?'PRESS A KEY…':kn(x[0]))+'</button></div>').join('')+'<div style="margin-top:8px"><button class="sm" data-kbreset="1">RESET KEYS TO DEFAULT</button> <span style="opacity:.6;font-size:11px">Mouse: click fire · right-click aim · middle or wheel switch</span></div>';
@@ -251,11 +287,11 @@ function paneHTML(){
   h+='<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>')).join('')+'</div>';
   h+='<div class="h2">PRIMARY</div><div class="grid">'+PRIM.map(k=>wCard(k,'pri',C.pri)).join('')+'</div>';
   h+='<div class="h2">SECONDARY</div><div class="grid">'+SECS.map(k=>wCard(k,'sec',C.sec)).join('')+'</div>';
-  h+='<div class="h2">MELEE (3RD SLOT)</div><div class="grid">'+card('mel','knife',C.mel==='knife','<b>Combat Knife</b><i>Click for a quick stab, aim and click for a heavy stab.</i><div class="st">Head 99 · Back 150 · Arms and legs 30 · Front 35 / 60</div>')+(SV.own.shield?card('mel','shield',C.mel==='shield','<b>Riot Shield</b><i>Blocks bullets from the front while held (see through the tinted window). Click to bash. Stowed on your back it blocks bullets from behind.</i><div class="st">Bash 35 · aim does nothing · you move slower</div>'):card('goshop','shield',false,'<b>Riot Shield</b><i>Blocks bullets from the front while held, from behind while on your back.</i><div class="st">Bash 35 · aim does nothing</div><span class="pr">LOCKED · '+WPN.shield.pr+'</span>','lock'))+'</div>';
+  h+='<div class="h2">MELEE (3RD SLOT)</div><div class="grid">'+card('mel','knife',C.mel==='knife','<img class="wi" src="'+wIconURL('knife')+'" alt=""><b>Combat Knife</b><i>Click for a quick stab, aim and click for a heavy stab.</i><div class="st">Head 99 · Back 150 · Arms and legs 30 · Front 35 / 60</div>')+(SV.own.shield?card('mel','shield',C.mel==='shield','<img class="wi" src="'+wIconURL('shield')+'" alt=""><b>Riot Shield</b><i>Blocks bullets from the front while held (see through the tinted window). Click to bash. Stowed on your back it blocks bullets from behind.</i><div class="st">Bash 35 · aim does nothing · you move slower</div>'):card('goshop','shield',false,'<img class="wi" src="'+wIconURL('shield')+'" alt=""><b>Riot Shield</b><i>Blocks bullets from the front while held, from behind while on your back.</i><div class="st">Bash 35 · aim does nothing</div><span class="pr">LOCKED · '+WPN.shield.pr+'</span>','lock'))+'</div>';
   h+='<div class="h2">PERK</div><div class="grid">'+PERKS.map((p,i)=>card('perk',i,C.perk===i,'<b>'+p[0]+'</b><i>'+p[1]+'</i>')).join('')+'</div>';
   if(C.mode==='gg')h+='<div class="help">Gun Game ignores your loadout weapons and uses the ladder.</div>'}
  else if(TAB==='shop'){
-  const item=k=>{const w=WPN[k],own=!!SV.own[k];return '<div class="card'+(own?' on':'')+'"><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'<span class="own">OWNED</span>':'<span class="pr">'+w.pr+' CR</span><button class="buy" data-a="buy" data-v="'+k+'"'+(SV.cr<w.pr?' disabled':'')+'>BUY</button>')+'</div>'};
+  const item=k=>{const w=WPN[k],own=!!SV.own[k];return '<div class="card'+(own?' on':'')+'"><img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'<span class="own">OWNED</span>':'<span class="pr">'+w.pr+' CR</span><button class="buy" data-a="buy" data-v="'+k+'"'+(SV.cr<w.pr?' disabled':'')+'>BUY</button>')+'</div>'};
   h+='<div class="h2">PRIMARY WEAPONS</div><div class="grid">'+PRIM.map(item).join('')+'</div><div class="h2">SECONDARY WEAPONS</div><div class="grid">'+SECS.map(item).join('')+'</div><div class="h2">MELEE</div><div class="grid">'+item('shield')+'</div><div class="help">Earn credits by playing: 15 per kill (10 in Survival), 150 for a win and 40 for a loss. Credits and unlocks are saved on this device.</div>'}
  else if(TAB==='cust'){
   const sk=SV.skin,cp=(k,l)=>'<div class="srow"><span>'+l+'</span><input type="color" data-s="'+k+'" value="'+sk[k]+'"></div>';
@@ -702,7 +738,7 @@ function hud(){
  ctx.fillStyle='#222';ctx.fillRect(18,H-28,184,8);ctx.fillStyle=pl.surge>0||pl.charge>=100?'#ffd84d':'#b36bff';ctx.fillRect(18,H-28,pl.surge>0?184*pl.surge/6:184*pl.charge/100,8);
  ctx.fillStyle='#fff';ctx.font='9px monospace';ctx.fillText(pl.surge>0?'VOID SURGE':pl.charge>=100?'VOID SURGE READY ('+kn('surge')+')':'VOID SURGE',20,H-30);
  // ammo
- const w=pl.w[pl.cur],S2=WPN[w.k];ctx.textAlign='right';ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W-190,H-70,180,60);ctx.fillStyle='#ffd84d';ctx.font='bold 26px monospace';ctx.fillText(S2.melee?(S2.shield?'SHIELD':'KNIFE'):w.ammo+' / '+(S2.sec?'∞':w.res),W-18,H-30);ctx.font='11px monospace';ctx.fillStyle='#fff';ctx.fillText(S2.n+(pl.rel>0?'  RELOADING':''),W-18,H-50);
+ const w=pl.w[pl.cur],S2=WPN[w.k];ctx.textAlign='right';ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W-300,H-70,290,60);try{ctx.drawImage(wIcon(w.k),W-298,H-70,120,44)}catch(e){}ctx.fillStyle='#ffd84d';ctx.font='bold 26px monospace';ctx.fillText(S2.melee?(S2.shield?'SHIELD':'KNIFE'):w.ammo+' / '+(S2.sec?'∞':w.res),W-18,H-30);ctx.font='11px monospace';ctx.fillStyle='#fff';ctx.fillText(S2.n+(pl.rel>0?'  RELOADING':''),W-18,H-50);
  ctx.font='10px monospace';ctx.textAlign='right';ctx.fillStyle='#9fb';ctx.fillText(['1 '+WPN[pl.w[0].k].n,'2 '+WPN[pl.w[1].k].n,'3 '+(pl.w[2].k==='shield'?'SHIELD':'KNIFE')].map((t,i)=>(pl.cur===i?'[ '+t+' ]':t)).join('   '),W-14,H-76);
  if(S2.shield){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: SHIELD BASH · BLOCKS BULLETS FROM THE FRONT',W-14,H-90)}else if(S2.melee){ctx.fillStyle='#ffd84d';ctx.fillText(mouse.right?'HEAVY STAB READY — CLICK':'CLICK: STAB · AIM + CLICK: HEAVY STAB',W-14,H-90)}else if(pl.w[2].k==='shield'){ctx.fillStyle='#7fd0ff';ctx.fillText('RIOT SHIELD ON YOUR BACK: BLOCKS BULLETS FROM BEHIND',W-14,H-90)}
  if(g.hitTxt&&g.hitTxt.t>0){ctx.textAlign='center';ctx.font='bold 20px monospace';ctx.fillStyle=g.hitTxt.z==='head'||g.hitTxt.z==='back'?'#ff4d4d':g.hitTxt.z==='front'?'#ffd84d':'#9fd8ff';ctx.globalAlpha=Math.min(1,g.hitTxt.t*2);ctx.fillText(g.hitTxt.txt,W/2,H/2+70);ctx.globalAlpha=1}
