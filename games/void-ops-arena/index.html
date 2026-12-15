@@ -451,6 +451,18 @@ function mkShield(w,h){
  const win=new THREE.Mesh(new THREE.BoxGeometry(.012,h*.44,w-.07),new THREE.MeshBasicMaterial({color:0x4aa8ff,transparent:true,opacity:.28,depthWrite:false}));win.position.y=h*.2;win.renderOrder=11;g.add(win);g.userData.win=win;
  const grip=new THREE.Mesh(new THREE.BoxGeometry(.1,.05,.18),mat(0x15151c));grip.position.set(-.07,-h*.1,0);g.add(grip);
  return g}
+function mkGrenade(){
+ const g=new THREE.Group(),pts=[];
+ for(let i=0;i<=16;i++){const t=i/16,y=(t-.5)*.34,r=.1*Math.sqrt(Math.max(0,1-Math.pow((t-.5)*2,2)))*(1+(i%2?0:.07))+.015;pts.push(new THREE.Vector2(r,y))}
+ const body=new THREE.Mesh(new THREE.LatheGeometry(pts,14),mat(0x4a5a34,0x0b1204));g.add(body);
+ const band=new THREE.Mesh(new THREE.CylinderGeometry(.108,.108,.03,14),mat(0xd8b64a,0x2a2008));band.position.y=-.02;g.add(band);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.07,10),mat(0x8a8f99));neck.position.y=.195;g.add(neck);
+ const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.05,8),mat(0x2a2d35));fuse.position.y=.255;g.add(fuse);
+ const sp=new THREE.Mesh(new THREE.BoxGeometry(.03,.3,.012),mat(0xa7acb6));sp.position.set(.095,.07,0);sp.rotation.z=-.06;g.add(sp);
+ const spTop=new THREE.Mesh(new THREE.BoxGeometry(.1,.025,.025),mat(0xa7acb6));spTop.position.set(.04,.23,0);g.add(spTop);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.008,6,12),mat(0xe8ecf4));ring.position.set(-.05,.24,0);ring.rotation.y=Math.PI/2;g.add(ring);
+ const led=new THREE.Mesh(new THREE.SphereGeometry(.028,8,6),new THREE.MeshBasicMaterial({color:0xff2a2a}));led.position.set(0,.29,0);g.add(led);g.userData.led=led;
+ return g}
 function mkKnife(){
  const g=new THREE.Group(),sh=new THREE.Shape();sh.moveTo(0,.035);sh.lineTo(.3,.03);sh.lineTo(.4,-.004);sh.quadraticCurveTo(.2,-.05,0,-.035);sh.lineTo(0,.035);
  const bg=new THREE.ExtrudeGeometry(sh,{depth:.018,bevelEnabled:false});bg.translate(0,0,-.009);bg.rotateY(Math.PI/2);
@@ -576,7 +588,7 @@ function render(){
   animRig(m.userData.rg,{ph:an.ph,sp:p.dead>0?0:spd,t:an.t,rec:0,shEq:p.w[2].k==='shield'&&p.cur===2,air:p.z>.05,cr:p.cr,slide:p.slide>0,stab:Math.max(0,p.stabT),knife:!!WPN[p.w[p.cur].k].melee,fl:Math.max(0,p.fl),flinch:Math.max(0,p.flinch),rel:p.rel>0?1:0,fall:p.dead>0?clamp((3-p.dead)/.35,0,1):0})}
  let Pq=pool('bl',()=>new THREE.Mesh(cube,bas(0xffffff)));
  for(const b of g.bl){const m=Pq.get();b.blast?m.scale.set(.55,.2,.2):m.scale.set(2.2,.06,.06);m.position.set(b.x*K,EYE-.25+(b.z||0)+(b.h||0),b.y*K);m.rotation.y=-Math.atan2(b.vy,b.vx);m.material.color.set(WPN[b.k]?WPN[b.k].tr:'#fff')}Pq.end();
- Pq=pool('gr',()=>new THREE.Mesh(sph,mat(0x7dff9a)));for(const q of g.gr){const m=Pq.get();m.scale.setScalar(.2);m.position.set(q.x*K,.6+Math.abs(Math.sin(q.t*5))*.4,q.y*K)}Pq.end();
+ Pq=pool('gr',()=>mkGrenade());for(const q of g.gr){const m=Pq.get(),sp=Math.hypot(q.vx,q.vy),tm=performance.now()/1000;m.scale.setScalar(1.15);m.position.set(q.x*K,.5+Math.abs(Math.sin(q.t*5))*.4,q.y*K);const sf=Math.min(1,sp/120);m.rotation.set(q.t*9*sf,Math.atan2(q.vy,q.vx)*0+q.t*5*sf,q.t*7*sf);const bl=Math.sin(tm*(q.t<.6?40:10))>0;m.userData.led.material.color.setHex(bl?(q.t<.6?0xffffff:0xff2a2a):0x551010)}Pq.end();
  Pq=pool('pk',()=>new THREE.Mesh(cube,new THREE.MeshBasicMaterial({color:0xffffff})));for(const k of g.pk){const m=Pq.get();m.scale.set(.5,.5,.5);m.position.set(k.x*K,.7+Math.sin(g.t*3+k.x)*.12,k.y*K);m.rotation.y=g.t*2;m.material.color.set(k.k==='hp'?0x7dff9a:0xffd84d)}Pq.end();
  Pq=pool('bm',()=>new THREE.Mesh(sph,bas(0xffaa3c,.55)));const Pb=pool('bit',()=>new THREE.Mesh(cube,new THREE.MeshBasicMaterial({color:0xffffff})));
  for(const f of g.fx){if(f.k==='boom'){const m=Pq.get(),r=(1-f.t/.45)*(f.rr||4.2);m.scale.setScalar(Math.max(.05,r));m.position.set(f.x*K,1,f.y*K);m.material.opacity=Math.min(.6,f.t*1.6)}else if(f.k==='bit'){const m=Pb.get();m.scale.setScalar(.09);m.position.set(f.x*K,.4+f.t*.9,f.y*K);m.material.color.set(f.c)}}Pq.end();Pb.end();
