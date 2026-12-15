@@ -612,6 +612,10 @@ if(gt){const u=1-pl.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.po
  R3.render(SC,CAM);
  hud()}
 function proj(wx,wy,h){const v=new THREE.Vector3(wx*K,h,wy*K).project(CAM);return{x:(v.x*.5+.5)*W,y:(-v.y*.5+.5)*H,z:v.z}}
+function aimWho(){const pl=G.pl,cy=Math.cos(yaw),sy=Math.sin(yaw),tp=Math.tan(pitch);let h=EYE-.62*pl.cr+pl.z;
+ for(let d=14;d<1100;d+=7){const x=pl.x+cy*d,y=pl.y+sy*d,hh=h+tp*d*K;if(hh<0||(hh<3.5&&solidAt(x,y,0)))return null;
+  for(const p of G.ps){if(p===pl||p.dead>0)continue;if(dist(p.x,p.y,x,y)<p.r*(1-.25*p.cr)+2&&hh>=p.z-.05&&hh<=p.z+1.85-.6*p.cr)return p}}
+ return null}
 function hud(){
  const g=G,pl=g.pl;ctx.textAlign='left';
  // footstep indicator: a footprint badge with triangles pointing at where the steps came from
@@ -653,14 +657,15 @@ function hud(){
  if(pl.dead<=0)for(const p of g.ps){if(p===pl||p.dead>0)continue;const en=p.team!==pl.team,vis=los(pl.x,pl.y,p.x,p.y);if(en&&!vis&&g.uav<=0)continue;const q=proj(p.x,p.y,2.25+p.z-.65*p.cr);if(q.z>=1||q.x<-40||q.x>W+40)continue;
   const d=dist(pl.x,pl.y,p.x,p.y)*K;ctx.textAlign='center';ctx.font='11px monospace';ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(q.x-20,q.y-14,40,5);ctx.fillStyle=en?'#ff4d6a':'#7dff9a';ctx.fillRect(q.x-19,q.y-13,38*p.hp/p.maxhp,3);ctx.fillStyle=en?'#ff6a80':'#6ab8ff';ctx.fillText(p.name+(d>15||!vis?' '+Math.round(d)+'m':''),q.x,q.y-18);
   if(en&&!vis&&g.uav>0){ctx.strokeStyle='#ff4d6a';ctx.lineWidth=2;ctx.strokeRect(q.x-7,q.y+8,14,14);ctx.lineWidth=1}}
+ const aw=pl.dead<=0?aimWho():null,xc=aw?(aw.team===pl.team?'#3d9bff':'#ff3b3b'):S.xh;
  // damage feedback
  if(S.dmg&&g.dmg>0){ctx.fillStyle='rgba(255,0,0,'+Math.min(.45,g.dmg)+')';ctx.fillRect(0,0,W,H);const rel=g.dmgA-yaw,rr=Math.min(W,H)*.3;ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rel+Math.PI/2);ctx.fillStyle='rgba(255,60,60,'+Math.min(.9,g.dmg*2)+')';ctx.beginPath();ctx.moveTo(0,-rr-24);ctx.lineTo(-14,-rr);ctx.lineTo(14,-rr);ctx.fill();ctx.restore()}
  if(S.dmg&&pl.hp<pl.maxhp*.3&&pl.dead<=0){ctx.fillStyle='rgba(120,0,0,'+(.15+.1*Math.sin(g.t*6))+')';ctx.fillRect(0,0,W,H)}
  // crosshair / scope
  const ads=mouse.right&&pl.dead<=0,sn=WPN[pl.w[pl.cur].k].len>=1.5,cx=W/2,cy=H/2;
  if(ads&&sn&&CAM.fov<30){ctx.fillStyle='#000';const R=Math.min(W,H)*.42;ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(cx,cy,R,0,TAU,true);ctx.fill('evenodd');ctx.strokeStyle='#000';ctx.beginPath();ctx.moveTo(cx-R,cy);ctx.lineTo(cx+R,cy);ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);ctx.stroke()}
- else if(pl.dead<=0&&S2.melee){ctx.fillStyle=g.hm>0?'#ff4d4d':S.xh;ctx.beginPath();ctx.arc(cx,cy,3,0,TAU);ctx.fill()}
- else if(pl.dead<=0){ctx.strokeStyle=g.hm>0?'#ff4d4d':S.xh;ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5;const gp=ads?4:10+(pl.mvx||pl.mvy?5:0)+g.kick*8;
+ else if(pl.dead<=0&&S2.melee){ctx.fillStyle=g.hm>0?'#ff4d4d':xc;ctx.beginPath();ctx.arc(cx,cy,3,0,TAU);ctx.fill()}
+ else if(pl.dead<=0){ctx.strokeStyle=g.hm>0?'#ff4d4d':xc;ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5;const gp=ads?4:10+(pl.mvx||pl.mvy?5:0)+g.kick*8;
   if(S.xs==1){ctx.beginPath();ctx.arc(cx,cy,2.5,0,TAU);ctx.fill()}else if(S.xs==2){ctx.beginPath();ctx.arc(cx,cy,gp+2,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(cx,cy,1.5,0,TAU);ctx.fill()}
   else{ctx.beginPath();ctx.moveTo(cx-gp-8,cy);ctx.lineTo(cx-gp,cy);ctx.moveTo(cx+gp,cy);ctx.lineTo(cx+gp+8,cy);ctx.moveTo(cx,cy-gp-8);ctx.lineTo(cx,cy-gp);ctx.moveTo(cx,cy+gp);ctx.lineTo(cx,cy+gp+8);ctx.stroke()}ctx.lineWidth=1}
  if(g.hm>0){ctx.strokeStyle='#ff4d4d';ctx.lineWidth=2;ctx.beginPath();for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ctx.moveTo(cx+a*6,cy+b*6);ctx.lineTo(cx+a*14,cy+b*14)}ctx.stroke();ctx.lineWidth=1}
