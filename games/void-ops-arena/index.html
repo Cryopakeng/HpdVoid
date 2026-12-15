@@ -525,7 +525,9 @@ function initGL(){
  const add=(n,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.renderOrder=10;VM.add(o);VM.userData.parts[n]=o;return o};
  add('body',bx(.09,.12,.6),mat(0x2b2b36),0,0,0);add('barrel',bx(.05,.05,.35),mat(0x15151c),0,.02,-.45);add('grip',bx(.07,.16,.09),mat(0x1d1d26),0,-.12,.12);
  add('mag',bx(.06,.2,.08),mat(0x15151c),0,-.14,-.05);
- {const sg=mkShield(1.25,.9);sg.rotation.y=Math.PI/2;sg.position.set(-.02,.0,-.05);sg.visible=false;sg.traverse(o=>{if(o.isMesh&&o.renderOrder<11)o.renderOrder=10});VM.add(sg);VM.userData.parts.shield=sg}
+ {const sg=mkShield(1.25,.9);sg.rotation.y=Math.PI/2;sg.position.set(-.02,.0,-.05);sg.visible=false;sg.traverse(o=>{if(o.isMesh&&o.renderOrder<11)o.renderOrder=10});{const hw=(1.25-.07)/2,hy=.9*.2,hh=.9*.22,bs=new THREE.Shape();bs.moveTo(-8,-8);bs.lineTo(8,-8);bs.lineTo(8,8);bs.lineTo(-8,8);bs.lineTo(-8,-8);const hole=new THREE.Path();hole.moveTo(-hw,hy-hh);hole.lineTo(-hw,hy+hh);hole.lineTo(hw,hy+hh);hole.lineTo(hw,hy-hh);hole.lineTo(-hw,hy-hh);bs.holes.push(hole);
+  const mg=new THREE.ShapeGeometry(bs);mg.rotateY(Math.PI/2);const mk=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));mk.renderOrder=9;sg.add(mk)}
+ VM.add(sg);VM.userData.parts.shield=sg}
  {const kg=mkKnife();kg.scale.setScalar(1.45);kg.position.set(0,-.03,-.06);kg.rotation.x=.3;kg.visible=false;kg.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(kg);VM.userData.parts.knife=kg}
  add('hand',bx(.1,.1,.14),mat(0xd7a47a),0,-.13,.1);add('hand2',bx(.09,.09,.12),mat(0xd7a47a),0,-.07,-.25);
  add('arm',bx(.1,.1,.45),mat(0x37e6ff),.05,-.17,.4);add('arm2',bx(.1,.1,.4),mat(0x37e6ff),-.02,-.11,.0);
