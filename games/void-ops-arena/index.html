@@ -112,14 +112,14 @@ const MODES={
  gg:{n:'GUN GAME',d:'Every kill upgrades your weapon. Finish the 10 weapon ladder first.',tg:[10],unit:'WEAPONS'},
  sv:{n:'SURVIVAL',d:'You and 3 allies against waves of hostiles. 3 lives.',tg:[5,10,15],unit:'WAVES'}};
 const SKINS=[
- {n:'Void Blue',body:'#37e6ff',vest:'#1b3a6b',helm:'#1b1b26',tone:'#d7a47a',gun:'#2b2b36'},
- {n:'Ember',body:'#ff8a3d',vest:'#5a1a0a',helm:'#2a1a12',tone:'#b87a52',gun:'#4a2a1a'},
- {n:'Toxic',body:'#7dff9a',vest:'#12401f',helm:'#102a18',tone:'#f0c8a0',gun:'#1f3a24'},
- {n:'Royal',body:'#b36bff',vest:'#2e1466',helm:'#150a2e',tone:'#8a5a3a',gun:'#3a1a5a'},
- {n:'Sandstorm',body:'#d8c28a',vest:'#6a5a2a',helm:'#3a3220',tone:'#e0b890',gun:'#5a4a2a'},
- {n:'Midnight',body:'#3a3a52',vest:'#0e0e1a',helm:'#05050a',tone:'#c89a74',gun:'#14141c'},
- {n:'Gold Rush',body:'#ffd84d',vest:'#6a4a00',helm:'#3a2a00',tone:'#e8c09a',gun:'#6a5a10'},
- {n:'Crimson',body:'#ff4d6a',vest:'#4a0a18',helm:'#1a0610',tone:'#d09070',gun:'#3a0a14'}];
+ {n:'Void Blue',body:'#37e6ff',vest:'#1b3a6b',helm:'#1b1b26',tone:'#d7a47a',pants:'#23233a',gun:'#2b2b36'},
+ {n:'Ember',body:'#ff8a3d',vest:'#5a1a0a',helm:'#2a1a12',tone:'#b87a52',pants:'#3a2418',gun:'#4a2a1a'},
+ {n:'Toxic',body:'#7dff9a',vest:'#12401f',helm:'#102a18',tone:'#f0c8a0',pants:'#1d2a1f',gun:'#1f3a24'},
+ {n:'Royal',body:'#b36bff',vest:'#2e1466',helm:'#150a2e',tone:'#8a5a3a',pants:'#241a44',gun:'#3a1a5a'},
+ {n:'Sandstorm',body:'#d8c28a',vest:'#6a5a2a',helm:'#3a3220',tone:'#e0b890',pants:'#4a4228',gun:'#5a4a2a'},
+ {n:'Midnight',body:'#3a3a52',vest:'#0e0e1a',helm:'#05050a',tone:'#c89a74',pants:'#10101a',gun:'#14141c'},
+ {n:'Gold Rush',body:'#ffd84d',vest:'#6a4a00',helm:'#3a2a00',tone:'#e8c09a',pants:'#3a3010',gun:'#6a5a10'},
+ {n:'Crimson',body:'#ff4d6a',vest:'#4a0a18',helm:'#1a0610',tone:'#d09070',pants:'#2a1218',gun:'#3a0a14'}];
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
@@ -131,6 +131,7 @@ try{const d=JSON.parse(localStorage.getItem('voa2')||'null');if(d){for(const k i
 const save=()=>{try{localStorage.setItem('voa2',JSON.stringify(SV))}catch(e){}};
 const C=SV.cfg,S=SV.set;
 function fixCfg(){if(!SV.own[C.pri]||WPN[C.pri]===undefined||WPN[C.pri].sec)C.pri='rifle';if(!SV.own[C.sec]||!WPN[C.sec]||!WPN[C.sec].sec)C.sec='pistol';if(!MODES[C.mode])C.mode='tdm';C.tgt=clamp(C.tgt|0,0,MODES[C.mode].tg.length-1)}
+if(!SV.skin.pants)SV.skin.pants=SKINS[0].pants;
 fixCfg();
 const cleanName=v=>(String(v||'').replace(/[^A-Za-z0-9_ ]/g,'').trim().slice(0,12)||'OPERATOR').toUpperCase();
 
@@ -176,8 +177,8 @@ function paneHTML(){
  else if(TAB==='cust'){
   const sk=SV.skin,cp=(k,l)=>'<div class="srow"><span>'+l+'</span><input type="color" data-s="'+k+'" value="'+sk[k]+'"></div>';
   h+='<div class="cust"><div class="pv" id="pvBox"></div><div class="opt"><div class="h2">CALLSIGN</div><div class="srow"><span>Username</span><input type="text" id="nameIn" maxlength="12" value="'+SV.name+'" autocomplete="off" spellcheck="false"></div>'
-   +'<div class="h2">PRESETS</div><div class="sw">'+SKINS.map((s,i)=>'<span data-a="skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
-   +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('helm','Helmet')+cp('tone','Skin tone')+cp('gun','Weapon camo')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
+   +'<div class="h2">PRESETS</div><div class="sw">'+SKINS.map((s,i)=>'<span data-a="skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.pants+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
+   +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('helm','Helmet')+cp('pants','Pants')+cp('tone','Skin tone')+cp('gun','Weapon camo')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
  else h+='<div class="h2">SETTINGS</div>'+setRows()+'<div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
  return h}
 function renderMenu(){
@@ -193,7 +194,7 @@ function act1(a,v){
  else if(a==='pri'&&SV.own[v])C.pri=v;else if(a==='sec'&&SV.own[v])C.sec=v;
  else if(a==='buy'){const w=WPN[v];if(w&&!SV.own[v]&&SV.cr>=w.pr){SV.cr-=w.pr;SV.own[v]=1;if(w.sec)C.sec=v;else C.pri=v;snd(600,.15,'triangle',.07,400)}}
  else if(a==='skin'){Object.assign(SV.skin,SKINS[+v]);pvSkin()}
- else if(a==='rand'){const h=()=>'#'+[0,0,0].map(()=>(Math.random()*200+30|0).toString(16).padStart(2,'0')).join('');SV.skin.body=h();SV.skin.vest=h();SV.skin.helm=h();SV.skin.gun=h();pvSkin()}
+ else if(a==='rand'){const h=()=>'#'+[0,0,0].map(()=>(Math.random()*200+30|0).toString(16).padStart(2,'0')).join('');SV.skin.body=h();SV.skin.vest=h();SV.skin.helm=h();SV.skin.pants=h();SV.skin.gun=h();pvSkin()}
  else if(a==='reset'){if(confirm('Reset credits, unlocks, skins and settings on this device?')){const d=defSave();for(const k in d){if(typeof d[k]==='object'&&!Array.isArray(d[k])){for(const x in SV[k])delete SV[k][x];Object.assign(SV[k],d[k])}else SV[k]=d[k]}applySet();pvSkin()}}
  else if(a==='go'){save();start();return}
  save();renderMenu()}
@@ -216,7 +217,7 @@ function pvAttach(){
   pvS=new THREE.Scene();pvS.add(new THREE.HemisphereLight(0xcbbfff,0x3a2a6b,1.1));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(2,4,3);pvS.add(dl);
   pvC=new THREE.PerspectiveCamera(32,260/340,.1,50);pvC.position.set(0,1.0,4.6);pvC.lookAt(0,.9,0)}
  box.appendChild(pvCanvas);pvSkin()}
-function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,vestGlow:SV.skin.vest});pvS.add(pvRig.g)}
+function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,vestGlow:SV.skin.vest});pvS.add(pvRig.g)}
 function pvLoop(t){requestAnimationFrame(pvLoop);if(TAB!=='cust'||$('menu').classList.contains('hide')||!pvRig)return;pvT+=.016;pvRig.g.rotation.y=.9+Math.sin(pvT*.6)*.9;animRig(pvRig,{ph:pvT*5,sp:2.2+Math.sin(pvT*.5)*2.2,t:pvT,rec:Math.max(0,Math.sin(pvT*2.6)-.9)*8,fall:0,rel:0,fl:0});pvR.render(pvS,pvC)}
 /* ---------- game ---------- */
 const keys={},mouse={x:0,y:0,down:false,right:false},touch={fire:null,mv:null,aim:null,mvO:{x:0,y:0},aimO:{x:0,y:0}};
@@ -224,7 +225,7 @@ let isTouch=false;
 const teamHue=t=>t===0?'#4da6ff':t===1?'#ff4d6a':'hsl('+((t*47)%360)+',80%,60%)';
 function newPlayer(team,isP,op,pri,sec,name,idx){
  const o=OPS[op],pk=isP?C.perk:-1,mh=o.hp+(pk===1?30:0);
- const sk=isP?{body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun}:{body:o.col,vest:'#222',helm:'#1b1b26',tone:['#d7a47a','#b87a52','#f0c8a0','#8a5a3a'][idx%4],gun:'#111114'};
+ const sk=isP?{body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants}:{body:o.col,vest:'#222',helm:'#1b1b26',pants:'#23233a',tone:['#d7a47a','#b87a52','#f0c8a0','#8a5a3a'][idx%4],gun:'#111114'};
  return{team,isP,op:o,perk:pk,streak:0,ks:[],ping:0,x:0,y:0,vx:0,vy:0,r:13,hp:mh,maxhp:mh,ang:0,dead:0,kills:0,deaths:0,lad:0,
   w:[{k:pri,ammo:WPN[pri].mag,res:WPN[pri].mag*3},{k:sec,ammo:WPN[sec].mag,res:0}],cur:0,cd:0,rel:0,gren:2,dash:0,dashT:0,surge:0,charge:0,name,sk,mesh:null,fl:0,flinch:0,swapT:0,
   ai:{t:0,tx:0,ty:0,tgt:null,see:0,strafe:1,sT:0,wander:0}}}
@@ -375,8 +376,8 @@ function rig(o){
  const M=(c,e,ei)=>mat(new THREE.Color(c).getHex(),e?new THREE.Color(e).getHex():0,ei);
  const legs=[];
  for(const s of [-1,1]){
-  const th=new THREE.Group();th.position.set(0,0,s*.16);const tm=new THREE.Mesh(bx(.22,.48,.2),M('#23233a'));tm.position.y=-.24;th.add(tm);
-  const sh=new THREE.Group();sh.position.y=-.48;const sm=new THREE.Mesh(bx(.19,.46,.17),M(o.body));sm.position.y=-.23;sh.add(sm);
+  const th=new THREE.Group();th.position.set(0,0,s*.16);const tm=new THREE.Mesh(bx(.22,.48,.2),M(o.pants||'#23233a'));tm.position.y=-.24;th.add(tm);
+  const sh=new THREE.Group();sh.position.y=-.48;const sm=new THREE.Mesh(bx(.19,.46,.17),M(o.pants||'#23233a'));sm.position.y=-.23;sh.add(sm);
   const ft=new THREE.Mesh(bx(.34,.1,.2),M('#0e0e16'));ft.position.set(.07,-.45,0);sh.add(ft);th.add(sh);hips.add(th);legs.push({th,sh})}
  const torso=new THREE.Group();hips.add(torso);
  const chest=new THREE.Mesh(bx(.36,.6,.54),M(o.body));chest.position.y=.34;torso.add(chest);
@@ -414,7 +415,7 @@ function animRig(r,a){
  L.up.rotation.set(0,-.55+(rl?.35:0),(rl?.85+rw:1.38)-kick);L.el.rotation.z=rl?1.1:.12;
  r.gun.rotation.z=-kick*.6+(rl?-.5:0);r.gun.position.y=.38-(rl?.08:0)}
 
-function pmodel(p){const r=rig({body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,vestGlow:vestOf(p)});const g=r.g;g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;return g}
+function pmodel(p){const r=rig({body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,vestGlow:vestOf(p)});const g=r.g;g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;return g}
 function initGL(){
  if(R3||!THREE_OK)return;
  R3=new THREE.WebGLRenderer({canvas:glc,antialias:true});R3.setPixelRatio(Math.min(DPR,1.5)*S.scale/100);R3.setSize(W,H,false);
