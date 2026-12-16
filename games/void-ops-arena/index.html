@@ -179,6 +179,7 @@ const WPN={
  anvil:{n:'Anvil',cls:'Marksman',pr:2000,dmg:58,rate:.45,mag:12,rel:2.1,spr:.008,spd:1500,rng:1050,pel:1,auto:0,len:1.3,col:'#3a3a4a',tr:'#fff2a0'},
  judge:{n:'Judge',cls:'Shotgun',pr:1300,dmg:14,rate:.9,mag:6,rel:2.8,spr:.2,spd:760,rng:300,pel:9,auto:0,len:1.2,col:'#2a2a2a',tr:'#ffb27a'},
  stormcaller:{n:'Stormcaller',cls:'Energy',pr:3200,dmg:16,rate:.06,mag:60,rel:2.4,spr:.05,spd:1300,rng:600,pel:1,auto:1,len:1.1,col:'#2a1a5a',tr:'#b98aff'},
+ voidsniper:{n:'Void Sniper',cls:'Sniper',pr:6500,dmg:140,rate:1.3,mag:4,rel:2.8,spr:.001,spd:3000,rng:2000,pel:1,auto:0,len:1.8,col:'#2a0f4a',tr:'#b36bff',pierce:2},
  lancer:{n:'Lancer',cls:'Sniper',pr:3800,dmg:150,rate:1.6,mag:3,rel:3.2,spr:.002,spd:2600,rng:1600,pel:1,auto:0,len:1.7,col:'#1a2a3a',tr:'#ff6a6a'},
  ripper:{n:'Ripper',cls:'LMG',pr:2800,dmg:14,rate:.065,mag:100,rel:4,spr:.07,spd:900,rng:650,pel:1,auto:1,len:1.4,hv:.8,col:'#3a2a22',tr:'#fff2a0'},
  handcannon:{n:'Hand Cannon',cls:'Revolver',sec:1,pr:1500,dmg:110,rate:1,mag:5,rel:2.6,spr:.006,spd:1400,rng:800,pel:1,auto:0,len:.85,col:'#5a4a3a',tr:'#ffd27a'},
@@ -244,7 +245,7 @@ function applySet(){resize();$('fps').classList.toggle('hide',!S.fps)}
 /* ---------- menu ---------- */
 let TAB='play',PV=null;
 const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['online','ONLINE'],['load','LOADOUT'],['shop','SHOP'],['cust','CUSTOMIZE'],['set','SETTINGS']];
-const wStat=k=>{const w=WPN[k];if(w.c4)return 'BLAST 170 · '+w.mag+' charges · sticks to walls and enemies';return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')};
+const wStat=k=>{const w=WPN[k];if(w.c4)return 'BLAST 170 · '+w.mag+' charges · sticks to walls and enemies';return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')+(w.pierce?' · PIERCES '+w.pierce+' ENEMIES':'')};
 function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'')+'" data-a="'+a+'" data-v="'+v+'">'+inner+'</div>'}
 const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale'],ROM=['','II','III'];
 const xpNeed=L=>100+L*60,xpAt=L=>{let t=0;for(let i=0;i<L;i++)t+=xpNeed(i);return t};
@@ -595,7 +596,7 @@ function shoot(p){
    const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),ad=mouse.right&&!S2.melee,mx=ad?0:.2,my=ad?-.1:-.2,mz=(ad?.5:.62)+.62*(.15+.3*S2.len)+.1;
    const ex=(cy*cp)*mz+(-sy)*mx+(-sp*cy)*my,ey=sp*mz+cp*my,ez=(sy*cp)*mz+cy*mx+(-sp*sy)*my;
    off=[ex-Math.cos(a)*16*K,(EYE-.62*p.cr+p.z+ey)-y0,ez-Math.sin(a)*16*K]}
-  G.bl.push({x:p.x+Math.cos(a)*16,y:p.y+Math.sin(a)*16,vx:Math.cos(a)*S2.spd*BS,vy:Math.sin(a)*S2.spd*BS,d:S2.dmg*(p.surge>0?1.5:1),life:S2.rng/(S2.spd*BS),own:p,k:w.k,z:p.z,h:-.6*p.cr,blast:S2.blast||0,bd:S2.bdmg||0,vz:p.isP?Math.tan(pe)*S2.spd*BS*K:undefined,y3:y0,off:off,age:0});if(p.isP&&G.net){const nb=G.bl[G.bl.length-1];(nbs||(nbs=[])).push([Math.round(nb.x),Math.round(nb.y),Math.round(Math.atan2(nb.vy,nb.vx)*1000)/1000,nb.vz===undefined?null:Math.round(nb.vz*1000)/1000,Math.round(nb.y3*100)/100,Math.round(nb.z*100)/100,Math.round(nb.h*100)/100])}}
+  G.bl.push({x:p.x+Math.cos(a)*16,y:p.y+Math.sin(a)*16,vx:Math.cos(a)*S2.spd*BS,vy:Math.sin(a)*S2.spd*BS,d:S2.dmg*(p.surge>0?1.5:1),life:S2.rng/(S2.spd*BS),own:p,k:w.k,z:p.z,h:-.6*p.cr,blast:S2.blast||0,bd:S2.bdmg||0,pr:S2.pierce||0,vz:p.isP?Math.tan(pe)*S2.spd*BS*K:undefined,y3:y0,off:off,age:0});if(p.isP&&G.net){const nb=G.bl[G.bl.length-1];(nbs||(nbs=[])).push([Math.round(nb.x),Math.round(nb.y),Math.round(Math.atan2(nb.vy,nb.vx)*1000)/1000,nb.vz===undefined?null:Math.round(nb.vz*1000)/1000,Math.round(nb.y3*100)/100,Math.round(nb.z*100)/100,Math.round(nb.h*100)/100])}}
  if(nbs)G.net.c.send('e',{k:'f',w:w.k,s:nbs});
  if(p.isP||dist(p.x,p.y,G.pl.x,G.pl.y)<700)sShot(w.k);
  if(p.isP){G.shake=Math.max(G.shake,w.k==='sniper'||w.k==='railgun'||S2.blast?6:S2.pel>1?4:1.2);G.kick=1;G.flash=.05;pitch=clamp(pitch+(S2.dmg>60||S2.blast?.05:S2.pel>1?.035:.008),-.9,.9)}
@@ -779,10 +780,10 @@ function step(dt){
   for(let s=0;s<steps&&!dead;s++){b.x+=b.vx*dt/steps;b.y+=b.vy*dt/steps;if(b.vz!==undefined)b.y3+=b.vz*dt/steps;
    if(b.vz!==undefined&&b.y3<0){dead=true;if(b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);g.fx.push({k:'bit',x:b.x,y:b.y,vx:rnd(-60,60),vy:rnd(-60,60),t:.2,c:'#ffd84d'});break}
    if(b.vz!==undefined&&b.y3>3.5?solidG(b.x,b.y,9):solidAt(b.x,b.y,0)){dead=true;if(b.blast)explode({x:b.x-b.vx*dt/steps,y:b.y-b.vy*dt/steps,own:b.own,k:b.k},b.blast,b.bd);g.fx.push({k:'bit',x:b.x,y:b.y,vx:rnd(-60,60),vy:rnd(-60,60),t:.2,c:'#ffd84d'});break}
-   for(const p of g.ps){if(p.dead>0||p===b.own||p.team===b.own.team||p.inv>0||(b.vz===undefined&&p.z>.85))continue;
+   for(const p of g.ps){if(p.dead>0||p===b.own||p.team===b.own.team||p.inv>0||(b.vz===undefined&&p.z>.85)||(b.hit&&b.hit.includes(p)))continue;
     if(p.w[2].k==='shield'&&dist(p.x,p.y,b.x,b.y)<p.r+4&&angD(Math.atan2(b.y-p.y,b.x-p.x),p.cur===2?p.ang:p.ang+Math.PI)<1.4){dead=true;if(b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);g.shF=.18;g.fx.push({k:'bit',x:b.x,y:b.y,vx:rnd(-80,80),vy:rnd(-80,80),t:.25,c:'#9fd8ff'});if(p.isP){snd(1100,.06,'square',.05,-500);g.shake=Math.max(g.shake,2)}break}
     if(b.vz!==undefined&&(b.y3<p.z-.05||b.y3>p.z+1.85-.6*p.cr))continue;
-    if(dist(p.x,p.y,b.x,b.y)<p.r*(1-.25*p.cr)+2){if(b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);else hurt(p,b.d,b.own,b.k);dead=true;break}}}
+    if(dist(p.x,p.y,b.x,b.y)<p.r*(1-.25*p.cr)+2){if(b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);else hurt(p,b.d,b.own,b.k);if(b.pr>0&&!b.blast){b.pr--;(b.hit||(b.hit=[])).push(p);b.d*=.85;for(let q=0;q<10;q++)g.fx.push({k:'bit',x:p.x,y:p.y,vx:rnd(-90,90),vy:rnd(-90,90),t:.35,c:'#b36bff'});continue}dead=true;break}}}
   b.age+=dt;b.life-=dt;if(b.life<=0&&!dead&&b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);if(b.life<=0||dead)g.bl.splice(i,1)}
  for(let i=g.gr.length-1;i>=0;i--){const q=g.gr[i];q.t-=dt;const nx=q.x+q.vx*dt,ny=q.y+q.vy*dt;if(solidG(nx,q.y,q.z))q.vx*=-.5;else q.x=nx;if(solidG(q.x,ny,q.z))q.vy*=-.5;else q.y=ny;q.vz-=14*dt;q.z+=q.vz*dt;if(q.z<.14){q.z=.14;if(q.vz<-2.5)q.vz=-q.vz*.4;else q.vz=0}const fr=Math.pow(q.z<=.15?.96:.995,dt*60);q.vx*=fr;q.vy*=fr;if(q.t<=0){explode(q);g.gr.splice(i,1)}}
  for(let i=g.fx.length-1;i>=0;i--){const f=g.fx[i];f.t-=dt;if(f.vx){f.x+=f.vx*dt;f.y+=f.vy*dt}if(f.t<=0)g.fx.splice(i,1)}
