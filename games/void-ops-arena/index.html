@@ -1200,6 +1200,14 @@ function aimWho(){const pl=G.pl,cy=Math.cos(yaw),sy=Math.sin(yaw),tp=Math.tan(pi
  return null}
 function hud(){
  const g=G,pl=g.pl;ctx.textAlign='left';lapHud(g,pl);const JM=g.jam[pl.team]>0,UAV=g.uav>0&&!JM;
+ // grenade indicator: a grenade badge with triangles pointing at enemy grenades and fire patches close to you
+ if(!pl.dead){const th=[];for(const q of g.gr){if(q.own===pl||q.own.team===pl.team&&q.own.team!==undefined&&g.mode!=='ffa'&&g.mode!=='gg')continue;const d=dist(q.x,q.y,pl.x,pl.y);if(d<560)th.push({x:q.x,y:q.y,d,al:q.t<.6&&Math.sin(g.t*30)>0?1:.55+.45*(1-d/560),c:{flash:'#ffffff',smoke:'#9db0c4',molo:'#ff8a2a'}[q.gt]||'#ff4d4d'})}
+  for(const z of g.fz){if(z.own===pl)continue;const d=dist(z.x,z.y,pl.x,pl.y)-z.r;if(d<420)th.push({x:z.x,y:z.y,d:Math.max(0,d),al:.5+.5*(1-d/420),c:'#ff8a2a'})}
+  if(th.length){const bx=W/2+86,by=Math.max(112,H*.2),BR=30;
+   for(const f of th){const dx=f.x-pl.x,dy=f.y-pl.y,L=Math.hypot(dx,dy)||1,fw=(dx*Math.cos(yaw)+dy*Math.sin(yaw))/L,rt=(-dx*Math.sin(yaw)+dy*Math.cos(yaw))/L;
+    ctx.save();ctx.globalAlpha=f.al;ctx.translate(bx,by);ctx.rotate(Math.atan2(rt,fw));ctx.fillStyle=f.c;ctx.strokeStyle='#2a0505';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-BR-20);ctx.lineTo(-13,-BR+2);ctx.lineTo(13,-BR+2);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+   ctx.save();ctx.translate(bx,by);ctx.fillStyle='rgba(12,10,24,.78)';ctx.strokeStyle='#ff4d4d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,BR,0,6.283);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#ff4d4d';ctx.beginPath();ctx.ellipse(0,4,10,12,0,0,6.283);ctx.fill();ctx.fillRect(-4,-11,8,6);ctx.fillRect(2,-14,11,3);ctx.strokeStyle='#ffd84d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-6,-13,4,0,6.283);ctx.stroke();ctx.restore()}}
  // footstep indicator: a footprint badge with triangles pointing at where the steps came from
  if(!pl.dead&&g.fs.length){const bx=W/2,by=Math.max(112,H*.2),BR=30;let mx=0;
   for(const f of g.fs)mx=Math.max(mx,Math.min(1,f.t/.6)*(.5+.5*(1-clamp(f.d/430,0,1))));
