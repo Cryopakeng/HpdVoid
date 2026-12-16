@@ -106,6 +106,19 @@ table{border-collapse:collapse;font-size:13px;margin:8px 0}td,th{padding:3px 12p
 .nmsg{margin:8px 0;min-height:18px;color:#ffb84d;font-size:13px}.srv{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#150a2e;border:1px solid #3a2a6b;border-radius:10px;padding:12px 14px;margin:8px 0}.srv b{font-size:15px}.srv i{display:block;font-size:11px;opacity:.7;font-style:normal}
 .pbar{height:6px;background:#2a1c4d;border-radius:3px;width:120px;margin-top:4px}.pbar span{display:block;height:100%;background:#7dff9a;border-radius:3px}
 .sqin{font:inherit;font-size:20px;letter-spacing:6px;text-transform:uppercase;width:150px;text-align:center;background:#0d0620;color:#fff;border:1px solid #5b3da8;border-radius:8px;padding:8px}
+.grid{align-items:stretch}.card{display:flex;flex-direction:column}.card>b+i{flex:0}
+.mapc img{aspect-ratio:16/10;object-fit:cover}
+@keyframes fup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pane>*{animation:fup .28s ease both}.pane>*:nth-child(2){animation-delay:.03s}.pane>*:nth-child(3){animation-delay:.06s}.pane>*:nth-child(4){animation-delay:.09s}
+.stats{display:grid;grid-template-columns:2.2fr repeat(4,1fr);gap:8px;margin:0 0 16px}
+.stat{background:linear-gradient(180deg,#1a0d3a,#12082b);border:1px solid #3a2a6b;border-radius:10px;padding:8px 10px;min-width:0}
+.stat small{display:block;font-size:9px;letter-spacing:2px;color:#37e6ff;opacity:.9}.stat b{display:block;font-size:20px;color:#ffd84d;margin-top:2px}
+.stat.rk{display:flex;gap:10px;align-items:center}.stat.rk img{height:44px;flex:none}.stat.rk b{font-size:14px;color:#fff;margin:0}.stat.rk .xp{margin-top:5px;height:6px}.stat.rk span{font-size:10px;opacity:.7}
+@media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.stat.rk{grid-column:1/-1}}
+.lbar{position:sticky;top:-14px;z-index:3;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:rgba(15,7,36,.96);backdrop-filter:blur(6px);border:1px solid #3a2a6b;border-radius:10px;padding:6px 8px;margin:-4px 0 6px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.lbar .li{display:flex;align-items:center;gap:6px;background:#150a2e;border:1px solid #2f2158;border-radius:8px;padding:3px 8px 3px 4px;font-size:11px}.lbar .li img{width:54px;height:24px;object-fit:contain}.lbar .li span{opacity:.6;font-size:9px;letter-spacing:1px;display:block}.lbar .li b{display:block;color:#fff;font-size:11px}
+details.ctl{margin-top:14px;border:1px solid #2f2158;border-radius:10px;background:#120a28;padding:8px 12px}details.ctl summary{cursor:pointer;font-size:11px;letter-spacing:3px;color:#37e6ff}details.ctl .help{margin-top:8px}
+.nav button{transition:transform .12s,background .12s,box-shadow .12s}.nav button:hover{transform:translateX(3px);background:#1f1040}.nav button.on{box-shadow:0 0 16px rgba(122,44,255,.55)}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="cv"></canvas>
 <div id="fps" class="hide"></div>
@@ -312,12 +325,12 @@ function paneHTML(){
  const mo=MODES[C.mode];let h='';
  if(TAB==='play'){
   const wn=k=>WPN[k]?WPN[k].n:k,melN=(C.mel==='shield'&&SV.own.shield)?'Riot Shield':(C.mel==='c4'&&SV.own.c4)?'C4 Satchels':'Combat Knife',tg=mo.tg[C.tgt];
-  h+='<div class="play"><div>';
+  h+=statStrip()+'<div class="play"><div>';
   h+='<div class="h2">GAME MODE</div><div class="grid">'+Object.keys(MODES).map(k=>card('mode',k,C.mode===k,'<div class="mc"><span class="mi">'+MODEIC[k]+'</span><div><b>'+MODES[k].n+'</b><i>'+MODES[k].d+'</i></div></div>','mode')).join('')+'</div>';
   h+='<div class="h2">MAP</div><div class="grid">'+MAPS.map((m,i)=>card('map',i,C.map===i,'<img src="'+mapImg(i)+'" alt=""><b>'+m.name+'</b>','mapc')).join('')+'</div>';
   h+='<div class="h2">BOT DIFFICULTY</div><div class="grid">'+DIFF.map((d,i)=>card('dif',i,C.dif===i,'<b>'+d.n+'</b>')).join('')+'</div>';
   if(mo.tg.length>1)h+='<div class="h2">TARGET ('+mo.unit+')</div><div class="grid tgg">'+mo.tg.map((t,i)=>card('tgt',i,C.tgt===i,'<b>'+(t?t+' '+mo.unit:'UNLIMITED')+'</b>'+(t?'':'<i>No limit</i>'))).join('')+'</div>';
-  h+='<div class="help">WASD move (rebind in Settings) · mouse look · click fire · right-click aim (heavy stab with the knife) · R reload · 1/2/3 (3 = melee: knife or riot shield), Q, wheel or middle mouse to switch weapon · Space jump · C crouch (press while moving to slide) · G grenade · Shift dash · F killstreak · E Void Surge · P pause</div></div>';
+  h+='<details class="ctl"><summary>CONTROLS</summary><div class="help">WASD move (rebind in Settings) · mouse look · click fire · right-click aim (heavy stab with the knife) · R reload · 1/2/3 (3 = melee: knife or riot shield), Q, wheel or middle mouse to switch weapon · Space jump · C crouch (press while moving to slide) · G grenade · Shift dash · F killstreak · E Void Surge · V camera view · P pause</div></details></div>';
   h+='<div class="sum"><img src="'+mapImg(C.map)+'" alt=""><div class="ttl">MATCH</div><div class="big">'+mo.n+'</div>'
    +'<div class="rowl"><span>Map</span><b>'+MAPS[C.map].name+'</b></div><div class="rowl"><span>Bots</span><b>'+DIFF[C.dif].n+'</b></div><div class="rowl"><span>Target</span><b>'+(tg?tg+' '+mo.unit:'UNLIMITED')+'</b></div>'
    +'<div class="ttl">LOADOUT</div><div class="rowl"><span>Operative</span><b>'+OPS[C.op].name+'</b></div>'+(C.mode==='gg'?'<div class="rowl"><span>Weapons</span><b>Gun Game ladder</b></div>':'<div class="rowl"><span>Primary</span><b>'+wn(C.pri)+'</b></div><div class="rowl"><span>Sidearm</span><b>'+wn(C.sec)+'</b></div>')+'<div class="rowl"><span>Melee</span><b>'+melN+'</b></div>'
@@ -326,9 +339,9 @@ else if(TAB==='squad')h+=squadHTML();
  else if(TAB==='ranks')h+=ranksHTML();
  else if(TAB==='online')h+=onlineHTML();
  else if(TAB==='load'){
-  h+='<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>')).join('')+'</div>';
-  h+='<div class="h2">PRIMARY</div><div class="grid">'+PRIM.map(k=>wCard(k,'pri',C.pri)).join('')+'</div>';
-  h+='<div class="h2">SECONDARY</div><div class="grid">'+SECS.map(k=>wCard(k,'sec',C.sec)).join('')+'</div>';
+  h+=loadBar()+'<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>')).join('')+'</div>';
+  h+='<div class="h2">PRIMARY</div><div class="grid">'+PRIM.slice().sort((a,b)=>(!!SV.own[b])-(!!SV.own[a])).map(k=>wCard(k,'pri',C.pri)).join('')+'</div>';
+  h+='<div class="h2">SECONDARY</div><div class="grid">'+SECS.slice().sort((a,b)=>(!!SV.own[b])-(!!SV.own[a])).map(k=>wCard(k,'sec',C.sec)).join('')+'</div>';
   h+='<div class="h2">MELEE (3RD SLOT)</div><div class="grid">'+card('mel','knife',C.mel==='knife','<img class="wi" src="'+wIconURL('knife')+'" alt=""><b>Combat Knife</b><i>Click for a quick stab, aim and click for a heavy stab.</i><div class="st">Head 99 · Back 150 · Arms and legs 30 · Front 35 / 60</div>')+(SV.own.shield?card('mel','shield',C.mel==='shield','<img class="wi" src="'+wIconURL('shield')+'" alt=""><b>Riot Shield</b><i>Blocks bullets from the front while held (see through the tinted window). Click to bash. Stowed on your back it blocks bullets from behind.</i><div class="st">Bash 35 · aim does nothing · you move slower</div>'):card('goshop','shield',false,'<img class="wi" src="'+wIconURL('shield')+'" alt=""><b>Riot Shield</b><i>Blocks bullets from the front while held, from behind while on your back.</i><div class="st">Bash 35 · aim does nothing</div><span class="pr">LOCKED · '+WPN.shield.pr+'</span>','lock'))+(SV.own.c4?card('mel','c4',C.mel==='c4','<img class="wi" src="'+wIconURL('c4')+'" alt=""><b>C4 Satchels</b><i>Click throws a charge that sticks to walls and enemies and goes off when an enemy steps near it. Aim (right-click) pulls out the detonator: click-free, it blows every charge you placed.</i><div class="st">3 charges · blast 170 · ammo pickups restock</div>'):card('goshop','c4',false,'<img class="wi" src="'+wIconURL('c4')+'" alt=""><b>C4 Satchels</b><i>Throwable satchel charges with a detonator.</i><div class="st">3 charges · blast 170</div><span class="pr">LOCKED · '+WPN.c4.pr+'</span>','lock'))+'</div>';
   h+='<div class="h2">PERK</div><div class="grid">'+PERKS.map((p,i)=>card('perk',i,C.perk===i,'<b>'+p[0]+'</b><i>'+p[1]+'</i>')).join('')+'</div>';
   if(C.mode==='gg')h+='<div class="help">Gun Game ignores your loadout weapons and uses the ladder.</div>'}
@@ -371,6 +384,12 @@ function sqJoin(code){code=String(code||'').toUpperCase().replace(/[^A-Z2-9]/g,'
 function sqInfo(){if(SQ)SQ.c.send('i',myInfo())}
 function wl(k,l){return '<div><img class="wi" src="'+wIconURL(k)+'" alt="">'+l+'</div>'}
 
+
+function statStrip(){const r=rankOf(SV.xp),st=SV.st,kd=st.d?(st.k/st.d).toFixed(2):st.k.toFixed(2),wr=st.m?Math.round(100*st.w/st.m)+'%':'-';
+ return '<div class="stats"><div class="stat rk"><img src="'+rankIcon(r.L)+'" alt=""><div style="min-width:0"><small>RANK</small><b>'+r.n+'</b><div class="xp"><i style="width:'+Math.round(r.p*100)+'%"></i></div><span>'+(r.next?r.next+' XP to next':'MAX RANK')+'</span></div></div>'
+  +'<div class="stat"><small>K / D</small><b>'+kd+'</b></div><div class="stat"><small>WINS</small><b>'+st.w+'</b></div><div class="stat"><small>MATCHES</small><b>'+st.m+'</b></div><div class="stat"><small>WIN RATE</small><b>'+wr+'</b></div></div>'}
+function loadBar(){const wn=k=>WPN[k]?WPN[k].n:k,mk=(C.mel==='shield'&&SV.own.shield)?'shield':(C.mel==='c4'&&SV.own.c4)?'c4':'knife',it=(l,k,n)=>'<div class="li"><img src="'+wIconURL(k)+'" alt=""><div><span>'+l+'</span><b>'+n+'</b></div></div>';
+ return '<div class="lbar"><div class="li"><div><span>OPERATIVE</span><b>'+OPS[C.op].name+'</b></div></div>'+(C.mode==='gg'?'<div class="li"><div><span>WEAPONS</span><b>Gun Game ladder</b></div></div>':it('PRIMARY',C.pri,wn(C.pri))+it('SIDEARM',C.sec,wn(C.sec)))+it('MELEE',mk,mk==='shield'?'Riot Shield':mk==='c4'?'C4 Satchels':'Combat Knife')+'<div class="li"><div><span>PERK</span><b>'+PERKS[C.perk][0]+'</b></div></div></div>'}
 function ranksHTML(){const r=rankOf(SV.xp);
  let h='<div class="h2">YOUR RANK</div><div class="mem me"><img class="wi" style="width:64px;height:64px;background:none" src="'+rankIcon(r.L)+'" alt=""><div class="nm"><b>'+r.n+'</b><i>'+SV.xp+' XP'+(r.next?' · '+r.next+' XP to the next rank':' · max rank')+'</i></div><div class="help" style="margin:0;flex:1">'+rankPerk(r.g)+' · credits x'+r.mult.toFixed(2)+'</div></div>'
   +'<div class="help">Earn XP every match from your kills, your kill/death balance and winning. Each rank needs more XP than the last, and higher ranks earn more credits (+3% per level). Perks: Private to Caporal III are slowed when hurt (-50% speed under 50% HP, -80% under 20% HP), Sergeant to Sergeant First Class III have no penalty, Master Sergeant +30% damage, Sergeant Major +35% damage and +20% HP, Generale +30% HP.</div><div class="h2">ALL RANKS</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">';
