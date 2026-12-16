@@ -467,19 +467,40 @@ function netEv(from,d){const g=G;if(!g||!g.net||!d)return;const p=g.net.rem[from
  else if(d.k==='c4x'&&p){const c=g.c4.find(q=>q.rem&&q.own===p&&q.id===+d.i);if(c)c4Kill(c,true)}
  else if(d.k==='bb'&&p){g.rb={x:+d.x,y:+d.y,z:+d.z,t:.5}}
  else if(d.k==='bx'){g.rb=null;g.fx.push({k:'boom',x:+d.x,y:+d.y,t:.45,rr:10.5});g.shake=Math.max(g.shake,6);snd(60,.7,'sawtooth',.14,-40)}
+ else if(d.k==='end'){netMatchOver()}
+ else if(d.k==='vt'&&g.vote&&p){g.vote.v[from]=clamp(+d.m|0,0,MAPS.length-1)}
+ else if(d.k==='next'){netRestart(d.m)}
  else if(d.k==='h'&&p&&!pl.dead){hurt(pl,clamp(+d.d||0,0,300),p,WPN[d.w]?d.w:'rifle',true)}
  else if(d.k==='k'){const v=g.net.rem[from];if(!v)return;const by=d.by===g.net.c.id?pl:(g.net.rem[d.by]||null);netKill(v,by,WPN[d.w]?d.w:'rifle')}}
 function netKill(v,by,k){const g=G,pl=g.pl;if(v.dead>0&&v._kd)return;g.tk++;lapCheck();v._kd=1;setTimeout(()=>{v._kd=0},800);v.dead=Math.max(v.dead,3);v.deaths++;dropGun(v);if(by){by.kills++;if(by.team!==v.team)g.score[by.team]++}
- if(g.mode==='gg'&&by&&by.team!==v.team){by.lad++;g.score[by.team]=by.lad;if(by.lad>=LAD.length){g.banner={t:3.5,txt:by.name.toUpperCase()+' WINS THE GUN GAME!'};snd(900,.4,'square',.07,300);for(const q of g.ps){q.lad=0;g.score[q.team]=0;setWeapon(q,LAD[0])}}else{setWeapon(by,LAD[by.lad]);if(by===pl){g.banner={t:2,txt:'LEVEL '+(by.lad+1)+': '+WPN[LAD[by.lad]].n};snd(800,.15,'triangle',.06,300)}}}
+ if(g.mode==='gg'&&by&&by.team!==v.team){by.lad++;g.score[by.team]=by.lad;if(by.lad>=LAD.length){g.ggWin=by.team;g.banner={t:3.5,txt:by.name.toUpperCase()+' WINS THE GUN GAME!'};snd(900,.4,'square',.07,300)}else{setWeapon(by,LAD[by.lad]);if(by===pl){g.banner={t:2,txt:'LEVEL '+(by.lad+1)+': '+WPN[LAD[by.lad]].n};snd(800,.15,'triangle',.06,300)}}}
  if(by===pl){pl.charge=Math.min(100,pl.charge+34);snd(700,.12,'triangle',.07,300);g.hm=.18;if(by.team!==v.team){pl.streak++;const ks=KS[pl.streak];if(ks){pl.ks.push(ks[0]);g.banner={t:3,txt:pl.streak+' KILL STREAK: '+ks[0]+' ready (press '+kn('ks')+')'};snd(900,.25,'square',.06,300)}}
   if(pl.perk===3){pl.w.forEach(w=>{if(!WPN[w.k].sec&&!WPN[w.k].melee)w.res=Math.min(WPN[w.k].mag*4,w.res+WPN[w.k].mag)});pl.gren=Math.min(3,pl.gren+1)}}
  g.feed.push({t:4,a:by?by.name:v.name,b:v.name,at:by?by.team===pl.team:false,bt:v.team,k});if(g.feed.length>6)g.feed.shift();
  for(let i=0;i<14;i++)g.fx.push({k:'bit',x:v.x,y:v.y,vx:rnd(-160,160),vy:rnd(-160,160),t:.6,c:v.team===pl.team?'#4da6ff':'#ff4d6a'})}
+function netCheckEnd(g,dt){
+ if(g.mode==='sv')return;
+ if(g.vote){const v=g.vote;v.t-=dt;netVoteUi();if(v.t<=0&&!v.sent&&g.net.c.lead===g.net.c.id){v.sent=1;const cnt={};for(const pr of g.net.c.peers){const m=v.v[pr.id];if(m!==undefined)cnt[m]=(cnt[m]||0)+1}let best=-1,top=[];for(const m in cnt){if(cnt[m]>best){best=cnt[m];top=[+m]}else if(cnt[m]===best)top.push(+m)}const m=top.length?top[(Math.random()*top.length)|0]:(Math.random()*MAPS.length)|0;g.net.c.send('e',{k:'next',m});netRestart(m)}return}
+ if(g.net.c.lead!==g.net.c.id)return;
+ const sc=g.score;let over=false;
+ if(g.mode==='tdm')over=Math.max(sc[0],sc[1])>=g.target;else if(g.mode==='ffa'){for(let i=0;i<16;i++)if(sc[i]>=g.target)over=true}else if(g.mode==='gg')over=g.ggWin!==undefined;
+ if(g.t>=480&&g.ps.some(p=>p.kills>0))over=true;
+ if(over){g.net.c.send('e',{k:'end'});netMatchOver()}}
+function netMatchOver(){const g=G;if(!g||!g.net||g.vote||g.over)return;const pl=g.pl,sc=g.score;let win=false;
+ if(g.mode==='tdm')win=sc[pl.team]>sc[1-pl.team];else{let b=-1;for(let i=0;i<16;i++)b=Math.max(b,sc[i]);win=sc[pl.team]>=b&&b>0}
+ g.vote={t:15,v:{},sent:0,win,h:''};try{document.exitPointerLock()}catch(e){}
+ const rk=g.ps.slice().sort((a,b)=>b.kills-a.kills).slice(0,5).map(p=>escH(p.name)+' '+p.kills+'/'+p.deaths);g.vote.top=rk;
+ netBank(win);const o=document.createElement('div');o.id='voteBox';o.style.cssText='position:fixed;inset:0;z-index:55;background:rgba(5,2,15,.88);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+ o.addEventListener('click',e=>{if(e.target.closest('[data-leave]')){$('quit').click();return}const c=e.target.closest('[data-m]');if(!c||!G||!G.vote)return;const m=+c.dataset.m;G.vote.v[G.net.c.id]=m;G.net.c.send('e',{k:'vt',m});G.vote.h='';netVoteUi()});document.body.appendChild(o);netVoteUi()}
+function netVoteUi(){const g=G,v=g&&g.vote,o=$('voteBox');if(!v||!o)return;const cnt={};for(const pr of g.net.c.peers){const m=v.v[pr.id];if(m!==undefined)cnt[m]=(cnt[m]||0)+1}const me=v.v[g.net.c.id],sec=Math.max(0,Math.ceil(v.t)),h=sec+'|'+JSON.stringify(cnt)+'|'+me;if(v.h===h)return;v.h=h;
+ o.innerHTML='<div style="background:#150a2e;border:2px solid #7a2cff;border-radius:14px;padding:20px;max-width:520px;width:100%;text-align:center"><div class="h2" style="margin-top:0;color:'+(v.win?'#7dff9a':'#ff4d6a')+'">'+(v.win?'VICTORY':'MATCH OVER')+'</div><div class="help">'+v.top.join(' &middot; ')+'</div><div class="h2">VOTE FOR THE NEXT MAP <small>'+sec+'s</small></div>'
+ +MAPS.map((M,i)=>'<button class="go'+(me===i?'':' alt')+'" data-m="'+i+'" style="width:100%;margin:5px 0;display:flex;justify-content:space-between"><span>'+escH(M.name)+'</span><span>'+(cnt[i]||0)+' vote'+((cnt[i]||0)===1?'':'s')+'</span></button>').join('')+'<div class="help">The most votes wins. Ties and no votes are picked at random.</div><button class="sm" data-leave="1">LEAVE SERVER</button></div>'}
+function netRestart(m){const g=G;if(!g||!g.net)return;const ov=$('voteBox');if(ov)ov.remove();const c=g.net.c,on={srv:g.online.srv,c,mode:g.mode,map:clamp(m|0,0,MAPS.length-1),team:c.team,name:g.pl.name};start(on);netSync();G.banner={t:3,txt:'NEW MATCH: '+MAPS[on.map].name.toUpperCase()}}
 function netLost(m){const g=G;if(!g||!g.online||g.over)return;g.over=true;g.run=false;try{document.exitPointerLock()}catch(e){}netBank();if(g.net)g.net.c.close();G=null;ONMSG=m||'Disconnected.';TAB='online';SRVS=null;show('menu')}
 function matchXp(pl,win){return Math.max(10,Math.round(25+pl.kills*12+Math.max(0,pl.kills-pl.deaths)*4+(win?75:0)+(G.mode==='sv'?G.wave*15:0)))}
-function netBank(){const g=G;if(!g||g.banked)return;g.banked=1;const pl=g.pl;if(!pl.kills&&!pl.deaths&&g.t<20)return;const r0=rankOf(SV.xp),cr=Math.round(pl.kills*10*r0.mult),xp=matchXp(pl,false);SV.cr+=cr;SV.xp+=xp;SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;save();const r1=rankOf(SV.xp);quitToast('+'+xp+' XP  +'+cr+' credits'+(r1.L>r0.L?'  RANK UP: '+r1.n:''))}
-function quitToast(t){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:#150a2e;border:2px solid #7a2cff;color:#37e6ff;font:bold 14px monospace;padding:10px 18px;border-radius:10px;pointer-events:none';d.textContent='MATCH LEFT: '+t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
-function netEnd(){const g=G;if(!g)return;netBank();if(g.net)g.net.c.close();g.over=true;g.run=false;if(g.online){TAB='online';SRVS=null}}
+function netBank(win){const g=G;if(!g||g.banked)return;g.banked=1;const pl=g.pl;if(!pl.kills&&!pl.deaths&&g.t<20)return;const r0=rankOf(SV.xp),cr=Math.round((pl.kills*10+(win?100:0))*r0.mult),xp=matchXp(pl,!!win);SV.cr+=cr;SV.xp+=xp;SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;save();const r1=rankOf(SV.xp);quitToast(win===undefined?'MATCH LEFT':win?'VICTORY':'DEFEAT','+'+xp+' XP  +'+cr+' credits'+(r1.L>r0.L?'  RANK UP: '+r1.n:''))}
+function quitToast(h,t){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:#150a2e;border:2px solid #7a2cff;color:#37e6ff;font:bold 14px monospace;padding:10px 18px;border-radius:10px;pointer-events:none';d.textContent=h+': '+t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function netEnd(){const g=G;if(!g)return;{const o=$('voteBox');if(o)o.remove()}netBank();if(g.net)g.net.c.close();g.over=true;g.run=false;if(g.online){TAB='online';SRVS=null}}
 function netSend(g,pl,dt){const n=g.net;n.t-=dt;if(n.t>0)return;n.t=.066;n.c.send('s',{x:Math.round(pl.x*10)/10,y:Math.round(pl.y*10)/10,a:Math.round(pl.ang*100)/100,z:Math.round(pl.z*100)/100,c:Math.round(pl.cr*100)/100,cu:pl.cur,d:pl.dead>0?1:0,sl:pl.slide>0?1:0,r:pl.rel>0?1:0})}
 function deployChoice(){
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(5,2,15,.85);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -567,7 +588,7 @@ function dropPickup(){const M=G.M;let x,y,n=0;do{x=rnd(50,M.w-50);y=rnd(50,M.h-5
 function start(on){
  on=on&&on.srv?on:null;fixCfg();const M=MAPS[on?on.map:C.map],mode=on?(on.mode||'ffa'):C.mode,pri=mode==='gg'?LAD[0]:C.pri,sec=mode==='gg'?'pistol':C.sec;
  G={M,mode,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],rec:[],rc:0,kc:null,fx:[],pk:[],wd:[],feed:[],score:new Array(16).fill(0),bd:[],bs:[],c4:[],c4id:0,tk:0,lapN:0,lap:null,lp:null,rb:null,bq:[],online:on?{srv:on.srv}:null,net:on?{c:on.c,rem:{},t:0}:null,
-  target:on?0:mode==='gg'?LAD.length:MODES[mode].tg[Math.min(C.tgt,MODES[mode].tg.length-1)],shake:0,cam:{x:0,y:0},hm:0,dmg:0,kick:0,flash:0,wave:0,queue:0,wt:null,spT:0,lives:3,dmgA:0};
+  target:on?(mode==='tdm'?40:mode==='ffa'?20:0):mode==='gg'?LAD.length:MODES[mode].tg[Math.min(C.tgt,MODES[mode].tg.length-1)],shake:0,cam:{x:0,y:0},hm:0,dmg:0,kick:0,flash:0,wave:0,queue:0,wt:null,spT:0,lives:3,dmgA:0};
  const pl=newPlayer(0,true,C.op,pri,sec,SV.name,0);G.ps.push(pl);G.pl=pl;if(on){pl.team=on.team;pl.name=on.name}
  const names=CALL.slice().sort(()=>Math.random()-.5),rop=()=>(Math.random()*4)|0,rpr=()=>PRIM[(Math.random()*PRIM.length)|0],rsc=()=>SECS[(Math.random()*SECS.length)|0];
  const mk=(team,i)=>{const p=mkBot(team,names[i%names.length],i,mode);G.ps.push(p)};
@@ -630,6 +651,7 @@ function fire(p){
  return shoot(p)}
 function reload(p){const w=p.w[p.cur],S2=WPN[w.k];if(S2.melee||p.rel>0||w.ammo>=S2.mag||(w.res<=0&&!S2.sec))return;p.rel=S2.rel*p.op.rel*(p.perk===2?.6:1);p.relM=p.rel;if(p.isP)snd(200,.12,'triangle',.05,100)}
 function hurt(t,d,by,k,fn){
+ if(G.vote)return;
  if(by&&by.dmgM)d*=by.dmgM;
  if(G.net){if(t.net){if(by===G.pl&&!t.dead&&d>0){bloodFx(t,d,by);if(S.hm)G.hm=.18;G.net.c.send('e',{k:'h',d:Math.round(d),w:k},t.net)}return}if(by.net&&!fn)return}
  if(t.dead||t.inv>0)return;if(d>0)bloodFx(t,d,by);t.hp-=d;t.flinch=.3;if(by.isP&&S.hm)G.hm=.18;
@@ -645,7 +667,7 @@ function hurt(t,d,by,k,fn){
  G.feed.push({t:4,a:by.name,b:t.name,at:by.team===G.pl.team,bt:t.team,k});if(G.feed.length>5)G.feed.shift();
  bloodFx(t,90,by,1);for(let i=0;i<14;i++)G.fx.push({k:'bit',x:t.x,y:t.y,vx:rnd(-160,160),vy:rnd(-160,160),t:.6,c:t.team===G.pl.team?'#4da6ff':'#ff4d6a'});
  if(Math.random()<.5)G.pk.push({x:t.x,y:t.y,k:Math.random()<.5?'hp':'ammo'});
- if(!sv&&G.target>0&&G.score[by.team]>=G.target)endGame(by.team===G.pl.team)}
+ if(!sv&&!G.net&&G.target>0&&G.score[by.team]>=G.target)endGame(by.team===G.pl.team)}
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
  const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),earn=Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
@@ -751,7 +773,7 @@ function step(dt){
   const wantFire=mouse.down||touch.fire!==null;
   if(wantFire){const S2=WPN[pl.w[pl.cur].k];if(S2.auto||!pl._held){fire(pl)}pl._held=true}else pl._held=false;
  }
- if(g.net)netSend(g,pl,dt);
+ if(g.net){netSend(g,pl,dt);netCheckEnd(g,dt)}
  lapStep(g,pl,dt);bloodStep(g,dt);c4Step(g,dt);
  for(const p of g.ps.slice()){
   if(p.net){netTick(p,dt);continue}
@@ -1210,7 +1232,7 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedT
 const tend=e=>{for(const t of e.changedTouches){if(touch.fire===t.identifier)touch.fire=null;if(touch.mv&&touch.mv.id===t.identifier)touch.mv=null;if(touch.aim&&touch.aim.id===t.identifier)touch.aim=null}};
 cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
 function grab(){if(isTouch||!cv.requestPointerLock)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{noLock=true})}catch(e){noLock=true}}
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&G&&G.run&&!G.paused){G.paused=true;show('pause')}});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&G&&G.run&&!G.paused&&!G.vote){G.paused=true;show('pause')}});
 document.addEventListener('pointerlockerror',()=>{noLock=true});
 $('again').onclick=()=>{if(G&&G.online){netEnd();TAB='online';SRVS=null;show('menu');renderMenu()}else start()};
 $('resume').onclick=()=>{G.paused=false;hideAll();grab()};
