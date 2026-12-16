@@ -199,7 +199,8 @@ const KS={3:['UAV','Radar shows every enemy for 12s'],5:['STRIKE','Missile barra
 const MAPS=[
  {name:'THE CROSSING',w:1800,h:1300,r:[[780,420,240,60],[780,820,240,60],[420,560,60,180],[1320,560,60,180],[300,250,180,50],[1320,1000,180,50],[1320,250,180,50],[300,1000,180,50],[860,590,80,120],[600,950,80,200],[1120,150,80,200]]},
  {name:'REACTOR',w:1600,h:1600,r:[[700,700,200,200],[300,300,200,60],[1100,300,200,60],[300,1240,200,60],[1100,1240,200,60],[300,300,60,200],[1240,300,60,200],[300,1100,60,200],[1240,1100,60,200],[760,300,80,200],[760,1100,80,200],[300,760,200,80],[1100,760,200,80]]},
- {name:'THE YARD',w:2000,h:1100,r:[[500,300,60,500],[1440,300,60,500],[900,150,200,60],[900,890,200,60],[960,480,80,140],[650,520,120,60],[1230,520,120,60],[250,150,160,60],[1590,890,160,60],[250,890,160,60],[1590,150,160,60]]}];
+ {name:'THE YARD',w:2000,h:1100,r:[[500,300,60,500],[1440,300,60,500],[900,150,200,60],[900,890,200,60],[960,480,80,140],[650,520,120,60],[1230,520,120,60],[250,150,160,60],[1590,890,160,60],[250,890,160,60],[1590,150,160,60]]},
+ {name:'VOID TEMPLE',w:1900,h:1400,r:[[860,560,180,280],[400,300,60,300],[400,800,60,300],[1440,300,60,300],[1440,800,60,300],[600,200,200,50],[1100,200,200,50],[600,1150,200,50],[1100,1150,200,50],[650,620,100,160],[1150,620,100,160],[150,150,120,120],[1630,150,120,120],[150,1130,120,120],[1630,1130,120,120],[920,300,60,100],[920,1000,60,100]]}];
 const DIFF=[{n:'EASY',aim:.35,react:.55,spd:.85},{n:'NORMAL',aim:.2,react:.3,spd:1},{n:'HARD',aim:.09,react:.15,spd:1.1}];
 const MODES={
  tdm:{n:'TEAM DEATHMATCH',d:'4 v 4. First team to the kill target wins.',tg:[15,25,40,0],unit:'KILLS'},
@@ -863,7 +864,7 @@ function step(dt){
     if(b.vz!==undefined&&(b.y3<p.z-.05||b.y3>p.z+1.85-.6*p.cr))continue;
     if(dist(p.x,p.y,b.x,b.y)<p.r*(1-.25*p.cr)+2){if(b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);else hurt(p,b.d*(b.hm>1&&b.vz!==undefined&&b.y3>p.z+1.4-.6*p.cr?b.hm:1),b.own,b.k);if(b.pr>0&&!b.blast){b.pr--;(b.hit||(b.hit=[])).push(p);b.d*=.85;for(let q=0;q<10;q++)g.fx.push({k:'bit',x:p.x,y:p.y,vx:rnd(-90,90),vy:rnd(-90,90),t:.35,c:'#b36bff'});continue}dead=true;break}}}
   b.age+=dt;b.life-=dt;if(b.life<=0&&!dead&&b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);if(b.life<=0||dead)g.bl.splice(i,1)}
- for(let i=g.gr.length-1;i>=0;i--){const q=g.gr[i];q.t-=dt;const nx=q.x+q.vx*dt,ny=q.y+q.vy*dt;if(solidG(nx,q.y,q.z))q.vx*=-.5;else q.x=nx;if(solidG(q.x,ny,q.z))q.vy*=-.5;else q.y=ny;q.vz-=14*dt;q.z+=q.vz*dt;if(q.z<.14){q.z=.14;if(q.vz<-2.5)q.vz=-q.vz*.4;else q.vz=0}const fr=Math.pow(q.z<=.15?.96:.995,dt*60);q.vx*=fr;q.vy*=fr;if(q.gt==='molo'&&q.z<=.15&&q.t<1.45)q.t=0;if(q.t<=0){grenBoom(q);g.gr.splice(i,1)}}
+ for(let i=g.gr.length-1;i>=0;i--){const q=g.gr[i];q.t-=dt;const nx=q.x+q.vx*dt,ny=q.y+q.vy*dt;if(solidG(nx,q.y,q.z))q.vx*=-.5;else q.x=nx;if(solidG(q.x,ny,q.z))q.vy*=-.5;else q.y=ny;q.vz-=14*dt;q.z+=q.vz*dt;if(q.z<.14){q.z=.14;if(q.vz<-2.5)q.vz=-q.vz*.4;else q.vz=0}const fr=Math.pow(q.z<=.15?.96:.995,dt*60);q.vx*=fr;q.vy*=fr;if(q.gt==='molo'||q.gt==='smoke'){if(q.z<=.15&&q.t<1.45)q.t=0;else if(q.t<.3)q.t=.3}if(q.t<=0){grenBoom(q);g.gr.splice(i,1)}}
  gstep(g,pl,dt);
  for(let i=g.fx.length-1;i>=0;i--){const f=g.fx[i];f.t-=dt;if(f.vx){f.x+=f.vx*dt;f.y+=f.vy*dt}if(f.t<=0)g.fx.splice(i,1)}
  g.feed.forEach(f=>f.t-=dt);g.feed=g.feed.filter(f=>f.t>0);
