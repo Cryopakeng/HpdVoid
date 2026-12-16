@@ -2,7 +2,8 @@
 // Secret: SESSION_SECRET. Var: GOOGLE_CLIENT_ID (public, set in wrangler.toml)
 import { JJKWorld } from './jjk.js';
 import { tournRoute } from './tourn.js';
-export { JJKWorld };
+import { OpsRoom } from './ops.js';
+export { JJKWorld, OpsRoom };
 const SITE = 'https://hpdvoid.com';
 const OWNER = 'hpd_void'; // permanent admin; usernames are unique (case-insensitive), so only the real owner can hold this name
 // Ranks: owner (only one) > trusted (can add admins) > admin (can use the panel).
@@ -203,6 +204,28 @@ export default {
       if (await tooMany(env, 'jjk:' + ip, 20, 60000)) return new Response('Slow down', { status: 429 });
       await note(env, 'jjk:' + ip);
       return env.JJK.get(env.JJK.idFromName('main')).fetch(req);
+    }
+
+    if (u.pathname === '/ops/servers') {   // Void Ops Arena: how many players are on each public server
+      const out = [];
+      for (const n of ['sv1', 'sv2', 'sv3', 'sv4']) {
+        try { const r = await env.OPS.get(env.OPS.idFromName(n)).fetch('https://ops/?room=' + n); out.push(Object.assign({ id: n }, await r.json())); } catch (e) { out.push({ id: n, n: 0, cap: 10 }); }
+      }
+      return json({ servers: out });
+    }
+    if (u.pathname.startsWith('/ops/') && req.headers.get('Upgrade') === 'websocket') {
+      const origin = req.headers.get('Origin');
+      if (origin !== SITE && origin !== 'https://www.hpdvoid.com' && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
+      const room = decodeURIComponent(u.pathname.slice(5));
+      if (!/^(sv[1-4]|sq-[A-Z2-9]{4,5})$/.test(room)) return new Response('Bad room', { status: 400 });
+      const t = await readToken(env, { headers: { get: () => 'Bearer ' + (u.searchParams.get('t') || '') } });
+      if (!t) return new Response('Sign in first', { status: 401 });
+      { const bn = await activeBan(env, t.id); if (bn) return new Response('Banned', { status: 403 }); }
+      if (await tooMany(env, 'ops:' + ip, 30, 60000)) return new Response('Slow down', { status: 429 });
+      await note(env, 'ops:' + ip);
+      const g = String(u.searchParams.get('g') || '').toUpperCase();
+      const q = new URL('https://ops/'); q.searchParams.set('room', room); q.searchParams.set('u', t.name); q.searchParams.set('i', String(t.id)); if (/^[A-Z2-9]{4,5}$/.test(g)) q.searchParams.set('g', g);
+      return env.OPS.get(env.OPS.idFromName(room)).fetch(new Request(q.toString(), req));
     }
 
     if (u.pathname.startsWith('/room/') && req.headers.get('Upgrade') === 'websocket') {
@@ -1120,7 +1143,7 @@ export default {
         }
         if (P === '/friends/invite') {
           const game = String(b.game || ''), code = String(b.code || '').toUpperCase();
-          if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-brawl-2', 'void-soccer'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
+          if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-brawl-2', 'void-soccer', 'void-ops-arena'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
           if (!/^[A-Z2-9]{4,5}$/.test(code)) return json({ error: 'Bad room code.' }, 400);
           { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
           if (!(await areFriends(t.id, other.id))) return json({ error: 'You can only invite friends.' }, 400);

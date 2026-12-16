@@ -17,6 +17,10 @@ class_name = "Room"
 name = "JJK"
 class_name = "JJKWorld"
 
+[[durable_objects.bindings]]
+name = "OPS"
+class_name = "OpsRoom"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
@@ -24,6 +28,10 @@ new_sqlite_classes = ["Room"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["JJKWorld"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["OpsRoom"]
 
 [vars]
 GOOGLE_CLIENT_ID = "692730197310-nj9j332od585l5u6ka78epqtavicgu7q.apps.googleusercontent.com"
