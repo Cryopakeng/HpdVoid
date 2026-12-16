@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Achievements | Void Games</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0b0618;--panel:#1b0f33;--line:#3a2766;--text:#f2ecff;--dim:#a99bd0;--gold:#ffd84d}
+@media (prefers-color-scheme:light){:root{--bg:#f6f2ff;--panel:#fff;--line:#d9ccf5;--text:#20103f;--dim:#5b4a86;--gold:#b07d00}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,Segoe UI,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+a{color:var(--gold)}h1{margin:8px 0}
+.g{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+.g h2{margin:0 0 4px;font-size:20px}.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--gold)}
+.l{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.a{border:1px solid var(--line);border-radius:10px;padding:8px 10px;opacity:.5}.a.on{opacity:1;border-color:var(--gold)}
+.a b{display:block}.a small{color:var(--dim)}
+</style></head><body><main>
+<p><a href="index.html">&larr; Back to Void Games</a></p>
+<h1>&#127942; Achievements</h1>
+<p id="sum" style="color:var(--dim)"></p>
+<p id="who" style="color:var(--dim)"></p>
+<div id="list"></div>
+</main>
+<script src="sync.js"></script><script src="achievements.js"></script>
+<script>
+(function(){
+ function draw(){
+  var o=VGAch.load(),a=o.a||{},tot=0,got=0,h='';
+  Object.keys(VGAch.names).sort(function(x,y){var px=Object.keys(a[x]||{}).length,py=Object.keys(a[y]||{}).length;return py-px||VGAch.names[x].localeCompare(VGAch.names[y])}).forEach(function(g){
+   var d=VGAch.defs(g),u=a[g]||{},n=d.filter(function(x){return u[x[0]]}).length;tot+=d.length;got+=n;
+   h+='<section class="g"><h2></h2><div style="color:var(--dim)">'+n+' / '+d.length+' unlocked</div><div class="bar"><i style="width:'+Math.round(100*n/d.length)+'%"></i></div><div class="l">'+
+    d.map(function(x){var on=u[x[0]];return '<div class="a'+(on?' on':'')+'"><b></b><small></small>'+(on?'<small> &middot; '+new Date(on).toLocaleDateString()+'</small>':'')+'</div>'}).join('')+'</div></section>';
+  });
+  var L=document.getElementById('list');L.innerHTML=h;
+  var secs=L.querySelectorAll('.g'),gs=Object.keys(VGAch.names).sort(function(x,y){var px=Object.keys(a[x]||{}).length,py=Object.keys(a[y]||{}).length;return py-px||VGAch.names[x].localeCompare(VGAch.names[y])});
+  gs.forEach(function(g,i){secs[i].querySelector('h2').textContent=VGAch.names[g];var d=VGAch.defs(g),as=secs[i].querySelectorAll('.a');d.forEach(function(x,j){as[j].children[0].textContent=x[1];as[j].children[1].textContent=x[2]})});
+  document.getElementById('sum').textContent=got+' of '+tot+' achievements unlocked.';
+  document.getElementById('who').textContent=VoidSync.signedIn()?'Signed in as '+VoidSync.user()+'. Your achievements are saved to your account.':'Sign in on the home page to keep your achievements on every device.';
+ }
+ draw();VoidSync.onchange(draw);
+})();
+</script></body></html>

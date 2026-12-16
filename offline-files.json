@@ -3,6 +3,8 @@
 "./",
 "index.html",
 "sync.js",
+"achievements.js",
+"achievements.html",
 "manifest.webmanifest",
 "icon-192.png",
 "icon-512.png",
