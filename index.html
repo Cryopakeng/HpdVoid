@@ -1239,10 +1239,12 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
       fr.incoming.forEach(function(q){item(ul,q.user,'wants to be your friend',[btn('Accept','ok',function(){respond(q.user,true)}),btn('Decline','',function(){respond(q.user,false)})])});
     }else if(tab==='g'){
       if(!fr.invites.length)item(ul,'No game invites.','Friends can invite you from inside a game.');
+      {var rb=btn(fr.refuse?'Allow invites from non-friends':'Refuse invites from non-friends','',function(){V.req('POST','/friends/invite/pref',{refuse:!fr.refuse}).then(function(r){if(r.ok){fr.refuse=!!r.body.refuse;draw()}})});
+       item(ul,fr.refuse?'You refuse squad invites from non-friends.':'Anyone can invite you to a Void Ops Arena squad.','Players you are friends with can always invite you.',[rb])}
       fr.invites.forEach(function(q){var g=(window.__G||[]).filter(function(y){return y.id===q.game})[0],name=g?g.name:q.game;
         var j=document.createElement('a');j.className='ok';j.textContent='Join';j.href='games/'+q.game+'/index.html?join='+encodeURIComponent(q.code);j.style.cssText='background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:8px;padding:4px 10px;text-decoration:none;font-size:14px';
         j.onclick=function(){V.req('POST','/friends/invite/dismiss',{username:q.user})};
-        item(ul,q.user+' invited you','to play '+name+' \u00b7 room '+q.code+' \u00b7 '+Math.max(1,Math.round((Date.now()-q.at)/60000))+' min ago',[j,btn('Dismiss','',function(){V.req('POST','/friends/invite/dismiss',{username:q.user}).then(function(){loadF().then(draw);window.dispatchEvent(new Event('vgfriends'))})})])});
+        item(ul,q.user+' invited you','to play '+name+' \u00b7 room '+q.code+' \u00b7 '+Math.max(1,Math.round((Date.now()-q.at)/60000))+' min ago',[j,btn('Refuse','',function(){V.req('POST','/friends/invite/dismiss',{username:q.user}).then(function(){loadF().then(draw);window.dispatchEvent(new Event('vgfriends'))})})])});
     }else if(tab==='s'){
       if(!fr.outgoing.length)item(ul,'No requests waiting for an answer.');
       fr.outgoing.forEach(function(q){item(ul,q.user,'Waiting for them to accept',[btn('Cancel','',function(){V.req('POST','/friends/cancel',{username:q.user}).then(function(){loadF().then(draw);window.dispatchEvent(new Event('vgfriends'))})})])});
@@ -1270,7 +1272,7 @@ dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line
     }
     paintBadge(pendingCount());
   }
-  function loadF(){return V.req('GET','/friends').then(function(r){if(r.ok)fr={friends:r.body.friends||[],incoming:r.body.incoming||[],outgoing:r.body.outgoing||[],invites:r.body.invites||[]};return r}).catch(function(){})}
+  function loadF(){return V.req('GET','/friends').then(function(r){if(r.ok)fr={refuse:!!r.body.refuse,friends:r.body.friends||[],incoming:r.body.incoming||[],outgoing:r.body.outgoing||[],invites:r.body.invites||[]};return r}).catch(function(){})}
   function respond(name,acc){V.req('POST','/friends/respond',{username:name,accept:acc}).then(function(r){if(!r.ok)err(r.body.error||'Could not save.');loadF().then(draw);window.dispatchEvent(new Event('vgfriends'))})}
   function load(refreshPanel){return Promise.all([loadF(),window.__ADMIN?loadAdmin(refreshPanel):0]).then(function(){draw()})}
   function loadAdmin(refreshPanel){

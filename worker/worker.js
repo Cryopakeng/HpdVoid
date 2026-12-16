@@ -1090,13 +1090,21 @@ export default {
         { const bad = await verifyCaptchaV2(env, b.captcha2, ip); if (bad) return json({ error: bad }, 400); }
         return json({ ok: true });
       }
+      if (P === '/friends/invite/pref' && M === 'POST') {   // refuse squad invites from people who are not friends
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        await env.DB.prepare('CREATE TABLE IF NOT EXISTS invite_prefs (user_id INTEGER PRIMARY KEY, refuse INTEGER NOT NULL DEFAULT 0)').run();
+        await env.DB.prepare('INSERT INTO invite_prefs (user_id, refuse) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET refuse = excluded.refuse').bind(t.id, b.refuse ? 1 : 0).run();
+        return json({ ok: true, refuse: !!b.refuse });
+      }
       if (P === '/friends' && M === 'GET') {
         const f = await env.DB.prepare('SELECT u.username FROM friends x JOIN users u ON u.id = (CASE WHEN x.a_id = ?1 THEN x.b_id ELSE x.a_id END) WHERE x.a_id = ?1 OR x.b_id = ?1 ORDER BY u.username COLLATE NOCASE LIMIT 300').bind(t.id).all();
         const inc = await env.DB.prepare('SELECT u.username, r.created FROM friend_requests r JOIN users u ON u.id = r.from_id WHERE r.to_id = ? ORDER BY r.created DESC LIMIT 100').bind(t.id).all();
         const out = await env.DB.prepare('SELECT u.username, r.created FROM friend_requests r JOIN users u ON u.id = r.to_id WHERE r.from_id = ? ORDER BY r.created DESC LIMIT 100').bind(t.id).all();
         await env.DB.prepare('DELETE FROM invites WHERE created < ?').bind(Date.now() - INVITE_MS).run();
         const iv = await env.DB.prepare('SELECT u.username, i.game, i.code, i.created FROM invites i JOIN users u ON u.id = i.from_id WHERE i.to_id = ? ORDER BY i.created DESC LIMIT 20').bind(t.id).all();
-        return json({ invites: iv.results.map(r => ({ user: r.username, game: r.game, code: r.code, at: r.created })), friends: f.results.map(r => r.username), incoming: inc.results.map(r => ({ user: r.username, at: r.created })), outgoing: out.results.map(r => ({ user: r.username, at: r.created })) });
+        await env.DB.prepare('CREATE TABLE IF NOT EXISTS invite_prefs (user_id INTEGER PRIMARY KEY, refuse INTEGER NOT NULL DEFAULT 0)').run();
+        const pf = await env.DB.prepare('SELECT refuse FROM invite_prefs WHERE user_id = ?').bind(t.id).first();
+        return json({ refuse: !!(pf && pf.refuse), invites: iv.results.map(r => ({ user: r.username, game: r.game, code: r.code, at: r.created })), friends: f.results.map(r => r.username), incoming: inc.results.map(r => ({ user: r.username, at: r.created })), outgoing: out.results.map(r => ({ user: r.username, at: r.created })) });
       }
       if (P === '/friends/search' && M === 'GET') {
         const q = String(u.searchParams.get('q') || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
@@ -1146,7 +1154,12 @@ export default {
           if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-brawl-2', 'void-soccer', 'void-ops-arena'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
           if (!/^[A-Z2-9]{4,5}$/.test(code)) return json({ error: 'Bad room code.' }, 400);
           { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
-          if (game !== 'void-ops-arena' && !(await areFriends(t.id, other.id))) return json({ error: 'You can only invite friends.' }, 400);   // squads can invite anyone by username
+          if (!(await areFriends(t.id, other.id))) {   // squads can invite anyone by username, unless they refuse strangers
+            if (game !== 'void-ops-arena') return json({ error: 'You can only invite friends.' }, 400);
+            await env.DB.prepare('CREATE TABLE IF NOT EXISTS invite_prefs (user_id INTEGER PRIMARY KEY, refuse INTEGER NOT NULL DEFAULT 0)').run();
+            const pf = await env.DB.prepare('SELECT refuse FROM invite_prefs WHERE user_id = ?').bind(other.id).first();
+            if (pf && pf.refuse) return json({ error: other.username + ' is not accepting invites from non-friends.' }, 403);
+          }
           if (await tooMany(env, 'inv:' + t.id, 30, 36e5)) return json({ error: 'Too many invites. Try again later.' }, 429);
           await env.DB.prepare('INSERT OR REPLACE INTO invites (from_id, to_id, game, code, created) VALUES (?, ?, ?, ?, ?)').bind(t.id, other.id, game, code, Date.now()).run();
           await note(env, 'inv:' + t.id);
