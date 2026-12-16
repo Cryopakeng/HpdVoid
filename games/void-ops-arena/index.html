@@ -477,8 +477,9 @@ function netKill(v,by,k){const g=G,pl=g.pl;if(v.dead>0&&v._kd)return;g.tk++;lapC
  for(let i=0;i<14;i++)g.fx.push({k:'bit',x:v.x,y:v.y,vx:rnd(-160,160),vy:rnd(-160,160),t:.6,c:v.team===pl.team?'#4da6ff':'#ff4d6a'})}
 function netLost(m){const g=G;if(!g||!g.online||g.over)return;g.over=true;g.run=false;try{document.exitPointerLock()}catch(e){}netBank();if(g.net)g.net.c.close();G=null;ONMSG=m||'Disconnected.';TAB='online';SRVS=null;show('menu')}
 function matchXp(pl,win){return Math.max(10,Math.round(25+pl.kills*12+Math.max(0,pl.kills-pl.deaths)*4+(win?75:0)+(G.mode==='sv'?G.wave*15:0)))}
-function netBank(){const g=G;if(!g||!g.online||g.banked)return;g.banked=1;const pl=g.pl;SV.cr+=Math.round(pl.kills*10*rankOf(SV.xp).mult);SV.xp+=matchXp(pl,false);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;save()}
-function netEnd(){const g=G;if(!g||!g.online)return;netBank();if(g.net)g.net.c.close();g.over=true;g.run=false;TAB='online';SRVS=null}
+function netBank(){const g=G;if(!g||g.banked)return;g.banked=1;const pl=g.pl;if(!pl.kills&&!pl.deaths&&g.t<20)return;const r0=rankOf(SV.xp),cr=Math.round(pl.kills*10*r0.mult),xp=matchXp(pl,false);SV.cr+=cr;SV.xp+=xp;SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;save();const r1=rankOf(SV.xp);quitToast('+'+xp+' XP  +'+cr+' credits'+(r1.L>r0.L?'  RANK UP: '+r1.n:''))}
+function quitToast(t){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:#150a2e;border:2px solid #7a2cff;color:#37e6ff;font:bold 14px monospace;padding:10px 18px;border-radius:10px;pointer-events:none';d.textContent='MATCH LEFT: '+t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function netEnd(){const g=G;if(!g)return;netBank();if(g.net)g.net.c.close();g.over=true;g.run=false;if(g.online){TAB='online';SRVS=null}}
 function netSend(g,pl,dt){const n=g.net;n.t-=dt;if(n.t>0)return;n.t=.066;n.c.send('s',{x:Math.round(pl.x*10)/10,y:Math.round(pl.y*10)/10,a:Math.round(pl.ang*100)/100,z:Math.round(pl.z*100)/100,c:Math.round(pl.cr*100)/100,cu:pl.cur,d:pl.dead>0?1:0,sl:pl.slide>0?1:0,r:pl.rel>0?1:0})}
 function deployChoice(){
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(5,2,15,.85);display:flex;align-items:center;justify-content:center;padding:16px';
@@ -647,7 +648,7 @@ function hurt(t,d,by,k,fn){
  if(!sv&&G.target>0&&G.score[by.team]>=G.target)endGame(by.team===G.pl.team)}
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
- const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),earn=Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();if(G.net){G.banked=1;try{G.net.c.close()}catch(e){}}
+ const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),earn=Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
  $('resT').textContent=win?'VICTORY':'DEFEAT';$('resT').style.color=win?'#7dff9a':'#ff4d6a';
  let sub=G.mode==='sv'?'WAVE '+(G.target>0?Math.min(G.wave,G.target)+' / '+G.target:G.wave):G.mode==='gg'?'LEVEL '+Math.min(pl.lad+1,LAD.length)+' / '+LAD.length:G.mode==='ffa'?'You scored '+G.score[0]+' kills':G.score[0]+' - '+G.score[1];
  let h='<div class="sub" style="opacity:.8;margin:4px 0">'+MODES[G.mode].n+' &middot; '+sub+' &middot; <b style="color:#ffd84d">+'+earn+' credits</b> &middot; <b style="color:#37e6ff">+'+xpg+' XP</b></div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><img src="'+rankIcon(rk1.L)+'" style="height:44px" alt=""><div style="text-align:left"><b>'+rk1.n+'</b>'+(rk1.L>rk0.L?' <b style="color:#7dff9a">RANK UP!</b>':'')+'<div class="xp" style="width:160px"><i style="width:'+Math.round(rk1.p*100)+'%"></i></div></div></div><table><tr><th>PLAYER</th><th>K</th><th>D</th></tr>';
