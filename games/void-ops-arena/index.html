@@ -301,7 +301,7 @@ function paneHTML(){
   h+='<div class="sum"><img src="'+mapImg(C.map)+'" alt=""><div class="ttl">MATCH</div><div class="big">'+mo.n+'</div>'
    +'<div class="rowl"><span>Map</span><b>'+MAPS[C.map].name+'</b></div><div class="rowl"><span>Bots</span><b>'+DIFF[C.dif].n+'</b></div><div class="rowl"><span>Target</span><b>'+(tg?tg+' '+mo.unit:'UNLIMITED')+'</b></div>'
    +'<div class="ttl">LOADOUT</div><div class="rowl"><span>Operative</span><b>'+OPS[C.op].name+'</b></div>'+(C.mode==='gg'?'<div class="rowl"><span>Weapons</span><b>Gun Game ladder</b></div>':'<div class="rowl"><span>Primary</span><b>'+wn(C.pri)+'</b></div><div class="rowl"><span>Sidearm</span><b>'+wn(C.sec)+'</b></div>')+'<div class="rowl"><span>Melee</span><b>'+melN+'</b></div>'
-   +'<button class="go" data-a="go">DEPLOY (VS BOTS)</button><button class="go alt" data-a="tab" data-v="squad" style="margin-top:8px">SQUAD'+(SQ?' ('+SQ.c.peers.length+'/4)':'')+'</button><button class="go alt" data-a="tab" data-v="online" style="margin-top:8px">ONLINE SERVERS</button><div class="tip">TIP: '+TIPS[TIPN%TIPS.length]+'</div></div></div>'}
+   +'<button class="go" data-a="deploy">DEPLOY</button><button class="go alt" data-a="tab" data-v="squad" style="margin-top:8px">SQUAD'+(SQ?' ('+SQ.c.peers.length+'/4)':'')+'</button><button class="go alt" data-a="tab" data-v="online" style="margin-top:8px">ONLINE SERVERS</button><div class="tip">TIP: '+TIPS[TIPN%TIPS.length]+'</div></div></div>'}
 else if(TAB==='squad')h+=squadHTML();
  else if(TAB==='online')h+=onlineHTML();
  else if(TAB==='load'){
@@ -420,6 +420,14 @@ function netLost(m){const g=G;if(!g||!g.online||g.over)return;g.over=true;g.run=
 function netBank(){const g=G;if(!g||!g.online||g.banked)return;g.banked=1;const pl=g.pl;SV.cr+=pl.kills*10;SV.st.k+=pl.kills;SV.st.d+=pl.deaths;save()}
 function netEnd(){const g=G;if(!g||!g.online)return;netBank();if(g.net)g.net.c.close();g.over=true;g.run=false;TAB='online';SRVS=null}
 function netSend(g,pl,dt){const n=g.net;n.t-=dt;if(n.t>0)return;n.t=.066;n.c.send('s',{x:Math.round(pl.x*10)/10,y:Math.round(pl.y*10)/10,a:Math.round(pl.ang*100)/100,z:Math.round(pl.z*100)/100,c:Math.round(pl.cr*100)/100,cu:pl.cur,d:pl.dead>0?1:0,sl:pl.slide>0?1:0,r:pl.rel>0?1:0})}
+function deployChoice(){
+ const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(5,2,15,.85);display:flex;align-items:center;justify-content:center;padding:16px';
+ o.innerHTML='<div style="background:#150a2e;border:2px solid #7a2cff;border-radius:14px;padding:22px;max-width:380px;width:100%;text-align:center"><div class="h2" style="margin-top:0">HOW DO YOU WANT TO PLAY?</div>'
+  +'<button class="go" data-c="off" style="width:100%;margin:8px 0">OFFLINE<br><small style="opacity:.75">Solo vs bots, uses the mode and map you picked</small></button>'
+  +'<button class="go alt" data-c="on" style="width:100%;margin:8px 0">ONLINE<br><small style="opacity:.75">Pick a server and play real players'+(SQ?' with your squad':'')+'</small></button>'
+  +'<button class="sm" data-c="x">CANCEL</button></div>';
+ o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
+ document.body.appendChild(o)}
 function renderMenu(){
  hdr();$('nav').innerHTML=TABS.map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(TAB===t[0]?'on':'')+'"><span class="ic">'+TABIC[t[0]]+'</span>'+t[1]+'</button>').join('');
  $('pane').innerHTML=paneHTML();
@@ -436,6 +444,7 @@ function act1(a,v){
  else if(a==='rand'){const h=()=>'#'+[0,0,0].map(()=>(Math.random()*200+30|0).toString(16).padStart(2,'0')).join('');SV.skin.body=h();SV.skin.vest=h();SV.skin.helm=h();SV.skin.pants=h();SV.skin.gun=h();pvSkin()}
  else if(a==='reset'){if(confirm('Reset credits, unlocks, skins and settings on this device?')){const d=defSave();for(const k in d){if(typeof d[k]==='object'&&!Array.isArray(d[k])){for(const x in SV[k])delete SV[k][x];Object.assign(SV[k],d[k])}else SV[k]=d[k]}applySet();pvSkin()}}
  else if(a==='go'){save();start();return}
+ else if(a==='deploy'){deployChoice();return}
  else if(a==='sqnew'){sqJoin(newCode());SQADD=true;return}
  else if(a==='sqjoin'){sqJoin($('sqIn')?$('sqIn').value:'');return}
  else if(a==='sqleave'){sqLeave();SQMSG='You left the squad.'}
