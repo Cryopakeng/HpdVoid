@@ -360,7 +360,7 @@ else if(TAB==='squad')h+=squadHTML();
 
 // ================= ONLINE: squads and servers =================
 const NETB='wss://api.hpdvoid.com/ops/',APIB='https://api.hpdvoid.com';
-let SQ=null,SQMSG='',ONMSG='',SRVS=null,SQADD=false,SRVBUSY=0;
+let SQ=null,SQMSG='',ONMSG='',SRVS=null,SQADD=false,SRVBUSY=0,SQU='';
 const acct=()=>{try{return{t:localStorage.getItem('vg_token'),u:localStorage.getItem('vg_user')}}catch(e){return{}}};
 const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const myInfo=()=>({op:C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel])?C.mel:'knife',sk:SV.skin});
@@ -411,7 +411,7 @@ function squadHTML(){
  ps.forEach(pr=>{const i=pr.info||{},isMe=pr.id===me,o=OPS[(i.op|0)%OPS.length],pk=WPN[i.pri]?i.pri:'rifle',sc=WPN[i.sec]?i.sec:'pistol',mk=MELS.includes(i.mel)?i.mel:'knife';
   h+='<div class="mem'+(isMe?' me':'')+'"><div class="nm"><b>'+(pr.id===c.lead?'👑 ':'')+escH(pr.name||'PLAYER')+(isMe?' (you)':'')+'</b><i>'+escH(o.name)+'</i></div><div class="wl">'+wl(pk,WPN[pk].n)+wl(sc,WPN[sc].n)+wl(mk,mk==='shield'?'Riot Shield':mk==='c4'?'C4 Satchels':'Combat Knife')+'</div></div>'});
  for(let n=ps.length;n<4;n++)h+='<div class="mem empty"><b style="opacity:.7">Empty slot</b>'+(n===ps.length?'<button class="sm" data-a="sqadd">+ ADD PLAYER</button>':'')+'</div>';
- if(SQADD)h+='<div class="mem" style="display:block;text-align:center"><div class="h2" style="margin:0">SHARE THIS CODE</div><div class="codeb">'+SQ.code+'</div><div class="help">Your mate opens Void Ops Arena &rarr; SQUAD &rarr; types this code. Or invite someone from your hpdvoid.com friends list:</div><button class="go" data-a="sqinv">INVITE FRIENDS</button> <button class="sm" data-a="sqcopy">COPY CODE</button></div>';
+ if(SQADD)h+='<div class="mem" style="display:block;text-align:center"><div class="h2" style="margin:0">SHARE THIS CODE</div><div class="codeb">'+SQ.code+'</div><div class="help">Your mate opens Void Ops Arena &rarr; SQUAD &rarr; types this code. Or invite someone from your hpdvoid.com friends list:</div><button class="go" data-a="sqinv">INVITE FRIENDS</button> <button class="sm" data-a="sqcopy">COPY CODE</button><div class="help" style="margin-top:10px">Or invite any player by their hpdvoid.com username:</div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><input id="sqUser" maxlength="24" placeholder="username" value="'+escH(SQU)+'" autocomplete="off" style="background:#0d0620;border:1px solid #5b3da8;color:#fff;border-radius:8px;padding:8px 10px;font:inherit;width:180px"><button class="go alt" data-a="squser">INVITE</button></div></div>';
  h+='<div class="nmsg">'+escH(SQMSG)+'</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-a="tab" data-v="online">CHOOSE A SERVER</button><button class="go alt" data-a="sqleave">LEAVE SQUAD</button></div>';
  return h}
 function loadSrv(){SRVBUSY=1;fetch(APIB+'/ops/servers').then(r=>r.json()).then(j=>{SRVS=j.servers||[];SRVBUSY=0;if(TAB==='online')renderMenu()}).catch(()=>{SRVBUSY=0;SRVS=null;ONMSG='Could not reach the servers. Check your connection.';if(TAB==='online')renderMenu()})}
@@ -534,10 +534,12 @@ function act1(a,v){
  else if(a==='sqleave'){sqLeave();SQMSG='You left the squad.'}
  else if(a==='sqadd'){SQADD=!SQADD}
  else if(a==='sqcopy'){try{navigator.clipboard.writeText(SQ.code);SQMSG='Code copied.'}catch(e){SQMSG='Code: '+SQ.code}}
+ else if(a==='squser'){const V=window.VoidSync,n=(($('sqUser')||{}).value||'').trim();if(!SQ)return;if(!V||!V.signedIn()){SQMSG='Sign in on the Void Games home page (hpdvoid.com) to send invites.';renderMenu();return}if(!n){SQMSG='Type a username first.';renderMenu();return}SQMSG='Sending invite to '+n+'...';renderMenu();V.req('POST','/friends/invite',{username:n,game:'void-ops-arena',code:SQ.code}).then(r=>{SQMSG=r.ok?'Invite sent to '+n+'. They get it on the hpdvoid.com home page.':(r.body&&r.body.error)||'Could not send the invite.';renderMenu()}).catch(()=>{SQMSG='Could not reach the server.';renderMenu()})}
  else if(a==='sqinv'){if(window.VoidInvite&&SQ)VoidInvite.open('void-ops-arena',()=>SQ.code);else SQMSG='Sign in on the home page to invite friends.'}
  else if(a==='srvref'){SRVS=null;ONMSG=''}
  else if(a==='srvjoin'){startOnline(v);return}
  save();sqInfo();renderMenu()}
+$('pane').addEventListener('input',e=>{if(e.target&&e.target.id==='sqUser')SQU=e.target.value});
 $('pane').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)act1(t.dataset.a,t.dataset.v)});
 $('nav').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)act1(t.dataset.a,t.dataset.v)});
 function onSet(e){const t=e.target,k=t.dataset.k;if(k){S[k]=t.type==='checkbox'?(t.checked?1:0):t.type==='range'?+t.value:t.type==='color'?t.value:+t.value;save();applySet();return}

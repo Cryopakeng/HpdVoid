@@ -1146,7 +1146,7 @@ export default {
           if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-brawl-2', 'void-soccer', 'void-ops-arena'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
           if (!/^[A-Z2-9]{4,5}$/.test(code)) return json({ error: 'Bad room code.' }, 400);
           { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
-          if (!(await areFriends(t.id, other.id))) return json({ error: 'You can only invite friends.' }, 400);
+          if (game !== 'void-ops-arena' && !(await areFriends(t.id, other.id))) return json({ error: 'You can only invite friends.' }, 400);   // squads can invite anyone by username
           if (await tooMany(env, 'inv:' + t.id, 30, 36e5)) return json({ error: 'Too many invites. Try again later.' }, 429);
           await env.DB.prepare('INSERT OR REPLACE INTO invites (from_id, to_id, game, code, created) VALUES (?, ?, ?, ?, ?)').bind(t.id, other.id, game, code, Date.now()).run();
           await note(env, 'inv:' + t.id);
