@@ -379,7 +379,7 @@ function sqLeave(){if(SQ){const c=SQ.c;SQ=null;c.close()}SQADD=false}
 function sqJoin(code){code=String(code||'').toUpperCase().replace(/[^A-Z2-9]/g,'');if(code.length<4){SQMSG='Enter the 4 or 5 character squad code.';renderMenu();return}
  sqLeave();SQMSG='Joining squad '+code+'...';renderMenu();
  const c=conn('sq-'+code,'',{open:()=>{SQ={code,c};SQMSG='';sqRefresh()},peers:()=>sqRefresh(),
-  e:(f,d)=>{if(d&&d.k==='go'&&/^sv[1-4]$/.test(d.srv)&&!(G&&G.run)&&!$('menu').classList.contains('hide'))startOnline(d.srv,true)},
+  e:(f,d)=>{if(d&&d.k==='go'&&/^(tdm|ffa|gg|sur|sv)[1-4]$/.test(d.srv)&&!(G&&G.run)&&!$('menu').classList.contains('hide'))startOnline(d.srv,true)},
   err:m=>{SQMSG=m;sqRefresh()},close:cc=>{const was=SQ&&SQ.c===cc;if(was)SQ=null;if(!cc.open)SQMSG='Could not join that squad (full, wrong code, or not signed in).';else if(was)SQMSG='You left the squad.';sqRefresh()}});
  if(!c){renderMenu()}}
 function sqInfo(){if(SQ)SQ.c.send('i',myInfo())}
@@ -414,27 +414,32 @@ function squadHTML(){
  h+='<div class="nmsg">'+escH(SQMSG)+'</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-a="tab" data-v="online">CHOOSE A SERVER</button><button class="go alt" data-a="sqleave">LEAVE SQUAD</button></div>';
  return h}
 function loadSrv(){SRVBUSY=1;fetch(APIB+'/ops/servers').then(r=>r.json()).then(j=>{SRVS=j.servers||[];SRVBUSY=0;if(TAB==='online')renderMenu()}).catch(()=>{SRVBUSY=0;SRVS=null;ONMSG='Could not reach the servers. Check your connection.';if(TAB==='online')renderMenu()})}
+const OMODES=[['tdm','TEAM DEATHMATCH','2 teams, no end'],['ffa','FREE FOR ALL','everyone for themselves'],['gg','GUN GAME','climb the weapon ladder'],['sur','SURVIVAL','co-op waves']];
+const OMODE={tdm:'tdm',ffa:'ffa',gg:'gg',sur:'sv',sv:'ffa'};
 function onlineHTML(){
  if(!SRVS&&!SRVBUSY)loadSrv();
- const a=acct();let h='<div class="h2">ONLINE SERVERS</div><div class="help">Free-for-all with real players (10 per server). Squad mates share a team. Your hub account name is your callsign'+(a.u?': <b style="color:#ffd84d">'+escH(a.u)+'</b>':'')+'. Your loadout is used as chosen in LOADOUT; no bots, no pause.</div>';
+ const a=acct();let h='<div class="h2">ONLINE SERVERS</div><div class="help">Pick a game mode: 4 servers each, 10 players per server. Squad mates share a team. Your hub account name is your callsign'+(a.u?': <b style="color:#ffd84d">'+escH(a.u)+'</b>':'')+'. Your loadout is used as chosen in LOADOUT; no bots, no pause.</div>';
  if(!a.t)h+='<div class="nmsg">Sign in on the Void Games home page (hpdvoid.com) to play online.</div>';
  else if(SQ)h+='<div class="help">Squad '+SQ.code+(SQ.c.lead===SQ.c.id?': your squad follows you into the server you pick.':': only the leader picks, you will be pulled in automatically (or join the same server yourself).')+'</div>';
  h+='<div class="nmsg">'+escH(ONMSG)+'</div>';
- (SRVS||[1,2,3,4].map(i=>({id:'sv'+i,n:0,cap:10,x:1}))).forEach(sv=>{const n=sv.n|0,cap=sv.cap||10,i=+sv.id.slice(2),mp=MAPS[(i-1)%MAPS.length].name;
-  h+='<div class="srv"><div><b>VOID SERVER '+i+'</b><i>'+escH(mp)+' &middot; free for all</i><div class="pbar"><span style="width:'+Math.round(100*n/cap)+'%"></span></div></div><div style="text-align:right"><b>'+(sv.x?'...':n+' / '+cap)+'</b><br><button class="sm" data-a="srvjoin" data-v="'+sv.id+'"'+(n>=cap?' disabled':'')+'>'+(n>=cap?'FULL':'JOIN')+'</button></div></div>'});
+ const LST=SRVS||OMODES.flatMap(m=>[1,2,3,4].map(i=>({id:m[0]+i,n:0,cap:10,x:1})));
+ for(const m of OMODES){h+='<div class="h2" style="margin-top:14px">'+m[1]+' <small style="opacity:.6;font-size:11px">'+m[2]+'</small></div>';
+  LST.filter(sv=>sv.id.replace(/\d+$/,'')===m[0]).forEach(sv=>{const n=sv.n|0,cap=sv.cap||10,i=+sv.id.slice(-1),mp=MAPS[(i-1)%MAPS.length].name;
+   h+='<div class="srv"><div><b>'+m[1]+' '+i+'</b><i>'+escH(mp)+'</i><div class="pbar"><span style="width:'+Math.round(100*n/cap)+'%"></span></div></div><div style="text-align:right"><b>'+(sv.x?'...':n+' / '+cap)+'</b><br><button class="sm" data-a="srvjoin" data-v="'+sv.id+'"'+(n>=cap?' disabled':'')+'>'+(n>=cap?'FULL':'JOIN')+'</button></div></div>'})}
  return h+'<div style="margin-top:10px"><button class="sm" data-a="srvref">REFRESH</button></div>'}
 function startOnline(id,follow){
  const a=acct();if(!a.t){ONMSG='Sign in on the Void Games home page first.';renderMenu();return}
  if(G&&G.run)return;ONMSG='Connecting to '+id.toUpperCase()+'...';renderMenu();fixCfg();
- const c=conn(id,SQ?SQ.code:'',{open:cc=>{ONMSG='';if(!follow&&SQ&&SQ.c.lead===SQ.c.id)SQ.c.send('e',{k:'go',srv:id});start({srv:id,c:cc,map:(+id.slice(2)-1)%MAPS.length,team:cc.team,name:a.u||SV.name})},
+ const c=conn(id,SQ?SQ.code:'',{open:cc=>{ONMSG='';if(!follow&&SQ&&SQ.c.lead===SQ.c.id)SQ.c.send('e',{k:'go',srv:id});start({srv:id,c:cc,mode:OMODE[id.replace(/\d+$/,'')]||'ffa',map:(+id.slice(-1)-1)%MAPS.length,team:cc.team,name:a.u||SV.name})},
   peers:()=>netSync(),s:(f,d)=>netSnap(f,d),e:(f,d)=>netEv(f,d),err:m=>{ONMSG=m;if(G&&G.online)netLost(m);else renderMenu()},close:cc=>{if(G&&G.net&&G.net.c===cc&&!G.over)netLost('Disconnected from the server.');else if(!cc.open){ONMSG='Could not join '+id.toUpperCase()+' (server full, or sign-in expired).';SRVS=null;renderMenu()}}});
  if(!c)renderMenu()}
 function cleanSk(k,d){const o={};for(const x of ['body','vest','helm','tone','gun','pants'])o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:d[x];return o}
 function netAdd(pr){
  const g=G,i=pr.info||{},op=clamp(i.op|0,0,OPS.length-1),pri=WPN[i.pri]&&!WPN[i.pri].sec&&!WPN[i.pri].melee?i.pri:'rifle',sec=WPN[i.sec]&&WPN[i.sec].sec?i.sec:'pistol';
  const p=newPlayer(pr.team,false,op,pri,sec,String(pr.name||'PLAYER').slice(0,14),g.ps.length);p.net=pr.id;p.sk=cleanSk(i.sk,p.sk);p.w[2].k=MELS.includes(i.mel)?i.mel:'knife';p.w[2].ammo=WPN[p.w[2].k].mag||0;p.dead=0;p.inv=0;p._ik=JSON.stringify(pr.info||null);p.x=p.y=-5000;p.nx=null;
+ if(g.mode==='gg'){p.lad=(g.net.lad&&g.net.lad[pr.id])|0;setWeapon(p,LAD[Math.min(p.lad,LAD.length-1)])}
  g.ps.push(p);p.mesh=pmodel(p);MAPG.add(p.mesh);g.net.rem[pr.id]=p;return p}
-function netDel(p){if(p.mesh)MAPG.remove(p.mesh);G.ps=G.ps.filter(q=>q!==p);delete G.net.rem[p.net]}
+function netDel(p){if(G.mode==='gg'){(G.net.lad=G.net.lad||{})[p.net]=p.lad}if(p.mesh)MAPG.remove(p.mesh);G.ps=G.ps.filter(q=>q!==p);delete G.net.rem[p.net]}
 function netSync(){const g=G;if(!g||!g.net)return;const n=g.net,c=n.c,seen={};
  for(const pr of c.peers){if(pr.id===c.id)continue;seen[pr.id]=1;let p=n.rem[pr.id];const ik=JSON.stringify(pr.info||null);
   if(!p){p=netAdd(pr);g.banner={t:2,txt:p.name+' joined'}}
@@ -464,6 +469,7 @@ function netEv(from,d){const g=G;if(!g||!g.net||!d)return;const p=g.net.rem[from
  else if(d.k==='h'&&p&&!pl.dead){hurt(pl,clamp(+d.d||0,0,300),p,WPN[d.w]?d.w:'rifle',true)}
  else if(d.k==='k'){const v=g.net.rem[from];if(!v)return;const by=d.by===g.net.c.id?pl:(g.net.rem[d.by]||null);netKill(v,by,WPN[d.w]?d.w:'rifle')}}
 function netKill(v,by,k){const g=G,pl=g.pl;if(v.dead>0&&v._kd)return;g.tk++;lapCheck();v._kd=1;setTimeout(()=>{v._kd=0},800);v.dead=Math.max(v.dead,3);v.deaths++;if(by){by.kills++;if(by.team!==v.team)g.score[by.team]++}
+ if(g.mode==='gg'&&by&&by.team!==v.team){by.lad++;g.score[by.team]=by.lad;if(by.lad>=LAD.length){g.banner={t:3.5,txt:by.name.toUpperCase()+' WINS THE GUN GAME!'};snd(900,.4,'square',.07,300);for(const q of g.ps){q.lad=0;g.score[q.team]=0;setWeapon(q,LAD[0])}}else{setWeapon(by,LAD[by.lad]);if(by===pl){g.banner={t:2,txt:'LEVEL '+(by.lad+1)+': '+WPN[LAD[by.lad]].n};snd(800,.15,'triangle',.06,300)}}}
  if(by===pl){pl.charge=Math.min(100,pl.charge+34);snd(700,.12,'triangle',.07,300);g.hm=.18;if(by.team!==v.team){pl.streak++;const ks=KS[pl.streak];if(ks){pl.ks.push(ks[0]);g.banner={t:3,txt:pl.streak+' KILL STREAK: '+ks[0]+' ready (press '+kn('ks')+')'};snd(900,.25,'square',.06,300)}}
   if(pl.perk===3){pl.w.forEach(w=>{if(!WPN[w.k].sec&&!WPN[w.k].melee)w.res=Math.min(WPN[w.k].mag*4,w.res+WPN[w.k].mag)});pl.gren=Math.min(3,pl.gren+1)}}
  g.feed.push({t:4,a:by?by.name:v.name,b:v.name,at:by?by.team===pl.team:false,bt:v.team,k});if(g.feed.length>6)g.feed.shift();
@@ -556,7 +562,7 @@ function spawn(p){const M=G.M,m=G.mode,wide=m==='ffa'||m==='gg';let x,y,n=0;cons
  p.gren=2;p.cur=0;p.surge=0;p.flinch=0}
 function dropPickup(){const M=G.M;let x,y,n=0;do{x=rnd(50,M.w-50);y=rnd(50,M.h-50);n++}while(solidAt(x,y,16)&&n<50);G.pk.push({x,y,k:Math.random()<.5?'hp':'ammo'})}
 function start(on){
- on=on&&on.srv?on:null;fixCfg();const M=MAPS[on?on.map:C.map],mode=on?'ffa':C.mode,pri=mode==='gg'?LAD[0]:C.pri,sec=mode==='gg'?'pistol':C.sec;
+ on=on&&on.srv?on:null;fixCfg();const M=MAPS[on?on.map:C.map],mode=on?(on.mode||'ffa'):C.mode,pri=mode==='gg'?LAD[0]:C.pri,sec=mode==='gg'?'pistol':C.sec;
  G={M,mode,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],rec:[],rc:0,kc:null,fx:[],pk:[],feed:[],score:new Array(16).fill(0),bd:[],bs:[],c4:[],c4id:0,tk:0,lapN:0,lap:null,lp:null,rb:null,bq:[],online:on?{srv:on.srv}:null,net:on?{c:on.c,rem:{},t:0}:null,
   target:on?0:mode==='gg'?LAD.length:MODES[mode].tg[Math.min(C.tgt,MODES[mode].tg.length-1)],shake:0,cam:{x:0,y:0},hm:0,dmg:0,kick:0,flash:0,wave:0,queue:0,wt:null,spT:0,lives:3,dmgA:0};
  const pl=newPlayer(0,true,C.op,pri,sec,SV.name,0);G.ps.push(pl);G.pl=pl;if(on){pl.team=on.team;pl.name=on.name}
@@ -568,7 +574,7 @@ function start(on){
  else{for(let i=0;i<3;i++)mk(0,i)}
  G.ps.forEach(p=>spawn(p));
  for(let i=0;i<6;i++)dropPickup();
- build3d();yaw=on?rnd(0,6.28):(pl.team?Math.PI:0);pitch=0;
+ build3d();yaw=(on&&mode==='ffa')||(on&&mode==='gg')?rnd(0,6.28):(pl.team?Math.PI:0);pitch=0;
  hideAll();snd(300,.2,'triangle',.06,300);grab()}
 function angD(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))}
 const ZN={head:'HEADSHOT',back:'BACKSTAB',front:'STAB',arm:'ARM',leg:'LEG'};
@@ -639,7 +645,7 @@ function hurt(t,d,by,k,fn){
  if(!sv&&G.target>0&&G.score[by.team]>=G.target)endGame(by.team===G.pl.team)}
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
- const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),earn=Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();
+ const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),earn=Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();if(G.net){G.banked=1;try{G.net.c.close()}catch(e){}}
  $('resT').textContent=win?'VICTORY':'DEFEAT';$('resT').style.color=win?'#7dff9a':'#ff4d6a';
  let sub=G.mode==='sv'?'WAVE '+(G.target>0?Math.min(G.wave,G.target)+' / '+G.target:G.wave):G.mode==='gg'?'LEVEL '+Math.min(pl.lad+1,LAD.length)+' / '+LAD.length:G.mode==='ffa'?'You scored '+G.score[0]+' kills':G.score[0]+' - '+G.score[1];
  let h='<div class="sub" style="opacity:.8;margin:4px 0">'+MODES[G.mode].n+' &middot; '+sub+' &middot; <b style="color:#ffd84d">+'+earn+' credits</b> &middot; <b style="color:#37e6ff">+'+xpg+' XP</b></div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><img src="'+rankIcon(rk1.L)+'" style="height:44px" alt=""><div style="text-align:left"><b>'+rk1.n+'</b>'+(rk1.L>rk0.L?' <b style="color:#7dff9a">RANK UP!</b>':'')+'<div class="xp" style="width:160px"><i style="width:'+Math.round(rk1.p*100)+'%"></i></div></div></div><table><tr><th>PLAYER</th><th>K</th><th>D</th></tr>';
@@ -652,7 +658,7 @@ function explode(g,rad,dm){rad=rad||120;dm=dm||95;G.fx.push({k:'boom',x:g.x,y:g.
  for(const p of G.ps){if(p.dead)continue;const d=dist(p.x,p.y,g.x,g.y);if(d<rad&&los(g.x,g.y,p.x,p.y)&&(p.team!==g.own.team||p===g.own))hurt(p,(1-d/rad)*dm+10,g.own,g.k||'grenade')}}
 
 // ================= LAPTOP BOMB STRIKE (every 10 total kills) =================
-function lapCheck(){const g=G;if(!g||g.over)return;while(g.tk>=10*(g.lapN+1)){g.lapN++;lapSpawn(g.lapN)}}
+function lapCheck(){const g=G;if(!g||g.over||(g.net&&g.mode==='sv'))return;while(g.tk>=10*(g.lapN+1)){g.lapN++;lapSpawn(g.lapN)}}
 function lapSpawn(n){const g=G,M=g.M;let r=(n*7919+12345)%233280;const rd=()=>{r=(r*9301+49297)%233280;return r/233280};let x,y,i=0;
  do{x=60+rd()*(M.w-120);y=60+rd()*(M.h-120);i++}while(solidAt(x,y,26)&&i<200);
  g.lap={x,y,n};g.banner={t:3.5,txt:'LAPTOP DROPPED: grab it for a bomb strike'};snd(900,.3,'triangle',.07,200)}
@@ -769,7 +775,7 @@ function step(dt){
   else if(g.queue<=0&&alive===0){
    if(g.wt===null){g.wt=3;if(g.target>0&&g.wave>=g.target){endGame(true)}else g.banner={t:2.5,txt:'WAVE '+(g.wave+1)+' INCOMING'}}
    g.wt-=dt;if(!g.over&&g.wt<=0){g.wt=null;g.wave++;g.queue=3+g.wave*2;g.ps=g.ps.filter(p=>{if(p.dead>=1e8&&p.team===1){if(p.mesh)MAPG.remove(p.mesh);return false}return true});
-    g.ps.forEach(p=>{if(p.team===0&&p.dead>0&&!p.isP||p.isP&&p.dead<=0)if(p.dead>0)spawn(p);if(p.team===0&&p.dead<=0)p.hp=p.maxhp})}}}
+    g.ps.forEach(p=>{if(p.net)return;if(p.team===0&&p.dead>0&&!p.isP||p.isP&&p.dead<=0)if(p.dead>0)spawn(p);if(p.team===0&&p.dead<=0)p.hp=p.maxhp})}}}
  if(g.uav>0)g.uav-=dt;if(g.banner.t>0)g.banner.t-=dt;
  for(let i=g.strikes.length-1;i>=0;i--){const q=g.strikes[i];q.t-=dt;if(q.t<=0){explode({x:q.x,y:q.y,own:q.own||pl},q.rad,q.dm);g.strikes.splice(i,1)}}
  for(let i=g.sent.length-1;i>=0;i--){const q=g.sent[i];q.t-=dt;q.cd-=dt;let best=null,bd=520;for(const e of g.ps){if(e.dead>0||e.team===pl.team)continue;const d=dist(q.x,q.y,e.x,e.y);if(d<bd&&los(q.x,q.y,e.x,e.y)){bd=d;best=e}}
@@ -828,7 +834,7 @@ function botWeapons(p,best,bd,dt){
 function bot(p,dt){
  const a=p.ai,D=DIFF[C.dif];a.t-=dt;a.sT-=dt;
  if(a.t<=0){a.t=D.react*rnd(.6,1.3);
-  let best=null,bd=1e9;for(const q of G.ps){if(q.dead>0||q.team===p.team)continue;const d=dist(p.x,p.y,q.x,q.y);if(d<bd&&d<720&&los(p.x,p.y,q.x,q.y)){bd=d;best=q}}
+  let best=null,bd=1e9;for(const q of G.ps){if(q.dead>0||q.team===p.team||q.net)continue;const d=dist(p.x,p.y,q.x,q.y);if(d<bd&&d<720&&los(p.x,p.y,q.x,q.y)){bd=d;best=q}}
   a.tgt=best;
   if(!best){
    let tx,ty;const w=p.w[p.cur];
@@ -1200,7 +1206,7 @@ cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
 function grab(){if(isTouch||!cv.requestPointerLock)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{noLock=true})}catch(e){noLock=true}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&G&&G.run&&!G.paused){G.paused=true;show('pause')}});
 document.addEventListener('pointerlockerror',()=>{noLock=true});
-$('again').onclick=()=>start();
+$('again').onclick=()=>{if(G&&G.online){netEnd();TAB='online';SRVS=null;show('menu');renderMenu()}else start()};
 $('resume').onclick=()=>{G.paused=false;hideAll();grab()};
 $('quit').onclick=()=>{netEnd();G.run=false;try{document.exitPointerLock()}catch(e){}show('menu')};
 $('toMenu').onclick=()=>{netEnd();show('menu')};

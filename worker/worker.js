@@ -207,17 +207,17 @@ export default {
     }
 
     if (u.pathname === '/ops/servers') {   // Void Ops Arena: how many players are on each public server
-      const out = [];
-      for (const n of ['sv1', 'sv2', 'sv3', 'sv4']) {
-        try { const r = await env.OPS.get(env.OPS.idFromName(n)).fetch('https://ops/?room=' + n); out.push(Object.assign({ id: n }, await r.json())); } catch (e) { out.push({ id: n, n: 0, cap: 10 }); }
-      }
+      const ids = []; for (const m of ['tdm', 'ffa', 'gg', 'sur']) for (let i = 1; i <= 4; i++) ids.push(m + i);
+      const out = await Promise.all(ids.map(async n => {
+        try { const r = await env.OPS.get(env.OPS.idFromName(n)).fetch('https://ops/?room=' + n); return Object.assign({ id: n }, await r.json()); } catch (e) { return { id: n, n: 0, cap: 10 }; }
+      }));
       return json({ servers: out });
     }
     if (u.pathname.startsWith('/ops/') && req.headers.get('Upgrade') === 'websocket') {
       const origin = req.headers.get('Origin');
       if (origin !== SITE && origin !== 'https://www.hpdvoid.com' && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
       const room = decodeURIComponent(u.pathname.slice(5));
-      if (!/^(sv[1-4]|sq-[A-Z2-9]{4,5})$/.test(room)) return new Response('Bad room', { status: 400 });
+      if (!/^((tdm|ffa|gg|sur|sv)[1-4]|sq-[A-Z2-9]{4,5})$/.test(room)) return new Response('Bad room', { status: 400 });
       const t = await readToken(env, { headers: { get: () => 'Bearer ' + (u.searchParams.get('t') || '') } });
       if (!t) return new Response('Sign in first', { status: 401 });
       { const bn = await activeBan(env, t.id); if (bn) return new Response('Banned', { status: 403 }); }

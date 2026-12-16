@@ -1,4 +1,4 @@
-/* Void Ops Arena online: one Durable Object per room. "sv1".."sv4" are public servers (10 players), "sq-CODE" are squads (4 players).
+/* Void Ops Arena online: one Durable Object per room. tdm1-4, ffa1-4, gg1-4, sur1-4 (and legacy sv1-4) are public servers (10 players), "sq-CODE" are squads (4 players).
    It is a relay: it hands out ids and team numbers, tells everyone who is here, and forwards each player's snapshots and events.
    The Worker has already proven who the player is (hub login token) before the socket reaches this class. */
 const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
@@ -17,7 +17,14 @@ export class OpsRoom {
     const id = 'p' + (++this.seq);
     const g = str(u.searchParams.get('g'), 8) || id;
     let grp = this.groups.get(g);
-    if (!grp) { const used = new Set([...this.groups.values()].map(x => x.team)); let t = 0; while (used.has(t)) t++; grp = { team: t, n: 0 }; this.groups.set(g, grp); }
+    if (!grp) {
+      const mode = name.replace(/[0-9]+$/, '');
+      let t = 0;
+      if (mode === 'tdm') { const c = [0, 0]; for (const p of this.peers.values()) if (p.team < 2) c[p.team]++; t = c[1] < c[0] ? 1 : 0; }
+      else if (mode === 'sur') t = 0;
+      else { const used = new Set([...this.groups.values()].map(x => x.team)); while (used.has(t)) t++; }
+      grp = { team: t, n: 0 }; this.groups.set(g, grp);
+    }
     grp.n++;
     const peer = { ws: server, uid, name: uname, g, team: grp.team, order: this.seq, info: null, count: 0, win: Date.now() };
     this.peers.set(id, peer);
