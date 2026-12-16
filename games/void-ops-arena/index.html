@@ -851,16 +851,20 @@ function render(){
  const hv=kn&&mr,tx=shd?0:kn?.22:ads?0:.2,ty=shd?-.03-swp*.45:kn?(hv?-.12:-.22)-swp*.35:(ads?-.12:-.2)-swp*.35-rlt*.18,tz=shd?-.5-pv.stabT*.3:kn?-.45-pv.stabT*.35:ads?-.4:-.5;
  vm.position.x+=(tx-vm.position.x)*.3;vm.position.y+=(ty-vm.position.y)*.3+(bobOn?bob*.2:0);vm.position.z+=((tz+(kk>0?kk*.05:0))-vm.position.z)*.5;
  const ru=(rlt&&pv.relM&&!KC)?clamp(1-pv.rel/pv.relM,0,1):-1,env=ru<0?0:ru<.15?ru/.15:ru>.85?(1-ru)/.15:1,rse=env*env*(3-2*env);
- vm.rotation.x=shd?-pv.stabT*.15:kn?(hv?.5-pv.stabT*.7:-pv.stabT*.35):kk>0?kk*.05:(ru>=0?rse*.45:rlt*.8);vm.rotation.z=shd?0:kn?(hv?-.45*(1-pv.stabT*.8):pv.stabT*.3):rlt?(ru>=0?rse*.38+Math.sin(ru*Math.PI*2)*.03:Math.sin(g.t*8)*.12):0;
+ vm.rotation.x=shd?-pv.stabT*.15:kn?(hv?.5-pv.stabT*.7:-pv.stabT*.35):kk>0?kk*.05:(ru>=0?rse*.3:rlt*.8);vm.rotation.z=shd?0:kn?(hv?-.45*(1-pv.stabT*.8):pv.stabT*.3):rlt?(ru>=0?rse*.18+Math.sin(ru*Math.PI*2)*.03:Math.sin(g.t*8)*.12):0;
  if(ru>=0&&!kn&&!shd){vm.position.y+=.12-rse*.02}
 if(gt){const u=1-pv.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.position.set(.02,-.1,.1);P.arm.position.set(.06,-.17,.4);vm.position.x=.14;vm.position.y=-.24+.22*Math.sin(pb*Math.PI/2)-th*.25;vm.position.z=-.5+.1*pb-.3*th;vm.rotation.x=.55*pb-1.0*th;vm.rotation.z=0}
  P.body.scale.z=Wd.len;P.barrel.position.z=-.15-.3*Wd.len;P.body.material=mat(new THREE.Color(Wd.col).getHex());P.mag.material=mat(new THREE.Color(KC&&ks0?g.kc.by.sk.gun:SV.skin.gun).getHex());
- if(ru>=0&&!kn&&!shd&&!gt){const sm=x=>x*x*(3-2*x);let hy=-.07;
-  if(ru<.2)hy=-.07-.31*sm(ru/.2);else if(ru<.45)hy=-.38-.08*Math.sin((ru-.2)/.25*Math.PI);else if(ru<.72)hy=-.38+.26*sm((ru-.45)/.27);else hy=-.12+.05*sm((ru-.72)/.28);
-  P.hand2.position.set(0,hy,-.25+(ru>.45&&ru<.72?.18*sm((ru-.45)/.27):0));P.arm2.position.set(-.02,hy-.04,.0);
+ if(ru>=0&&!kn&&!shd&&!gt){const sm=x=>x*x*(3-2*x),pump=Wd.pel>1||/sniper|shotgun/i.test(Wd.cls||''),D=Wd.sec?.1:.15;let hy=-.07,hz=-.25;
+  if(pump){ // shells / bolt: off hand comes down to the ammo, then works the action back and forth
+   if(ru<.25){hy=-.07-D*.7*sm(ru/.25);hz=-.25+.05*sm(ru/.25)}else if(ru<.8){const q=(ru-.25)/.55,c=Math.sin(q*Math.PI*(Wd.pel>1?5:2));hy=-.07-D*.7*(1-.7*Math.min(1,q*3))*(.4+.6*Math.abs(Math.cos(q*Math.PI*(Wd.pel>1?5:2.5))));hz=-.2+c*.1;hy=-.1-.04*Math.abs(c)}else{hy=-.1+.03*sm((ru-.8)/.2);hz=-.2-.05*sm((ru-.8)/.2)}
+   P.mag.visible=false;P.hand2.position.set(-.14,hy,hz-.02);P.arm2.position.set(-.16,hy-.04,hz+.23)}
+  else{
+  if(ru<.2)hy=-.07-D*sm(ru/.2);else if(ru<.45)hy=-.07-D-.05*Math.sin((ru-.2)/.25*Math.PI);else if(ru<.72)hy=-.07-D+(D-.05)*sm((ru-.45)/.27);else hy=-.12+.05*sm((ru-.72)/.28);
+  hz=ru>.45&&ru<.72?-.25+.18*sm((ru-.45)/.27):-.25;
+  const ox=-.15*Math.min(1,ru<.2?ru/.2:ru>.72?(1-ru)/.28:1);P.hand2.position.set(ox,hy,hz);P.arm2.position.set(ox-.02,hy-.04,hz+.25);P.mag.position.x=ox*.6;
   P.mag.visible=!(ru>=.2&&ru<.45);P.mag.position.y=ru<.2?-.14+(hy+.07):ru<.72?-.14+(hy+.12):-.14;P.mag.position.z=ru>.45&&ru<.72?-.05+.18*sm((ru-.45)/.27):-.05;
-  if(ru>.8){const ch=Math.sin((ru-.8)/.2*Math.PI);vm.position.z+=ch*.05;P.hand2.position.z=-.25+ch*.12;P.hand2.position.y=-.07}}
- else{P.hand2.position.set(0,-.07,-.25);P.arm2.position.set(-.02,-.11,0);P.mag.position.z=-.05;P.mag.visible=!kn&&!shd&&!gt;P.mag.position.y=-.14-(rlt?Math.max(0,Math.sin(g.t*8))*.15:0)}
+  if(ru>.8){const ch=Math.sin((ru-.8)/.2*Math.PI);vm.position.z+=ch*.05;P.hand2.position.z=-.25+ch*.12;P.hand2.position.y=-.07}}} else{P.hand2.position.set(0,-.07,-.25);P.arm2.position.set(-.02,-.11,0);P.mag.position.z=-.05;P.mag.position.x=0;P.mag.visible=!kn&&!shd&&!gt;P.mag.position.y=-.14-(rlt?Math.max(0,Math.sin(g.t*8))*.15:0)}
  P.mf.visible=KC&&ks0?ks0.fl>.5:g.flash>0;P.mf.position.z=P.barrel.position.z-.25;if(g.flash>0)g.flash-=1/60;
  // players: position, animation
  for(const p0 of g.ps){const m=p0.mesh;if(!m)continue;const kq=KC?KC(p0):null,p=KC?(kq||{al:0}):p0,vis=KC?!!(kq&&kq.al>0&&p0!==g.kc.by):(p0.dead<1e8&&!(p0.isP&&p0.dead<=0&&(!VIEW()||(VIEW()===1&&g.tpd<.7))));m.visible=vis;if(!vis)continue;
