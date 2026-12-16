@@ -699,7 +699,7 @@ function lapStep(g,pl,dt){
  for(const t in g.sab)if(g.sab[t]>0)g.sab[t]-=dt;
  if(g.rb){g.rb.t-=dt;if(g.rb.t<=0)g.rb=null}
  if(g.lap&&!g.lp&&!pl.dead&&dist(pl.x,pl.y,g.lap.x,g.lap.y)<34)lapTake(true);
- if(g.lap&&!g.net){for(const p of g.ps){if(!p.isP&&p.dead<=0&&dist(p.x,p.y,g.lap.x,g.lap.y)<30){g.lap=null;g.bq.push({t:3.8,own:p,sab:g.sab[p.team]<=0&&Math.random()<.5});g.banner={t:2.5,txt:(p.team===pl.team&&g.mode!=='ffa'?'AN ALLY':'AN ENEMY')+' GRABBED THE LAPTOP'};break}}}
+ if(g.lap&&!g.net){for(const p of g.ps){if(!p.isP&&p.dead<=0&&dist(p.x,p.y,g.lap.x,g.lap.y)<30){g.lap=null;g.bq.push({t:3.8,own:p,sab:!(g.sab[p.team]>0)&&Math.random()<.65});g.banner={t:2.5,txt:(p.team===pl.team&&g.mode!=='ffa'?'AN ALLY':'AN ENEMY')+' GRABBED THE LAPTOP'};break}}}
  for(let i=g.bq.length-1;i>=0;i--){const q=g.bq[i];q.t-=dt;if(q.own.dead>0){g.bq.splice(i,1);continue}
   if(q.t<=0){g.bq.splice(i,1);if(q.sab){applySab(g,q.own.team,q.own);continue}const c=g.ps.filter(e=>e.dead<=0&&e.team!==q.own.team);if(c.length){const e=c[(Math.random()*c.length)|0];g.strikes.push({x:e.x,y:e.y,t:1.8,own:q.own,rad:300,dm:260});if(dist(e.x,e.y,pl.x,pl.y)<420||e===pl)g.banner={t:2,txt:'BOMB INBOUND: MOVE!'}}}}
  const L=g.lp;if(!L)return;
@@ -882,7 +882,8 @@ function bot(p,dt){
    let tx,ty;const w=p.w[p.cur];
    const need=p.hp<p.maxhp*.6?'hp':(w.res<=0&&w.ammo<5&&!WPN[w.k].sec?'ammo':null);let pk=null,pd=1e9;if(need)for(const k of G.pk){if(k.k!==need)continue;const d=dist(p.x,p.y,k.x,k.y);if(d<pd){pd=d;pk=k}}
    const pl0=G.pl,heard=!pl0.dead&&pl0.team!==p.team&&(pl0.mvs||0)>70&&pl0.cr<.35&&pl0.slide<=0&&pl0.z<=.05&&dist(p.x,p.y,pl0.x,pl0.y)<520&&Math.random()<.85;
-   if(pk){tx=pk.x;ty=pk.y}else if(heard){tx=pl0.x+rnd(-60,60);ty=pl0.y+rnd(-60,60)}else{const e=G.ps.filter(q=>q.dead<=0&&q.team!==p.team);const q=e[(Math.random()*e.length)|0];if(q){tx=q.x+rnd(-120,120);ty=q.y+rnd(-120,120)}else{tx=G.M.w/2;ty=G.M.h/2}}
+   const LPT=G.lap&&!G.net&&G.lp==null&&dist(p.x,p.y,G.lap.x,G.lap.y)<1400?G.lap:null;
+   if(LPT&&!need){tx=LPT.x;ty=LPT.y}else if(pk){tx=pk.x;ty=pk.y}else if(heard){tx=pl0.x+rnd(-60,60);ty=pl0.y+rnd(-60,60)}else{const e=G.ps.filter(q=>q.dead<=0&&q.team!==p.team);const q=e[(Math.random()*e.length)|0];if(q){tx=q.x+rnd(-120,120);ty=q.y+rnd(-120,120)}else{tx=G.M.w/2;ty=G.M.h/2}}
    a.tx=tx;a.ty=ty}
   if(a.sT<=0){a.strafe=Math.random()<.5?1:-1;a.sT=rnd(.6,1.6)}
   if(best&&p.hp<p.maxhp*.25&&Math.random()<.5)a.flee=1.2;
