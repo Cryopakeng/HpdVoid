@@ -283,6 +283,7 @@ function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'
 const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale','Generale of the Army'],ROM=['','II','III'];
 const xpNeed=L=>100+L*60,xpAt=L=>{let t=0;for(let i=0;i<L;i++)t+=xpNeed(i);return t};
 const rkName=L=>RK[(L/3)|0]+(L%3?' '+ROM[L%3]:'');
+const badgeL=r=>{const b=SV.bd;return(b>=0&&b<=r.L)?b:r.L};
 function rankOf(xp){let L=0;while(L<30&&xp>=xpAt(L+1))L++;return{lv:L+1,L,g:(L/3)|0,t:L%3,n:rkName(L),p:L>=30?1:clamp((xp-xpAt(L))/xpNeed(L),0,1),next:L>=30?0:xpAt(L+1)-xp,mult:1+L*.03}}
 // what a rank does: Private to Caporal slow down when hurt, Master Sergeant hits 30% harder, Sergeant Major hits 35% harder and has 20% more HP, Generale has 30% more HP
 function rankFx(L){const g=(L/3)|0;return{slow:g<=3,dmg:g===7?1.3:g===8?1.35:g>=10?1.1:1,hp:g===8?1.2:g===9?1.3:g>=10?1.4:1}}
@@ -302,7 +303,7 @@ function rankIcon(L){if(RKIC[L])return RKIC[L];const g=(L/3)|0,t=L%3,c=document.
  if(t){x.fillStyle='#fff';x.strokeStyle='#07030f';x.lineWidth=3;x.font='bold 15px monospace';x.textAlign='right';x.strokeText(ROM[t],66,66);x.fillText(ROM[t],66,66)}
  return RKIC[L]=c.toDataURL()}
 function hdr(){const r=rankOf(SV.xp),sk=SV.skin,esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- $('usr').innerHTML='<div class="av"><i style="background:'+sk.body+'"></i><i style="background:'+sk.vest+'"></i><i style="background:'+sk.helm+'"></i></div><div class="who"><div class="nm">'+esc(SV.name)+'</div><div class="rk"><img src="'+rankIcon(r.L)+'" alt="" style="height:18px;vertical-align:middle;margin-right:4px">'+r.n.toUpperCase()+' · '+(r.next?r.next+' XP TO NEXT':'MAX RANK')+' · +'+Math.round((r.mult-1)*100)+'% CREDITS</div><div class="xp"><i style="width:'+Math.round(r.p*100)+'%"></i></div></div><div class="cred">'+SV.cr.toLocaleString()+'<small>CREDITS</small></div>'}
+ $('usr').innerHTML='<div class="av"><i style="background:'+sk.body+'"></i><i style="background:'+sk.vest+'"></i><i style="background:'+sk.helm+'"></i></div><div class="who"><div class="nm">'+esc(SV.name)+'</div><div class="rk"><img src="'+rankIcon(badgeL(r))+'" alt="" style="height:18px;vertical-align:middle;margin-right:4px">'+r.n.toUpperCase()+' · '+(r.next?r.next+' XP TO NEXT':'MAX RANK')+' · +'+Math.round((r.mult-1)*100)+'% CREDITS</div><div class="xp"><i style="width:'+Math.round(r.p*100)+'%"></i></div></div><div class="cred">'+SV.cr.toLocaleString()+'<small>CREDITS</small></div>'}
 
 // ---- weapon icons (drawn procedurally, side view, facing right) ----
 const ICONS={};
@@ -390,6 +391,7 @@ else if(TAB==='squad')h+=squadHTML();
   const sk=SV.skin,cp=(k,l)=>'<div class="srow"><span>'+l+'</span><input type="color" data-s="'+k+'" value="'+sk[k]+'"></div>';
   h+='<div class="cust"><div class="pv" id="pvBox"></div><div class="opt"><div class="h2">CALLSIGN</div><div class="srow"><span>Username</span><input type="text" id="nameIn" maxlength="12" value="'+SV.name+'" autocomplete="off" spellcheck="false"></div>'
    +'<div class="h2">PRESETS</div><div class="sw">'+SKINS.map((s,i)=>'<span data-a="skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.pants+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
+   +'<div class="h2">RANK BADGE</div><div class="help">Pick which rank badge you show. You can use any badge from a rank you have reached.</div><div class="grid">'+(()=>{const r=rankOf(SV.xp),cur=badgeL(r),o=[card('badge',-1,!(SV.bd>=0&&SV.bd<=r.L),'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(r.L)+'" alt=""><b>Current rank</b><i>Always your newest badge</i>')];for(let L=0;L<31;L++)o.push(L>r.L?card('badge',L,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>Locked</i>','lock'):card('badge',L,SV.bd===L,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b>'));return o.join('')})()+'</div>'
    +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('helm','Helmet')+cp('pants','Pants')+cp('tone','Skin tone')+cp('gun','Weapon camo')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
  else h+='<div class="h2">SETTINGS</div>'+setRows()+'<div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
  return h}
@@ -424,7 +426,7 @@ function wl(k,l){return '<div><img class="wi" src="'+wIconURL(k)+'" alt="">'+l+'
 
 
 function statStrip(){const r=rankOf(SV.xp),st=SV.st,kd=st.d?(st.k/st.d).toFixed(2):st.k.toFixed(2),wr=st.m?Math.round(100*st.w/st.m)+'%':'-';
- return '<div class="stats"><div class="stat rk"><img src="'+rankIcon(r.L)+'" alt=""><div style="min-width:0"><small>RANK</small><b>'+r.n+'</b><div class="xp"><i style="width:'+Math.round(r.p*100)+'%"></i></div><span>'+(r.next?r.next+' XP to next':'MAX RANK')+'</span></div></div>'
+ return '<div class="stats"><div class="stat rk"><img src="'+rankIcon(badgeL(r))+'" alt=""><div style="min-width:0"><small>RANK</small><b>'+r.n+'</b><div class="xp"><i style="width:'+Math.round(r.p*100)+'%"></i></div><span>'+(r.next?r.next+' XP to next':'MAX RANK')+'</span></div></div>'
   +'<div class="stat"><small>K / D</small><b>'+kd+'</b></div><div class="stat"><small>WINS</small><b>'+st.w+'</b></div><div class="stat"><small>MATCHES</small><b>'+st.m+'</b></div><div class="stat"><small>WIN RATE</small><b>'+wr+'</b></div></div>'}
 function loadBar(){const wn=k=>WPN[k]?WPN[k].n:k,mk=(C.mel==='shield'&&SV.own.shield)?'shield':(C.mel==='c4'&&SV.own.c4)?'c4':(C.mel==='eknife'&&SV.own.eknife)?'eknife':'knife',it=(l,k,n)=>'<div class="li"><img src="'+wIconURL(k)+'" alt=""><div><span>'+l+'</span><b>'+n+'</b></div></div>';
  return '<div class="lbar"><div class="li"><div><span>OPERATIVE</span><b>'+OPS[C.op].name+'</b></div></div>'+(C.mode==='gg'?'<div class="li"><div><span>WEAPONS</span><b>Gun Game ladder</b></div></div>':it('PRIMARY',C.pri,wn(C.pri))+it('SIDEARM',C.sec,wn(C.sec)))+it('MELEE',mk,mk==='shield'?'Riot Shield':mk==='c4'?'C4 Satchels':mk==='eknife'?'Electric Knife':'Combat Knife')+'<div class="li"><div><span>PERK</span><b>'+PERKS[C.perk][0]+'</b></div></div></div>'}
@@ -563,6 +565,7 @@ function act1(a,v){
  else if(a==='map')C.map=+v;else if(a==='dif')C.dif=+v;else if(a==='tgt')C.tgt=+v;else if(a==='op'){const o=OPS[+v];if(o&&!(o.rk&&rankOf(SV.xp).L<o.rk))C.op=+v}else if(a==='perk')C.perk=+v;else if(a==='gt'&&GRENS[v])C.gt=v;
  else if(a==='pri'&&SV.own[v])C.pri=v;else if(a==='sec'&&SV.own[v])C.sec=v;else if(a==='mel'&&SV.own[v])C.mel=v;
  else if(a==='buy'){const w=WPN[v]||GRENS[v];if(w&&!SV.own[v]&&SV.cr>=w.pr){SV.cr-=w.pr;SV.own[v]=1;if(GRENS[v])C.gt=v;else if(w.sec)C.sec=v;else if(w.melee)C.mel=v;else C.pri=v;snd(600,.15,'triangle',.07,400)}}
+ else if(a==='badge'){const r=rankOf(SV.xp);if(+v<=r.L)SV.bd=+v}
  else if(a==='skin'){Object.assign(SV.skin,SKINS[+v]);pvSkin()}
  else if(a==='rand'){const h=()=>'#'+[0,0,0].map(()=>(Math.random()*200+30|0).toString(16).padStart(2,'0')).join('');SV.skin.body=h();SV.skin.vest=h();SV.skin.helm=h();SV.skin.pants=h();SV.skin.gun=h();pvSkin()}
  else if(a==='reset'){if(confirm('Reset credits, unlocks, skins and settings on this device?')){const d=defSave();for(const k in d){if(typeof d[k]==='object'&&!Array.isArray(d[k])){for(const x in SV[k])delete SV[k][x];Object.assign(SV[k],d[k])}else SV[k]=d[k]}applySet();pvSkin()}}
