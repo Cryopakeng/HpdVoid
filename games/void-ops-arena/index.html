@@ -995,7 +995,7 @@ function botLoadout(){let r=Math.random()*BROLES.reduce((a,b)=>a+b.w,0),ro=BROLE
  const pl=PRIM.filter(ro.pri),pri=(pl.length?pl:PRIM)[(Math.random()*(pl.length||PRIM.length))|0],sl=ro.sec.filter(k=>WPN[k]&&WPN[k].sec),sec=(sl.length?sl:SECS)[(Math.random()*(sl.length||SECS.length))|0];
  return{role:ro.n,pri,sec,mel:ro.mel==='knife'&&Math.random()<.25?'eknife':ro.mel,perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}}
 function mkBot(team,name,idx,mode){const L=(mode==='gg'||mode==='br')?{role:'assault',pri:mode==='br'?'smg':LAD[0],sec:'pistol',mel:'knife',perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}:botLoadout();
- const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}return p}
+ const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}p.bd=Math.floor(Math.pow(Math.random(),1.4)*31);return p}
 function botSwap(p,i){if(p.cur===i||p.dead>0)return;p.bsw=.8;p.cur=i;p.rel=0;p.bq=0;p.swapT=.3;p.cd=Math.max(p.cd,.35)}
 function botWeapons(p,best,bd,dt){
  if(p.bsw>0){p.bsw-=dt;return}
