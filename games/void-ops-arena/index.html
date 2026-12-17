@@ -230,7 +230,7 @@ function nearBoat(p){const M=G.M;if(!M.nav||!p.sw||p.dep>2)return -1;for(let i=0
 function nearSub(p){const M=G.M;if(!M.nav||!p.sw||p.dep<2.2)return -1;for(let i=0;i<M.sb.length;i++)if(inR(p.x,p.y,M.sb[i],50))return i;return -1}
 function hatchOf(i){const r=G.M.rm[i];return[r[0]+r[2]-35,r[1]+r[3]/2]}
 const ZPH=[{w:55,s:55,r:1760,d:2},{w:40,s:42,r:1150,d:4},{w:34,s:36,r:700,d:6},{w:28,s:30,r:370,d:9},{w:22,s:24,r:145,d:14},{w:12,s:16,r:0,d:22}];
-const DIFF=[{n:'EASY',aim:.35,react:.55,spd:.85},{n:'NORMAL',aim:.2,react:.3,spd:1},{n:'HARD',aim:.09,react:.15,spd:1.1}];
+const DIFF=[{n:'EASY',aim:.35,react:.55,spd:.85,cr:.75},{n:'NORMAL',aim:.2,react:.3,spd:1,cr:1},{n:'HARD',aim:.09,react:.15,spd:1.1,cr:1.5}];
 const MODES={
  tdm:{n:'TEAM DEATHMATCH',d:'4 v 4. First team to the kill target wins.',tg:[15,25,40,0],unit:'KILLS'},
  ffa:{n:'FREE FOR ALL',d:'Everyone for themselves. 8 players, first to the target.',tg:[10,15,25,0],unit:'KILLS'},
@@ -365,7 +365,7 @@ function paneHTML(){
   h+=statStrip()+'<div class="play"><div>';
   h+='<div class="h2">GAME MODE</div><div class="grid">'+Object.keys(MODES).map(k=>card('mode',k,C.mode===k,'<div class="mc"><span class="mi">'+MODEIC[k]+'</span><div><b>'+MODES[k].n+'</b><i>'+MODES[k].d+'</i></div></div>','mode')).join('')+'</div>';
   h+='<div class="h2">MAP</div><div class="grid">'+MAPS.map((m,i)=>card('map',i,C.map===i,'<img src="'+mapImg(i)+'" alt=""><b>'+m.name+'</b>','mapc')).join('')+'</div>';
-  h+='<div class="h2">BOT DIFFICULTY</div><div class="grid">'+DIFF.map((d,i)=>card('dif',i,C.dif===i,'<b>'+d.n+'</b>')).join('')+'</div>';
+  h+='<div class="h2">BOT DIFFICULTY</div><div class="grid">'+DIFF.map((d,i)=>card('dif',i,C.dif===i,'<b>'+d.n+'</b><i>Credits x'+d.cr+'</i>')).join('')+'</div>';
   if(mo.tg.length>1)h+='<div class="h2">TARGET ('+mo.unit+')</div><div class="grid tgg">'+mo.tg.map((t,i)=>card('tgt',i,C.tgt===i,'<b>'+(t?t+' '+mo.unit:'UNLIMITED')+'</b>'+(t?'':'<i>No limit</i>'))).join('')+'</div>';
   h+='<details class="ctl"><summary>CONTROLS</summary><div class="help">WASD move (rebind in Settings) · mouse look · click fire · right-click aim (heavy stab with the knife) · R reload · 1/2/3 (3 = melee: knife or riot shield), Q, wheel or middle mouse to switch weapon · Space jump · Shift crouch (press while moving to slide) · G grenade · C Void Surge · E pick up a dropped weapon · F killstreak · V camera view · P pause</div></details></div>';
   h+='<div class="sum"><img src="'+mapImg(C.mode==='br'?'br':C.map)+'" alt=""><div class="ttl">MATCH</div><div class="big">'+mo.n+'</div>'
@@ -652,7 +652,7 @@ function dropPickup(){const M=G.M;let x,y,n=0;do{x=rnd(50,(M.ow||M.w)-50);y=rnd(
 function start(on){
  on=on&&on.srv?on:null;fixCfg();const mode=on?(on.mode||'ffa'):C.mode;let M=mode==='br'?BRMAP:MAPS[on?on.map:C.map];const dr=[];if(M.air){M=Object.assign({},M,{r:M.r.map(b=>b.slice())});M.dl.forEach((b,i)=>{const c=b.slice();c.dr=i;if(!on)M.r.push(c);dr.push({b:c,b0:b,open:on?1:0})})}
  const pri=mode==='gg'?LAD[0]:mode==='br'?'smg':C.pri,sec=mode==='gg'||mode==='br'?'pistol':C.sec;
- G={M,mode,dr,fin:null,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],rec:[],rc:0,kc:null,fx:[],pk:[],wd:[],feed:[],score:new Array(16).fill(0),bd:[],bs:[],c4:[],c4id:0,tk:0,lapN:0,lap:null,lp:null,rb:null,jam:{},sab:{},sm:[],fz:[],ez:[],flashT:0,bq:[],online:on?{srv:on.srv}:null,net:on?{c:on.c,rem:{},t:0}:null,
+ G={dcr:DIFF[C.dif]?DIFF[C.dif].cr:1,M,mode,dr,fin:null,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],rec:[],rc:0,kc:null,fx:[],pk:[],wd:[],feed:[],score:new Array(16).fill(0),bd:[],bs:[],c4:[],c4id:0,tk:0,lapN:0,lap:null,lp:null,rb:null,jam:{},sab:{},sm:[],fz:[],ez:[],flashT:0,bq:[],online:on?{srv:on.srv}:null,net:on?{c:on.c,rem:{},t:0}:null,
   target:on?(mode==='tdm'?40:mode==='ffa'?20:0):mode==='gg'?LAD.length:MODES[mode].tg[Math.min(C.tgt,MODES[mode].tg.length-1)],shake:0,cam:{x:0,y:0},hm:0,dmg:0,kick:0,flash:0,wave:0,queue:0,wt:null,spT:0,lives:3,dmgA:0};
  const pl=newPlayer(0,true,C.op,pri,sec,SV.name,0);G.ps.push(pl);G.pl=pl;if(on){pl.team=on.team;pl.name=on.name}
  const names=CALL.slice().sort(()=>Math.random()-.5),rop=()=>(Math.random()*4)|0,rpr=()=>PRIM[(Math.random()*PRIM.length)|0],rsc=()=>SECS[(Math.random()*SECS.length)|0];
@@ -757,10 +757,10 @@ function hurt(t,d,by,k,fn){
  if(!sv&&!G.net&&G.target>0&&G.score[by.team]>=G.target){if(G.M.air&&G.mode==='tdm')airFin(by.team);else endGame(by.team===G.pl.team)}}
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
- const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),earn=Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
+ const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),dm=G.online?1:(G.dcr||1),earn=Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult*dm);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
  $('resT').textContent=win?'VICTORY':'DEFEAT';$('resT').style.color=win?'#7dff9a':'#ff4d6a';
  let sub=G.mode==='br'?'PLACE #'+(win?1:(pl.place||G.ps.length))+' of '+G.ps.length+' &middot; '+pl.kills+' kills':G.mode==='sv'?'WAVE '+(G.target>0?Math.min(G.wave,G.target)+' / '+G.target:G.wave):G.mode==='gg'?'LEVEL '+Math.min(pl.lad+1,LAD.length)+' / '+LAD.length:G.mode==='ffa'?'You scored '+G.score[0]+' kills':G.score[0]+' - '+G.score[1];
- let h='<div class="sub" style="opacity:.8;margin:4px 0">'+MODES[G.mode].n+' &middot; '+sub+' &middot; <b style="color:#ffd84d">+'+earn+' credits</b> &middot; <b style="color:#37e6ff">+'+xpg+' XP</b></div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><img src="'+rankIcon(rk1.L)+'" style="height:44px" alt=""><div style="text-align:left"><b>'+rk1.n+'</b>'+(rk1.L>rk0.L?' <b style="color:#7dff9a">RANK UP!</b>':'')+'<div class="xp" style="width:160px"><i style="width:'+Math.round(rk1.p*100)+'%"></i></div></div></div><table><tr><th>PLAYER</th><th>K</th><th>D</th></tr>';
+ let h='<div class="sub" style="opacity:.8;margin:4px 0">'+MODES[G.mode].n+' &middot; '+sub+' &middot; <b style="color:#ffd84d">+'+earn+' credits'+(dm!==1?' (difficulty x'+dm+')':'')+'</b> &middot; <b style="color:#37e6ff">+'+xpg+' XP</b></div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><img src="'+rankIcon(rk1.L)+'" style="height:44px" alt=""><div style="text-align:left"><b>'+rk1.n+'</b>'+(rk1.L>rk0.L?' <b style="color:#7dff9a">RANK UP!</b>':'')+'<div class="xp" style="width:160px"><i style="width:'+Math.round(rk1.p*100)+'%"></i></div></div></div><table><tr><th>PLAYER</th><th>K</th><th>D</th></tr>';
  G.ps.filter(p=>p.dead<1e8||p.kills).slice().sort((a,b)=>b.kills-a.kills).forEach(p=>{h+='<tr style="color:'+(p.isP?'#ffd84d':p.team===pl.team?'#9ccbff':'#ff8a9a')+'"><td>'+p.name+'</td><td>'+p.kills+'</td><td>'+p.deaths+'</td></tr>'});
  $('resB').innerHTML=h+'</table>';show('res');snd(win?600:200,.5,'triangle',.08,win?400:-100)}
 function throwG(p,tx,ty,el){if(p.gren<=0||p.dead)return;p.gren--;const a=Math.atan2(ty-p.y,tx-p.x);let V=16;
