@@ -597,16 +597,16 @@ function hideAll(){['menu','pause','res'].forEach(x=>$(x).classList.add('hide'))
 $('back').onclick=()=>{if(G&&G.run){G.paused=true;try{document.exitPointerLock()}catch(e){}show('pause')}else{try{history.length>1?history.back():location.href='../../index.html'}catch(e){location.href='../../index.html'}}};
 
 /* ---------- customize preview ---------- */
-let pvCanvas=null,pvR=null,pvS=null,pvC=null,pvRig=null,pvT=0;
+let pvA=.9,pvDrag=0,pvIdle=0,pvCanvas=null,pvR=null,pvS=null,pvC=null,pvRig=null,pvT=0;
 function pvAttach(){
  if(!THREE_OK)return;const box=$('pvBox');if(!box)return;
- if(!pvCanvas){pvCanvas=document.createElement('canvas');pvCanvas.width=260*2;pvCanvas.height=340*2;
+ if(!pvCanvas){pvCanvas=document.createElement('canvas');pvCanvas.style.cursor='grab';pvCanvas.style.touchAction='none';{let lx=0;pvCanvas.addEventListener('pointerdown',e=>{pvDrag=1;lx=e.clientX;pvIdle=0;try{pvCanvas.setPointerCapture(e.pointerId)}catch(_){}pvCanvas.style.cursor='grabbing'});pvCanvas.addEventListener('pointermove',e=>{if(!pvDrag)return;pvA+=(e.clientX-lx)*.012;lx=e.clientX;pvIdle=0});const up=()=>{pvDrag=0;pvIdle=0;pvCanvas.style.cursor='grab'};pvCanvas.addEventListener('pointerup',up);pvCanvas.addEventListener('pointercancel',up)}pvCanvas.width=260*2;pvCanvas.height=340*2;
   pvR=new THREE.WebGLRenderer({canvas:pvCanvas,antialias:true,alpha:true});pvR.setSize(260,340,false);
   pvS=new THREE.Scene();pvS.add(new THREE.HemisphereLight(0xcbbfff,0x3a2a6b,1.1));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(2,4,3);pvS.add(dl);
   pvC=new THREE.PerspectiveCamera(32,260/340,.1,50);pvC.position.set(0,1.0,4.6);pvC.lookAt(0,.9,0)}
  box.appendChild(pvCanvas);pvSkin()}
 function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,shield:C.mel==='shield'&&!!SV.own.shield,vestGlow:SV.skin.vest});pvS.add(pvRig.g)}
-function pvLoop(t){requestAnimationFrame(pvLoop);if(TAB!=='cust'||$('menu').classList.contains('hide')||!pvRig)return;pvT+=.016;pvRig.g.rotation.y=.9+Math.sin(pvT*.6)*.9;animRig(pvRig,{pk:C.pri,sc:C.sec,mk:(C.mel==='shield'&&SV.own.shield)?'shield':'knife',cur:1,ph:pvT*5,sp:2.2+Math.sin(pvT*.5)*2.2,t:pvT,rec:Math.max(0,Math.sin(pvT*2.6)-.9)*8,fall:0,rel:0,fl:0});pvR.render(pvS,pvC)}
+function pvLoop(t){requestAnimationFrame(pvLoop);if(TAB!=='cust'||$('menu').classList.contains('hide')||!pvRig)return;pvT+=.016;if(!pvDrag){pvIdle+=.016;if(pvIdle>2.5)pvA+=.016*.7}pvRig.g.rotation.y=pvA;animRig(pvRig,{pk:C.pri,sc:C.sec,mk:(C.mel==='shield'&&SV.own.shield)?'shield':'knife',cur:1,ph:pvT*5,sp:2.2+Math.sin(pvT*.5)*2.2,t:pvT,rec:Math.max(0,Math.sin(pvT*2.6)-.9)*8,fall:0,rel:0,fl:0});pvR.render(pvS,pvC)}
 /* ---------- game ---------- */
 const keys={},mouse={x:0,y:0,down:false,right:false},touch={crouch:false,fire:null,mv:null,aim:null,mvO:{x:0,y:0},aimO:{x:0,y:0}};
 let isTouch=false;
