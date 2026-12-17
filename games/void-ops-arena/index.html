@@ -277,23 +277,24 @@ let TAB='play',PV=null;
 const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['online','ONLINE'],['load','LOADOUT'],['shop','SHOP'],['cust','CUSTOMIZE'],['set','SETTINGS']];
 const wStat=k=>{const w=WPN[k];if(w.c4)return 'BLAST 170 · '+w.mag+' charges · sticks to walls and enemies';return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')+(w.pierce?' · PIERCES '+w.pierce+' ENEMIES'+(w.wall?' + WALLS':'')+(w.head>1?' · HEADSHOT x'+w.head:''):'')};
 function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'')+'" data-a="'+a+'" data-v="'+v+'">'+inner+'</div>'}
-const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale'],ROM=['','II','III'];
+const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale','Generale of the Army'],ROM=['','II','III'];
 const xpNeed=L=>100+L*60,xpAt=L=>{let t=0;for(let i=0;i<L;i++)t+=xpNeed(i);return t};
 const rkName=L=>RK[(L/3)|0]+(L%3?' '+ROM[L%3]:'');
-function rankOf(xp){let L=0;while(L<29&&xp>=xpAt(L+1))L++;return{lv:L+1,L,g:(L/3)|0,t:L%3,n:rkName(L),p:L>=29?1:clamp((xp-xpAt(L))/xpNeed(L),0,1),next:L>=29?0:xpAt(L+1)-xp,mult:1+L*.03}}
+function rankOf(xp){let L=0;while(L<30&&xp>=xpAt(L+1))L++;return{lv:L+1,L,g:(L/3)|0,t:L%3,n:rkName(L),p:L>=30?1:clamp((xp-xpAt(L))/xpNeed(L),0,1),next:L>=30?0:xpAt(L+1)-xp,mult:1+L*.03}}
 // what a rank does: Private to Caporal slow down when hurt, Master Sergeant hits 30% harder, Sergeant Major hits 35% harder and has 20% more HP, Generale has 30% more HP
-function rankFx(L){const g=(L/3)|0;return{slow:g<=3,dmg:g===7?1.3:g===8?1.35:1,hp:g===8?1.2:g===9?1.3:1}}
-function rankPerk(g){return g<=3?'Slowed when hurt: -50% speed under 50% HP, -80% under 20% HP':g<=6?'No low-HP slowdown':g===7?'+30% damage':g===8?'+35% damage, +20% HP':'+30% HP'}
+function rankFx(L){const g=(L/3)|0;return{slow:g<=3,dmg:g===7?1.3:g===8?1.35:g>=10?1.1:1,hp:g===8?1.2:g===9?1.3:g>=10?1.4:1}}
+function rankPerk(g){return g<=3?'Slowed when hurt: -50% speed under 50% HP, -80% under 20% HP':g<=6?'No low-HP slowdown':g===7?'+30% damage':g===8?'+35% damage, +20% HP':g===9?'+30% HP':'+40% HP, +10% damage'}
 const RKIC={};
 function rankIcon(L){if(RKIC[L])return RKIC[L];const g=(L/3)|0,t=L%3,c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');
  const GOLD='#e0c94a',DK='#2d3a1c';
- x.fillStyle=g===9?'#3a1620':DK;x.strokeStyle=g===9?'#ff4d6a':'#6f8a3a';x.lineWidth=3;x.beginPath();x.roundRect(3,3,66,66,12);x.fill();x.stroke();
+ x.fillStyle=g>=10?'#2a1a05':g===9?'#3a1620':DK;x.strokeStyle=g>=10?'#ffd84d':g===9?'#ff4d6a':'#6f8a3a';x.lineWidth=3;x.beginPath();x.roundRect(3,3,66,66,12);x.fill();x.stroke();
  x.strokeStyle=GOLD;x.fillStyle=GOLD;x.lineCap='round';x.lineJoin='round';
  const chev=y=>{x.lineWidth=5;x.beginPath();x.moveTo(14,y+10);x.lineTo(36,y);x.lineTo(58,y+10);x.stroke()},rock=y=>{x.lineWidth=5;x.beginPath();x.moveTo(14,y);x.quadraticCurveTo(36,y+13,58,y);x.stroke()},
   star=(cx,cy,r)=>{x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.42:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.fill()};
  const nc=[0,1,1,2,3,3,3,3,3][g]||0,nr=[0,0,1,0,0,1,2,3,2][g]||0,so=g===8?10:0;
  if(g>=1&&g<=8){const total=nc*9+so+(nr?nr*9+4:0),y0=Math.max(8,36-total/2-2);for(let i=0;i<nc;i++)chev(y0+i*9);for(let i=0;i<nr;i++)rock(y0+nc*9+6+so+i*9);if(g===8){x.fillStyle='#fff6a8';star(36,y0+nc*9+6,6.5)}}
  else if(g===0){x.strokeStyle='rgba(224,201,74,.35)';x.lineWidth=2;x.setLineDash([4,4]);x.beginPath();x.arc(36,34,16,0,6.283);x.stroke();x.setLineDash([])}
+ else if(g>=10){x.fillStyle='#fff6a8';star(36,18,9);star(18,30,9);star(54,30,9);star(24,52,9);star(48,52,9);x.strokeStyle='rgba(255,216,77,.5)';x.lineWidth=2;x.beginPath();x.arc(36,36,28,0,6.283);x.stroke()}
  else{star(36,22,11);star(20,44,11);star(52,44,11)}
  if(t){x.fillStyle='#fff';x.strokeStyle='#07030f';x.lineWidth=3;x.font='bold 15px monospace';x.textAlign='right';x.strokeText(ROM[t],66,66);x.fillText(ROM[t],66,66)}
  return RKIC[L]=c.toDataURL()}
@@ -425,8 +426,8 @@ function loadBar(){const wn=k=>WPN[k]?WPN[k].n:k,mk=(C.mel==='shield'&&SV.own.sh
  return '<div class="lbar"><div class="li"><div><span>OPERATIVE</span><b>'+OPS[C.op].name+'</b></div></div>'+(C.mode==='gg'?'<div class="li"><div><span>WEAPONS</span><b>Gun Game ladder</b></div></div>':it('PRIMARY',C.pri,wn(C.pri))+it('SIDEARM',C.sec,wn(C.sec)))+it('MELEE',mk,mk==='shield'?'Riot Shield':mk==='c4'?'C4 Satchels':'Combat Knife')+'<div class="li"><div><span>PERK</span><b>'+PERKS[C.perk][0]+'</b></div></div></div>'}
 function ranksHTML(){const r=rankOf(SV.xp);
  let h='<div class="h2">YOUR RANK</div><div class="mem me"><img class="wi" style="width:64px;height:64px;background:none" src="'+rankIcon(r.L)+'" alt=""><div class="nm"><b>'+r.n+'</b><i>'+SV.xp+' XP'+(r.next?' · '+r.next+' XP to the next rank':' · max rank')+'</i></div><div class="help" style="margin:0;flex:1">'+rankPerk(r.g)+' · credits x'+r.mult.toFixed(2)+'</div></div>'
-  +'<div class="help">Earn XP every match from your kills, your kill/death balance and winning. Each rank needs more XP than the last, and higher ranks earn more credits (+3% per level). Perks: Private to Caporal III are slowed when hurt (-50% speed under 50% HP, -80% under 20% HP), Sergeant to Sergeant First Class III have no penalty, Master Sergeant +30% damage, Sergeant Major +35% damage and +20% HP, Generale +30% HP.</div><div class="h2">ALL RANKS</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">';
- for(let L=0;L<30;L++)h+='<div class="card'+(L===r.L?' on':'')+'" style="'+(L>r.L?'opacity:.6':'')+'"><img class="wi" style="width:56px;height:56px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>'+xpAt(L)+' XP</i><div class="st">'+rankPerk((L/3)|0)+'</div></div>';
+  +'<div class="help">Earn XP every match from your kills, your kill/death balance and winning. Each rank needs more XP than the last, and higher ranks earn more credits (+3% per level). Perks: Private to Caporal III are slowed when hurt (-50% speed under 50% HP, -80% under 20% HP), Sergeant to Sergeant First Class III have no penalty, Master Sergeant +30% damage, Sergeant Major +35% damage and +20% HP, Generale +30% HP, Generale of the Army (one level only, the top rank) +40% HP and +10% damage.</div><div class="h2">ALL RANKS</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">';
+ for(let L=0;L<31;L++)h+='<div class="card'+(L===r.L?' on':'')+'" style="'+(L>r.L?'opacity:.6':'')+'"><img class="wi" style="width:56px;height:56px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>'+xpAt(L)+' XP</i><div class="st">'+rankPerk((L/3)|0)+'</div></div>';
  return h+'</div>'}
 function squadHTML(){
  let h='<div class="h2">SQUAD (UP TO 4 PLAYERS)</div>';
