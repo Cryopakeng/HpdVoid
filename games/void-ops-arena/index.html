@@ -187,7 +187,7 @@ const WPN={
  sawnoff:{n:'Sawn-Off',cls:'Pistol',sec:1,pr:1100,dmg:11,rate:.8,mag:2,rel:1.8,spr:.22,spd:740,rng:200,pel:8,auto:0,len:.7,col:'#4a3a3a',tr:'#ffb27a'},
  duelist:{n:'Duelist',cls:'Pistol',sec:1,pr:800,dmg:30,rate:.22,mag:12,rel:1.5,spr:.02,spd:1100,rng:620,pel:1,auto:0,len:.65,col:'#3a4a5a',tr:'#fff2a0'},
  sparker:{n:'Sparker',cls:'Energy pistol',sec:1,burst:3,pr:1600,dmg:14,rate:.3,mag:24,rel:1.7,spr:.03,spd:1200,rng:560,pel:1,auto:0,len:.65,col:'#4a1a5a',tr:'#ff7aff'},
- blaster:{n:'Energy Blaster',cls:'Energy pistol',sec:1,elec:1,pr:3200,dmg:64,rate:.5,mag:6,rel:2.3,spr:.01,spd:1500,rng:780,pel:1,auto:0,len:.8,col:'#1670c8',tr:'#8fe3ff'}};
+ blaster:{n:'Energy Blaster',cls:'Energy pistol',sec:1,elec:1,pr:3200,dmg:64,rate:.5,mag:6,rel:2.3,spr:.01,spd:1500,rng:780,pel:1,auto:0,len:.8,col:'#f2f6fa',tr:'#8fe3ff'}};
 const BS=3.2; // bullet speed multiplier (range stays the same)
 const POW=k=>(WPN[k].pr||0)*1e4+(WPN[k].dmg||0)*(WPN[k].rate?1/WPN[k].rate:1),BYPOW=(a,b)=>POW(a)-POW(b);
 const PRIM=Object.keys(WPN).filter(k=>!WPN[k].sec&&!WPN[k].melee).sort(BYPOW),SECS=Object.keys(WPN).filter(k=>WPN[k].sec).sort(BYPOW);
@@ -1270,7 +1270,7 @@ function initGL(){
  {const gg=mkGrenade();gg.scale.setScalar(.8);gg.position.set(.02,-.02,.08);gg.rotation.x=.3;gg.visible=false;gg.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(gg);VM.userData.parts.gren=gg}
  {const c4=mkC4();c4.scale.setScalar(.95);c4.position.set(0,-.02,-.1);c4.visible=false;c4.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(c4);VM.userData.parts.c4=c4;const dt=mkDet();dt.scale.setScalar(1.1);dt.position.set(-.14,-.1,-.12);dt.visible=false;dt.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(dt);VM.userData.parts.det=dt}
  {const lp=mkLaptop();lp.scale.setScalar(1.3);lp.position.set(0,-.12,-.15);lp.visible=false;lp.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(lp);VM.userData.parts.lap=lp}
- {const mkBat=()=>{const g=new THREE.Group(),a=new THREE.Mesh(bx(.07,.2,.08),mat(0x1a2a3a));const b=new THREE.Mesh(bx(.075,.12,.085),new THREE.MeshBasicMaterial({color:0x6fdcff}));b.position.y=.02;const c=new THREE.Mesh(bx(.04,.03,.04),mat(0xcccccc));c.position.y=.115;g.add(a,b,c);g.traverse(o=>{if(o.isMesh)o.renderOrder=10});g.visible=false;return g};
+ {const mkBat=()=>{const g=new THREE.Group(),a=new THREE.Mesh(bx(.07,.2,.08),new THREE.MeshBasicMaterial({color:0x5cc8ff}));const b=new THREE.Mesh(bx(.075,.12,.085),new THREE.MeshBasicMaterial({color:0xbff4ff}));b.position.y=.02;const c=new THREE.Mesh(bx(.04,.03,.04),mat(0xcccccc));c.position.y=.115;g.add(a,b,c);g.traverse(o=>{if(o.isMesh)o.renderOrder=10});g.visible=false;return g};
   const bA=mkBat();VM.add(bA);VM.userData.parts.batA=bA}
  add('hand',bx(.1,.1,.14),mat(0xd7a47a),0,-.13,.1);add('hand2',bx(.09,.09,.12),mat(0xd7a47a),0,-.07,-.25);
  add('arm',bx(.1,.1,.45),mat(0x37e6ff),.05,-.17,.4);add('arm2',bx(.1,.1,.4),mat(0x37e6ff),-.02,-.11,.0);
@@ -1420,7 +1420,7 @@ if(gt){const u=1-pv.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.po
   const ox=-.15*Math.min(1,ru<.2?ru/.2:ru>.72?(1-ru)/.28:1);P.hand2.position.set(ox,hy,hz);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.mag.position.x=ox*.6;
   P.mag.visible=!(ru>=.2&&ru<.45);P.mag.position.y=ru<.2?-.14+(hy+.07):ru<.72?-.14+(hy+.12):-.14;P.mag.position.z=ru>.45&&ru<.72?-.05+.18*sm((ru-.45)/.27):-.05;
   if(ru>.8){const ch=Math.sin((ru-.8)/.2*Math.PI);vm.position.z+=ch*.05;P.hand2.position.z=-.25+ch*.12;P.hand2.position.y=-.07;limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}}} else{P.hand2.position.set(0,-.07,-.25);P.arm2.position.set(-.02,-.11,0);P.mag.position.z=-.05;P.mag.position.x=0;P.mag.visible=!kn&&!shd&&!gt;P.mag.position.y=-.14-(rlt?Math.max(0,Math.sin(g.t*8))*.15:0)}
- {const bz=Wd.elec&&!KC;P.mf.material.color.setHex(Wd.elec?0x8fe3ff:0xfff2a0);P.batA.visible=false;if(bz){P.mag.material=mat(0x37b8ff,0x1a6a9a);if(ru>=.2&&ru<.7){const q=clamp((ru-.2)/.35,0,1);P.batA.visible=q<1;const sx=-.15,sy=-.2;P.batA.position.set(sx-q*.9,sy+Math.sin(q*Math.PI)*.35-q*q*.5,-.1+q*.3);P.batA.rotation.set(q*7,0,q*9)}if(ru>=.2&&ru<.45){P.hand2.position.x=-.15-Math.sin((ru-.2)/.25*Math.PI)*.35;limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}}}
+ {const bz=Wd.elec&&!KC;P.mf.material.color.setHex(Wd.elec?0x8fe3ff:0xfff2a0);P.batA.visible=false;if(bz){P.mag.material=new THREE.MeshBasicMaterial({color:0x5cc8ff});if(ru>=.2&&ru<.7){const q=clamp((ru-.2)/.35,0,1);P.batA.visible=q<1;const sx=-.15,sy=-.2;P.batA.position.set(sx-q*.9,sy+Math.sin(q*Math.PI)*.35-q*q*.5,-.1+q*.3);P.batA.rotation.set(q*7,0,q*9)}if(ru>=.2&&ru<.45){P.hand2.position.x=-.15-Math.sin((ru-.2)/.25*Math.PI)*.35;limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}}}
  P.mf.visible=KC&&ks0?ks0.fl>.5:g.flash>0;P.mf.position.z=P.barrel.position.z-.25;if(g.flash>0)g.flash-=1/60;
 P.lap.visible=!!lpv;
  if(lpv){const L=g.lp,th=L.ph==='throw',u=th?clamp(L.t/.7,0,1):0,rise=th?1:clamp(L.t/.8,0,1),rs=rise*rise*(3-2*rise),tap=th?0:(rise<1?0:Math.abs(Math.sin(g.t*15))*.035),alt=Math.sin(g.t*15)>0?.04:-.04;
