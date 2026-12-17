@@ -145,7 +145,8 @@ const OPS=[
  {id:'ghost',name:'GHOST',hp:80,spd:1.18,rel:1,desc:'Fast and fragile.',col:'#37e6ff'},
  {id:'bulwark',name:'BULWARK',hp:140,spd:.86,rel:1,desc:'Slow and tough.',col:'#ff8a3d'},
  {id:'medic',name:'MEDIC',hp:100,spd:1,rel:1,desc:'Slowly regenerates.',col:'#7dff9a',regen:2.2},
- {id:'striker',name:'STRIKER',hp:100,spd:1.04,rel:.7,desc:'Fast reloads.',col:'#ffd84d'}];
+ {id:'striker',name:'STRIKER',hp:100,spd:1.04,rel:.7,desc:'Fast reloads.',col:'#ffd84d'},
+ {id:'berserker',name:'BERSERKER',hp:110,spd:1.02,rel:1,desc:'The lower your health, the more damage you deal (up to double).',col:'#ff2d4d',bsk:1,rk:30}];
 const WPN={
  smg:{n:'VX-9 SMG',cls:'SMG',pr:0,dmg:11,rate:.075,mag:30,rel:1.5,spr:.09,spd:760,rng:520,pel:1,auto:1,len:1,col:'#2b2b36',tr:'#fff2a0'},
  rifle:{n:'AR-4 Rifle',cls:'Assault',pr:0,dmg:20,rate:.12,mag:28,rel:1.9,spr:.04,spd:900,rng:760,pel:1,auto:1,len:1.1,col:'#2b2b36',tr:'#fff2a0'},
@@ -259,7 +260,7 @@ const KBL=[['fwd','Move forward'],['back','Move backward'],['left','Move left'],
 const normCode=c=>/^(Shift|Control|Alt)Right$/.test(c)?c.replace('Right','Left'):c;
 function kn(a){const c=KB[a]||'';return c==='Space'?'SPACE':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):c.replace('Left','').replace('Arrow','').toUpperCase()}
 let rebind=null;
-function fixCfg(){if(!GRENS[C.gt])C.gt='frag';SV.own.knife=1;if(!SV.own[C.mel]||MELS.indexOf(C.mel)<0)C.mel='knife';if(!SV.own[C.pri]||WPN[C.pri]===undefined||WPN[C.pri].sec)C.pri='rifle';if(!SV.own[C.sec]||!WPN[C.sec]||!WPN[C.sec].sec)C.sec='pistol';if(!MODES[C.mode])C.mode='tdm';C.tgt=clamp(C.tgt|0,0,MODES[C.mode].tg.length-1)}
+function fixCfg(){if(!OPS[C.op]||(OPS[C.op].rk&&rankOf(SV.xp).L<OPS[C.op].rk))C.op=0;if(!GRENS[C.gt])C.gt='frag';SV.own.knife=1;if(!SV.own[C.mel]||MELS.indexOf(C.mel)<0)C.mel='knife';if(!SV.own[C.pri]||WPN[C.pri]===undefined||WPN[C.pri].sec)C.pri='rifle';if(!SV.own[C.sec]||!WPN[C.sec]||!WPN[C.sec].sec)C.sec='pistol';if(!MODES[C.mode])C.mode='tdm';C.tgt=clamp(C.tgt|0,0,MODES[C.mode].tg.length-1)}
 if(!SV.skin.pants)SV.skin.pants=SKINS[0].pants;
 fixCfg();save();
 const cleanName=v=>(String(v||'').replace(/[^A-Za-z0-9_ ]/g,'').trim().slice(0,12)||'OPERATOR').toUpperCase();
@@ -373,7 +374,7 @@ else if(TAB==='squad')h+=squadHTML();
  else if(TAB==='ranks')h+=ranksHTML();
  else if(TAB==='online')h+=onlineHTML();
  else if(TAB==='load'){
-  h+=loadBar()+'<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>')).join('')+'</div>';
+  h+=loadBar()+'<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>(o.rk&&rankOf(SV.xp).L<o.rk?card('op',i,false,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i><i style="color:#ffd84d">&#128274; Requires rank Generale of the Army</i>','lock'):card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>'))).join('')+'</div>';
   h+='<div class="h2">PRIMARY</div><div class="grid">'+PRIM.map(k=>wCard(k,'pri',C.pri)).join('')+'</div>';
   h+='<div class="h2">SECONDARY</div><div class="grid">'+SECS.map(k=>wCard(k,'sec',C.sec)).join('')+'</div>';
   h+='<div class="h2">MELEE (3RD SLOT)</div><div class="grid">'+card('mel','knife',C.mel==='knife','<img class="wi" src="'+wIconURL('knife')+'" alt=""><b>Combat Knife</b><i>Click for a quick stab, aim and click for a heavy stab.</i><div class="st">Head 99 · Back 150 · Arms and legs 30 · Front 35 / 60</div>')+(SV.own.shield?card('mel','shield',C.mel==='shield','<img class="wi" src="'+wIconURL('shield')+'" alt=""><b>Riot Shield</b><i>Blocks bullets from the front while held (see through the tinted window). Click to bash. Stowed on your back it blocks bullets from behind.</i><div class="st">Bash 35 · aim does nothing · you move slower</div>'):card('goshop','shield',false,'<img class="wi" src="'+wIconURL('shield')+'" alt=""><b>Riot Shield</b><i>Blocks bullets from the front while held, from behind while on your back.</i><div class="st">Bash 35 · aim does nothing</div><span class="pr">LOCKED · '+WPN.shield.pr+'</span>','lock'))+(SV.own.c4?card('mel','c4',C.mel==='c4','<img class="wi" src="'+wIconURL('c4')+'" alt=""><b>C4 Satchels</b><i>Click throws a charge that sticks to walls and enemies and goes off when an enemy steps near it. Aim (right-click) pulls out the detonator: click-free, it blows every charge you placed.</i><div class="st">3 charges · blast 170 · ammo pickups restock</div>'):card('goshop','c4',false,'<img class="wi" src="'+wIconURL('c4')+'" alt=""><b>C4 Satchels</b><i>Throwable satchel charges with a detonator.</i><div class="st">3 charges · blast 170</div><span class="pr">LOCKED · '+WPN.c4.pr+'</span>','lock'))+'</div>';
@@ -554,7 +555,7 @@ function act1(a,v){
  if(a==='tab'){TAB=v;renderMenu();return}
  if(a==='goshop'){TAB='shop';renderMenu();return}
  if(a==='mode'){C.mode=v;C.tgt=Math.min(C.tgt,MODES[v].tg.length-1)}
- else if(a==='map')C.map=+v;else if(a==='dif')C.dif=+v;else if(a==='tgt')C.tgt=+v;else if(a==='op')C.op=+v;else if(a==='perk')C.perk=+v;else if(a==='gt'&&GRENS[v])C.gt=v;
+ else if(a==='map')C.map=+v;else if(a==='dif')C.dif=+v;else if(a==='tgt')C.tgt=+v;else if(a==='op'){const o=OPS[+v];if(o&&!(o.rk&&rankOf(SV.xp).L<o.rk))C.op=+v}else if(a==='perk')C.perk=+v;else if(a==='gt'&&GRENS[v])C.gt=v;
  else if(a==='pri'&&SV.own[v])C.pri=v;else if(a==='sec'&&SV.own[v])C.sec=v;else if(a==='mel'&&SV.own[v])C.mel=v;
  else if(a==='buy'){const w=WPN[v];if(w&&!SV.own[v]&&SV.cr>=w.pr){SV.cr-=w.pr;SV.own[v]=1;if(w.sec)C.sec=v;else if(w.melee)C.mel=v;else C.pri=v;snd(600,.15,'triangle',.07,400)}}
  else if(a==='skin'){Object.assign(SV.skin,SKINS[+v]);pvSkin()}
@@ -714,6 +715,7 @@ function achEnd(win,pl){if(SV.st.k>=100)ACH('kills100');if(SV.st.k>=1000)ACH('ki
 function hurt(t,d,by,k,fn){
  if(G.vote)return;
  if(by&&by.dmgM)d*=by.dmgM;
+ if(by&&by.op&&by.op.bsk&&by.maxhp>0&&d>0)d*=1+clamp(1-by.hp/by.maxhp,0,1);
  if(G.net){if(t.net){if(by===G.pl&&!t.dead&&d>0){bloodFx(t,d,by);if(S.hm)G.hm=.18;G.net.c.send('e',{k:'h',d:Math.round(d),w:k},t.net)}return}if(by.net&&!fn)return}
  if(t.dead||t.inv>0)return;if(d>0)bloodFx(t,d,by);t.hp-=d;t.flinch=.3;if(by.isP&&S.hm)G.hm=.18;
  if(t.isP){G.dmg=.45;G.dmgA=Math.atan2(by.y-t.y,by.x-t.x);G.shake=Math.max(G.shake,5);snd(120,.12,'sawtooth',.06,-60)}
