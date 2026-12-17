@@ -401,7 +401,7 @@ const NETB='wss://api.hpdvoid.com/ops/',APIB='https://api.hpdvoid.com';
 let SQ=null,SQMSG='',ONMSG='',SRVS=null,SQADD=false,SRVBUSY=0,SQU='';
 const acct=()=>{try{return{t:localStorage.getItem('vg_token'),u:localStorage.getItem('vg_user')}}catch(e){return{}}};
 const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const myInfo=()=>({op:C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel])?C.mel:'knife',gt:GRENS[C.gt]&&!(C.gt==='elec'&&!SV.own.elec)?C.gt:'frag',sk:SV.skin});
+const myInfo=()=>({op:C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel])?C.mel:'knife',gt:GRENS[C.gt]&&!(C.gt==='elec'&&!SV.own.elec)?C.gt:'frag',bd:badgeL(rankOf(SV.xp))+1,sk:SV.skin});
 function conn(room,grp,h){
  const a=acct();if(!a.t){h.err('Sign in on the Void Games home page first. Online play uses your hub account.');return null}
  let ws;try{ws=new WebSocket((window.__OPS_BASE||NETB)+room+'?t='+encodeURIComponent(a.t)+(grp?'&g='+grp:''))}catch(e){h.err('Could not connect.');return null}
@@ -475,7 +475,7 @@ function startOnline(id,follow){
 function cleanSk(k,d){const o={};for(const x of ['body','vest','helm','tone','gun','pants'])o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:d[x];return o}
 function netAdd(pr){
  const g=G,i=pr.info||{},op=clamp(i.op|0,0,OPS.length-1),pri=WPN[i.pri]&&!WPN[i.pri].sec&&!WPN[i.pri].melee?i.pri:'rifle',sec=WPN[i.sec]&&WPN[i.sec].sec?i.sec:'pistol';
- const p=newPlayer(pr.team,false,op,pri,sec,String(pr.name||'PLAYER').slice(0,14),g.ps.length);p.net=pr.id;p.gt=GRENS[i.gt]?i.gt:'frag';p.sk=cleanSk(i.sk,p.sk);p.w[2].k=MELS.includes(i.mel)?i.mel:'knife';p.w[2].ammo=WPN[p.w[2].k].mag||0;p.dead=0;p.inv=0;p._ik=JSON.stringify(pr.info||null);p.x=p.y=-5000;p.nx=null;
+ const p=newPlayer(pr.team,false,op,pri,sec,String(pr.name||'PLAYER').slice(0,14),g.ps.length);p.net=pr.id;p.bd=clamp((i.bd|0)-1,-1,30);p.gt=GRENS[i.gt]?i.gt:'frag';p.sk=cleanSk(i.sk,p.sk);p.w[2].k=MELS.includes(i.mel)?i.mel:'knife';p.w[2].ammo=WPN[p.w[2].k].mag||0;p.dead=0;p.inv=0;p._ik=JSON.stringify(pr.info||null);p.x=p.y=-5000;p.nx=null;
  if(g.mode==='gg'){p.lad=(g.net.lad&&g.net.lad[pr.id])|0;setWeapon(p,LAD[Math.min(p.lad,LAD.length-1)])}
  g.ps.push(p);p.mesh=pmodel(p);MAPG.add(p.mesh);g.net.rem[pr.id]=p;return p}
 function netDel(p){if(G.mode==='gg'){(G.net.lad=G.net.lad||{})[p.net]=p.lad}if(p.mesh)MAPG.remove(p.mesh);G.ps=G.ps.filter(q=>q!==p);delete G.net.rem[p.net]}
@@ -565,7 +565,7 @@ function act1(a,v){
  else if(a==='map')C.map=+v;else if(a==='dif')C.dif=+v;else if(a==='tgt')C.tgt=+v;else if(a==='op'){const o=OPS[+v];if(o&&!(o.rk&&rankOf(SV.xp).L<o.rk))C.op=+v}else if(a==='perk')C.perk=+v;else if(a==='gt'&&GRENS[v])C.gt=v;
  else if(a==='pri'&&SV.own[v])C.pri=v;else if(a==='sec'&&SV.own[v])C.sec=v;else if(a==='mel'&&SV.own[v])C.mel=v;
  else if(a==='buy'){const w=WPN[v]||GRENS[v];if(w&&!SV.own[v]&&SV.cr>=w.pr){SV.cr-=w.pr;SV.own[v]=1;if(GRENS[v])C.gt=v;else if(w.sec)C.sec=v;else if(w.melee)C.mel=v;else C.pri=v;snd(600,.15,'triangle',.07,400)}}
- else if(a==='badge'){const r=rankOf(SV.xp);if(+v<=r.L)SV.bd=+v}
+ else if(a==='badge'){const r=rankOf(SV.xp);if(+v<=r.L){SV.bd=+v;if(typeof pvSkin==='function'&&pvS)pvSkin()}}
  else if(a==='skin'){Object.assign(SV.skin,SKINS[+v]);pvSkin()}
  else if(a==='rand'){const h=()=>'#'+[0,0,0].map(()=>(Math.random()*200+30|0).toString(16).padStart(2,'0')).join('');SV.skin.body=h();SV.skin.vest=h();SV.skin.helm=h();SV.skin.pants=h();SV.skin.gun=h();pvSkin()}
  else if(a==='reset'){if(confirm('Reset credits, unlocks, skins and settings on this device?')){const d=defSave();for(const k in d){if(typeof d[k]==='object'&&!Array.isArray(d[k])){for(const x in SV[k])delete SV[k][x];Object.assign(SV[k],d[k])}else SV[k]=d[k]}applySet();pvSkin()}}
@@ -605,7 +605,7 @@ function pvAttach(){
   pvS=new THREE.Scene();pvS.add(new THREE.HemisphereLight(0xcbbfff,0x3a2a6b,1.1));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(2,4,3);pvS.add(dl);
   pvC=new THREE.PerspectiveCamera(32,260/340,.1,50);pvC.position.set(0,1.0,4.6);pvC.lookAt(0,.9,0)}
  box.appendChild(pvCanvas);pvSkin()}
-function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,shield:C.mel==='shield'&&!!SV.own.shield,vestGlow:SV.skin.vest});pvS.add(pvRig.g)}
+function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,shield:C.mel==='shield'&&!!SV.own.shield,vestGlow:SV.skin.vest,badge:badgeL(rankOf(SV.xp))});pvS.add(pvRig.g)}
 function pvLoop(t){requestAnimationFrame(pvLoop);if(TAB!=='cust'||$('menu').classList.contains('hide')||!pvRig)return;pvT+=.016;if(!pvDrag){pvIdle+=.016;if(pvIdle>2.5)pvA+=.016*.7}pvRig.g.rotation.y=pvA;animRig(pvRig,{pk:C.pri,sc:C.sec,mk:(C.mel==='shield'&&SV.own.shield)?'shield':'knife',cur:1,ph:pvT*5,sp:2.2+Math.sin(pvT*.5)*2.2,t:pvT,rec:Math.max(0,Math.sin(pvT*2.6)-.9)*8,fall:0,rel:0,fl:0});pvRig.gun.visible=false;pvRig.knife.visible=false;if(pvRig.hp)pvRig.hp.visible=pvRig.hs.visible=pvRig.hk.visible=false;if(pvRig.shield)pvRig.shield.visible=false;pvRig.arms.forEach((m,i)=>{m.up.rotation.set(0,0,.12+Math.sin(pvT*1.6+i*3)*.03);m.el.rotation.z=.18});pvR.render(pvS,pvC)}
 /* ---------- game ---------- */
 const keys={},mouse={x:0,y:0,down:false,right:false},touch={crouch:false,fire:null,mv:null,aim:null,mvO:{x:0,y:0},aimO:{x:0,y:0}};
@@ -1222,6 +1222,7 @@ function mkKnife(){
  const pom=new THREE.Mesh(new THREE.BoxGeometry(.06,.07,.025),mat(0x8a8fa0));pom.position.z=.17;g.add(pom);
  return g}
 const bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),sph=new THREE.SphereGeometry(1,12,10),cube=new THREE.BoxGeometry(1,1,1);
+const BTX={};
 function rig(o){
  const g=new THREE.Group(),hips=new THREE.Group();hips.position.y=.95;g.add(hips);
  const M=(c,e,ei)=>mat(new THREE.Color(c).getHex(),e?new THREE.Color(e).getHex():0,ei);
@@ -1233,6 +1234,7 @@ function rig(o){
  const torso=new THREE.Group();hips.add(torso);
  const chest=new THREE.Mesh(bx(.36,.6,.54),M(o.body));chest.position.y=.34;torso.add(chest);
  const vest=new THREE.Mesh(bx(.4,.34,.58),M(o.vest,o.vestGlow||o.vest,o.vestGlow?.5:.3));vest.position.y=.42;torso.add(vest);
+ if(o.badge>=0){const L=o.badge|0;let tx=BTX[L];if(!tx){tx=BTX[L]=new THREE.TextureLoader().load(rankIcon(L));tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false}const bd=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));bd.rotation.y=Math.PI/2;bd.position.set(.206,.42,-.12);torso.add(bd)}
  const belt=new THREE.Mesh(bx(.38,.08,.56),M('#101018'));belt.position.y=.06;torso.add(belt);
  const head=new THREE.Group();head.position.y=.7;torso.add(head);
  const hm=new THREE.Mesh(bx(.28,.3,.28),M(o.tone));hm.position.y=.17;head.add(hm);
@@ -1282,7 +1284,7 @@ function animRig(r,a){
  if(a.pk){const up=(h,k,sc)=>{const w=WPN[k];if(!w)return;if(h.userData.k!==k){h.userData.k=k;const L=Math.min(w.len,1.25)*sc;h.userData.b.scale.x=L;h.userData.b.position.x=L/2;h.userData.b.material=mat(new THREE.Color(w.col).getHex())}};
   r.hp.visible=a.cur!==0;r.hs.visible=a.cur!==1;r.hk.visible=a.mk==='knife'&&a.cur!==2;up(r.hp,a.pk,.5);up(r.hs,a.sc,.7)}r.gun.position.x=r.knife.position.x=.42+(a.stab||0)*.4;r.torso.rotation.z-=(a.stab||0)*.12}
 
-function pmodel(p){const r=rig({body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;return g}
+function pmodel(p){const r=rig({badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;return g}
 function initGL(){
  if(R3||!THREE_OK)return;
  R3=new THREE.WebGLRenderer({canvas:glc,antialias:true});R3.setPixelRatio(Math.min(DPR,1.5)*S.scale/100);R3.setSize(W,H,false);
