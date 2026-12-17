@@ -202,8 +202,8 @@ const MAPS=[
  {name:'REACTOR',w:1600,h:1600,r:[[700,700,200,200],[300,300,200,60],[1100,300,200,60],[300,1240,200,60],[1100,1240,200,60],[300,300,60,200],[1240,300,60,200],[300,1100,60,200],[1240,1100,60,200],[760,300,80,200],[760,1100,80,200],[300,760,200,80],[1100,760,200,80]]},
  {name:'THE YARD',w:2000,h:1100,r:[[500,300,60,500],[1440,300,60,500],[900,150,200,60],[900,890,200,60],[960,480,80,140],[650,520,120,60],[1230,520,120,60],[250,150,160,60],[1590,890,160,60],[250,890,160,60],[1590,150,160,60]]},
  {name:'VOID TEMPLE',w:1900,h:1400,r:[[860,560,180,280],[400,300,60,300],[400,800,60,300],[1440,300,60,300],[1440,800,60,300],[600,200,200,50],[1100,200,200,50],[600,1150,200,50],[1100,1150,200,50],[650,620,100,160],[1150,620,100,160],[150,150,120,120],[1630,150,120,120],[150,1130,120,120],[1630,1130,120,120],[920,300,60,100],[920,1000,60,100]]}];
-const BRMAP=(()=>{let r=1234567;const rd=()=>{r=(r*9301+49297)%233280;return r/233280};const w=3200,h=2400,R=[];let n=0;
- while(R.length<46&&n<3000){n++;const bw=(70+rd()*200)|0,bh=(60+rd()*170)|0,x=(120+rd()*(w-240-bw))|0,y=(120+rd()*(h-240-bh))|0;if(R.every(b=>x>b[0]+b[2]+130||x+bw<b[0]-130||y>b[1]+b[3]+130||y+bh<b[1]-130))R.push([x,y,bw,bh])}
+const BRMAP=(()=>{let r=1234567;const rd=()=>{r=(r*9301+49297)%233280;return r/233280};const w=5200,h=3800,R=[];let n=0;
+ while(R.length<110&&n<9000){n++;const bw=(70+rd()*200)|0,bh=(60+rd()*170)|0,x=(120+rd()*(w-240-bw))|0,y=(120+rd()*(h-240-bh))|0;if(R.every(b=>x>b[0]+b[2]+130||x+bw<b[0]-130||y>b[1]+b[3]+130||y+bh<b[1]-130))R.push([x,y,bw,bh])}
  return{name:'THE WASTES',w,h,r:R}})();
 
 const ONMAPS=MAPS.length;
@@ -226,14 +226,14 @@ function roomOf(x,y){const M=G.M;if(!M.nav)return -1;for(let i=0;i<M.rm.length;i
 function nearBoat(p){const M=G.M;if(!M.nav||!p.sw||p.dep>2)return -1;for(let i=0;i<M.bt.length;i++)if(inR(p.x,p.y,M.bt[i],60))return i;return -1}
 function nearSub(p){const M=G.M;if(!M.nav||!p.sw||p.dep<2.2)return -1;for(let i=0;i<M.sb.length;i++)if(inR(p.x,p.y,M.sb[i],50))return i;return -1}
 function hatchOf(i){const r=G.M.rm[i];return[r[0]+r[2]-35,r[1]+r[3]/2]}
-const ZPH=[{w:50,s:45,r:1100,d:2},{w:35,s:35,r:720,d:4},{w:30,s:30,r:440,d:6},{w:25,s:25,r:230,d:9},{w:20,s:20,r:90,d:14},{w:12,s:15,r:0,d:22}];
+const ZPH=[{w:55,s:55,r:1760,d:2},{w:40,s:42,r:1150,d:4},{w:34,s:36,r:700,d:6},{w:28,s:30,r:370,d:9},{w:22,s:24,r:145,d:14},{w:12,s:16,r:0,d:22}];
 const DIFF=[{n:'EASY',aim:.35,react:.55,spd:.85},{n:'NORMAL',aim:.2,react:.3,spd:1},{n:'HARD',aim:.09,react:.15,spd:1.1}];
 const MODES={
  tdm:{n:'TEAM DEATHMATCH',d:'4 v 4. First team to the kill target wins.',tg:[15,25,40,0],unit:'KILLS'},
  ffa:{n:'FREE FOR ALL',d:'Everyone for themselves. 8 players, first to the target.',tg:[10,15,25,0],unit:'KILLS'},
  gg:{n:'GUN GAME',d:'Every kill upgrades your weapon. Finish the 11 weapon ladder, ending with a knife kill.',tg:[11],unit:'WEAPONS'},
  sv:{n:'SURVIVAL',d:'You and 3 allies against waves of hostiles. 3 lives.',tg:[5,10,15,0],unit:'WAVES'},
- br:{n:'BATTLE ROYALE',d:'12 fighters, one winner. Start with an SMG, loot weapons, stay inside the shrinking storm. Last one alive wins.',tg:[0],unit:'ALIVE'}};
+ br:{n:'BATTLE ROYALE',d:'16 fighters on a huge map, one winner. Start with an SMG, loot weapons, stay inside the shrinking storm. Last one alive wins.',tg:[0],unit:'ALIVE'}};
 const SKINS=[
  {n:'Void Blue',body:'#37e6ff',vest:'#1b3a6b',helm:'#1b1b26',tone:'#d7a47a',pants:'#23233a',gun:'#2b2b36'},
  {n:'Ember',body:'#ff8a3d',vest:'#5a1a0a',helm:'#2a1a12',tone:'#b87a52',pants:'#3a2418',gun:'#4a2a1a'},
@@ -624,7 +624,7 @@ function spawn(p){const M=G.M,m=G.mode,wide=m==='ffa'||m==='gg';let x,y,n=0;cons
 function dropGun(p,slot){const g=G;if(!g||g.mode==='gg')return;const w=p.w[slot===undefined?p.cur:slot];if(!w||!WPN[w.k]||WPN[w.k].melee)return;g.wd.push({x:p.x,y:p.y,k:w.k,ammo:w.ammo,res:w.res,t:60,a:Math.random()*6.28});if(g.wd.length>(g.mode==='br'?200:40))g.wd.shift()}
 function takeGun(p,i){const d=G.wd.splice(i,1)[0],W2=WPN[d.k],slot=W2.sec?1:0,old=p.w[slot];if(old.k!==d.k)dropGun(p,slot);p.w[slot]={k:d.k,ammo:d.ammo,res:d.res};if(p.isP||slot===0){p.cur=slot;p.rel=0;p.swapT=.3}if(p.isP){G.banner={t:1.5,txt:'PICKED UP '+W2.n.toUpperCase()};snd(520,.1,'triangle',.06,200)}}
 function lootWeapon(){const M=G.M;let x,y,n=0;do{x=rnd(60,M.w-60);y=rnd(60,M.h-60);n++}while(solidAt(x,y,20)&&n<60);const A=PRIM.concat(SECS).filter(k=>k!=='smg').sort(BYPOW),k=A[Math.floor(Math.pow(Math.random(),1.6)*A.length)];G.wd.push({x,y,k,ammo:WPN[k].mag,res:WPN[k].sec?0:WPN[k].mag*2,t:1e9,a:rnd(0,6.28)})}
-function brZoneInit(M){const z={cx:M.w/2+rnd(-300,300),cy:M.h/2+rnd(-250,250),r:2300,ph:0,mode:'wait',t:ZPH[0].w,tick:.5};brNext(z);return z}
+function brZoneInit(M){const z={cx:M.w/2+rnd(-500,500),cy:M.h/2+rnd(-400,400),r:3600,ph:0,mode:'wait',t:ZPH[0].w,tick:.5};brNext(z);return z}
 function brNext(z){const P=ZPH[z.ph],an=rnd(0,6.283),off=Math.max(0,z.r-P.r)*.65*Math.random();z.nr=P.r;z.nx=z.cx+Math.cos(an)*off;z.ny=z.cy+Math.sin(an)*off}
 function stormHit(p,d){if(p.dead>0||p.inv>0)return;p.hp-=d;p.flinch=.3;p.storm=.7;if(p.isP){G.dmg=Math.max(G.dmg,.25);G.shake=Math.max(G.shake,2)}
  if(p.hp<=0){p.hp=0;p.dead=3;p.deaths++;dropGun(p);p.place=G.ps.filter(q=>q.dead<=0).length+1;G.feed.push({t:4,a:'THE STORM',b:p.name,at:false,bt:p.team,k:'storm'});if(G.feed.length>5)G.feed.shift();G.tk++;lapCheck()}}
@@ -648,13 +648,13 @@ function start(on){
  const mk=(team,i)=>{const p=mkBot(team,names[i%names.length],i,mode);G.ps.push(p)};
  if(on){}
  else if(mode==='tdm'){for(let i=0;i<3;i++)mk(0,i);for(let i=0;i<4;i++)mk(1,i+3)}
- else if(mode==='br'){for(let i=1;i<12;i++)mk(i,i)}
+ else if(mode==='br'){for(let i=1;i<16;i++)mk(i,i)}
  else if(mode==='ffa'||mode==='gg'){for(let i=1;i<8;i++)mk(i,i)}
  else{for(let i=0;i<3;i++)mk(0,i)}
  G.ps.forEach(p=>spawn(p));
- for(let i=0;i<(mode==='br'?30:6);i++)dropPickup();
+ for(let i=0;i<(mode==='br'?60:6);i++)dropPickup();
  if(M.nav)M.rm.forEach(r=>{G.pk.push({x:r[0]+r[2]/2,y:r[1]+45,k:'hp'},{x:r[0]+r[2]/2,y:r[1]+r[3]-45,k:'ammo'})});
- if(mode==='br'){G.zn=brZoneInit(M);for(let i=0;i<80;i++)lootWeapon();G.banner={t:4,txt:'BATTLE ROYALE: loot weapons, stay inside the circle'}}
+ if(mode==='br'){G.zn=brZoneInit(M);for(let i=0;i<200;i++)lootWeapon();G.banner={t:4,txt:'BATTLE ROYALE: loot weapons, stay inside the circle'}}
  build3d();yaw=(on&&mode==='ffa')||(on&&mode==='gg')?rnd(0,6.28):(pl.team?Math.PI:0);pitch=0;
  hideAll();snd(300,.2,'triangle',.06,300);grab()}
 function angD(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))}
