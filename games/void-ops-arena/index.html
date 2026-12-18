@@ -408,6 +408,7 @@ else if(TAB==='squad')h+=squadHTML();
   const sk=SV.skin,cp=(k,l)=>'<div class="srow"><span>'+l+'</span><input type="color" data-s="'+k+'" value="'+sk[k]+'"></div>';
   h+='<div class="cust"><div class="pv" id="pvBox"></div><div class="opt"><div class="h2">CALLSIGN</div><div class="srow"><span>Username</span><input type="text" id="nameIn" maxlength="12" value="'+SV.name+'" autocomplete="off" spellcheck="false"></div>'
    +'<div class="h2">PRESETS</div><div class="sw">'+SKINS.map((s,i)=>'<span data-a="skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.pants+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
+   +'<div class="h2">MASK</div><div class="grid">'+[['None','Bare face'],['Tactical mask','Black cloth over the nose and mouth'],['Skull mask','Bone pattern over the lower face'],['Gas mask','Eye lenses and twin filters']].map((m,i)=>card('mask',i,(SV.skin.mask|0)===i,'<b>'+m[0]+'</b><i>'+m[1]+'</i>')).join('')+'</div>'
    +'<div class="h2">RANK BADGE</div><div class="help">Pick which rank badge you show. You can use any badge from a rank you have reached.</div><div class="grid">'+(()=>{const r=rankOf(SV.xp),cur=badgeL(r),o=[card('badge',-1,!(SV.bd>=0&&SV.bd<=r.L),'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(r.L)+'" alt=""><b>Current rank</b><i>Always your newest badge</i>')];for(let L=0;L<31;L++)o.push(L>r.L?card('badge',L,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>Locked</i>','lock'):card('badge',L,SV.bd===L,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b>'));return o.join('')})()+'</div>'
    +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('helm','Helmet')+cp('pants','Pants')+cp('tone','Skin tone')+cp('gun','Weapon camo')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
  else h+='<div class="h2">SETTINGS</div>'+setRows()+'<div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
@@ -489,7 +490,7 @@ function startOnline(id,follow){
  const c=conn(id,SQ?SQ.code:'',{open:cc=>{ONMSG='';if(!follow&&SQ&&SQ.c.lead===SQ.c.id)SQ.c.send('e',{k:'go',srv:id});start({srv:id,c:cc,mode:OMODE[id.replace(/\d+$/,'')]||'ffa',map:(+id.slice(-1)-1)%ONMAPS,team:cc.team,name:a.u||SV.name})},
   peers:()=>netSync(),s:(f,d)=>netSnap(f,d),e:(f,d)=>netEv(f,d),err:m=>{ONMSG=m;if(G&&G.online)netLost(m);else renderMenu()},close:cc=>{if(G&&G.net&&G.net.c===cc&&!G.over)netLost('Disconnected from the server.');else if(!cc.open){ONMSG='Could not join '+id.toUpperCase()+' (server full, or sign-in expired).';SRVS=null;renderMenu()}}});
  if(!c)renderMenu()}
-function cleanSk(k,d){const o={};for(const x of ['body','vest','helm','tone','gun','pants'])o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:d[x];return o}
+function cleanSk(k,d){const o={};for(const x of ['body','vest','helm','tone','gun','pants'])o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:d[x];o.mask=k&&k.mask>=1&&k.mask<=3?k.mask|0:0;return o}
 function netAdd(pr){
  const g=G,i=pr.info||{},op=clamp(i.op|0,0,OPS.length-1),pri=WPN[i.pri]&&!WPN[i.pri].sec&&!WPN[i.pri].melee?i.pri:'rifle',sec=WPN[i.sec]&&WPN[i.sec].sec?i.sec:'pistol';
  const p=newPlayer(pr.team,false,op,pri,sec,String(pr.name||'PLAYER').slice(0,14),g.ps.length);p.net=pr.id;p.bd=clamp((i.bd|0)-1,-1,30);p.gt=GRENS[i.gt]?i.gt:'frag';p.sk=cleanSk(i.sk,p.sk);p.w[2].k=MELS.includes(i.mel)?i.mel:'knife';p.w[2].ammo=WPN[p.w[2].k].mag||0;p.dead=0;p.inv=0;p._ik=JSON.stringify(pr.info||null);p.x=p.y=-5000;p.nx=null;
@@ -585,6 +586,7 @@ function act1(a,v){
  else if(a==='buy'){const w=WPN[v]||GRENS[v];if(w&&!SV.own[v]&&SV.cr>=w.pr){SV.cr-=w.pr;SV.own[v]=1;if(GRENS[v])C.gt=v;else if(w.sec)C.sec=v;else if(w.melee)C.mel=v;else C.pri=v;snd(600,.15,'triangle',.07,400)}}
  else if(a==='buyb'){const b=BUNDLES[+v];if(b){const c=bCost(b);if(c>0&&SV.cr>=c){SV.cr-=c;for(const k of bItems(b))SV.own[k]=1;snd(600,.15,'triangle',.07,400);quitToast('BUNDLE UNLOCKED',b.n)}}}
  else if(a==='badge'){const r=rankOf(SV.xp);if(+v<=r.L){SV.bd=+v;if(typeof pvSkin==='function'&&pvS)pvSkin()}}
+ else if(a==='mask'){SV.skin.mask=Math.max(0,Math.min(3,+v|0));pvSkin()}
  else if(a==='skin'){Object.assign(SV.skin,SKINS[+v]);pvSkin()}
  else if(a==='rand'){const h=()=>'#'+[0,0,0].map(()=>(Math.random()*200+30|0).toString(16).padStart(2,'0')).join('');SV.skin.body=h();SV.skin.vest=h();SV.skin.helm=h();SV.skin.pants=h();SV.skin.gun=h();pvSkin()}
  else if(a==='reset'){if(confirm('Reset credits, unlocks, skins and settings on this device?')){const d=defSave();for(const k in d){if(typeof d[k]==='object'&&!Array.isArray(d[k])){for(const x in SV[k])delete SV[k][x];Object.assign(SV[k],d[k])}else SV[k]=d[k]}applySet();pvSkin()}}
@@ -625,7 +627,7 @@ function pvAttach(){
   pvS=new THREE.Scene();pvS.add(new THREE.HemisphereLight(0xcbbfff,0x3a2a6b,1.1));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(2,4,3);pvS.add(dl);
   pvC=new THREE.PerspectiveCamera(32,260/340,.1,50);pvC.position.set(0,1.0,4.6);pvC.lookAt(0,.9,0)}
  box.appendChild(pvCanvas);pvSkin()}
-function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,shield:C.mel==='shield'&&!!SV.own.shield,vestGlow:SV.skin.vest,badge:badgeL(rankOf(SV.xp))});pvS.add(pvRig.g)}
+function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({mask:SV.skin.mask|0,body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,shield:C.mel==='shield'&&!!SV.own.shield,vestGlow:SV.skin.vest,badge:badgeL(rankOf(SV.xp))});pvS.add(pvRig.g)}
 function pvLoop(t){requestAnimationFrame(pvLoop);if(TAB!=='cust'||$('menu').classList.contains('hide')||!pvRig)return;pvT+=.016;if(!pvDrag){pvIdle+=.016;if(pvIdle>2.5)pvA+=.016*.7}pvRig.g.rotation.y=pvA;animRig(pvRig,{pk:C.pri,sc:C.sec,mk:(C.mel==='shield'&&SV.own.shield)?'shield':'knife',cur:1,ph:pvT*5,sp:2.2+Math.sin(pvT*.5)*2.2,t:pvT,rec:Math.max(0,Math.sin(pvT*2.6)-.9)*8,fall:0,rel:0,fl:0});pvRig.gun.visible=false;pvRig.knife.visible=false;if(pvRig.hp)pvRig.hp.visible=pvRig.hs.visible=pvRig.hk.visible=false;if(pvRig.shield)pvRig.shield.visible=false;pvRig.arms.forEach((m,i)=>{m.up.rotation.set(0,0,.12+Math.sin(pvT*1.6+i*3)*.03);m.el.rotation.z=.18});pvR.render(pvS,pvC)}
 /* ---------- game ---------- */
 const keys={},mouse={x:0,y:0,down:false,right:false},touch={crouch:false,fire:null,mv:null,aim:null,mvO:{x:0,y:0},aimO:{x:0,y:0}};
@@ -633,7 +635,7 @@ let isTouch=false;
 const teamHue=t=>t===0?'#4da6ff':t===1?'#ff4d6a':'hsl('+((t*47)%360)+',80%,60%)';
 function newPlayer(team,isP,op,pri,sec,name,idx){
  const o=OPS[op],pk=isP?C.perk:-1,fx=isP?rankFx(rankOf(SV.xp).L):null,mh=Math.round((o.hp+(pk===1?30:0))*(fx?fx.hp:1));
- const sk=isP?{body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants}:{body:o.col,vest:'#222',helm:'#1b1b26',pants:'#23233a',tone:['#d7a47a','#b87a52','#f0c8a0','#8a5a3a'][idx%4],gun:'#111114'};
+ const sk=isP?{body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,mask:SV.skin.mask|0}:{mask:(()=>{const r=Math.random();return r<.45?0:r<.7?1:r<.85?2:3})(),body:o.col,vest:'#222',helm:'#1b1b26',pants:'#23233a',tone:['#d7a47a','#b87a52','#f0c8a0','#8a5a3a'][idx%4],gun:'#111114'};
  return{team,isP,gt:isP?(GRENS[C.gt]?C.gt:'frag'):['frag','frag','flash','smoke','molo','elec'][idx%6],op:o,perk:pk,dmgM:fx?fx.dmg:1,rkSlow:fx?fx.slow:false,streak:0,ks:[],ping:0,x:0,y:0,vx:0,vy:0,r:13,hp:mh,maxhp:mh,ang:0,dead:0,kills:0,deaths:0,lad:0,
   w:[{k:pri,ammo:WPN[pri].mag,res:WPN[pri].mag*3},{k:sec,ammo:WPN[sec].mag,res:0},{k:isP&&MELS.includes(C.mel)&&SV.own[C.mel]?C.mel:'knife',ammo:isP&&C.mel==='c4'&&SV.own.c4?WPN.c4.mag:isP&&C.mel==='eknife'&&SV.own.eknife?1:0,res:0}],stabT:0,stabH:0,bq:0,bt:0,z:0,vz:0,cr:0,crT:0,slide:0,slCd:0,sdx:0,sdy:0,cur:0,cd:0,rel:0,gren:2,dash:0,dashT:0,surge:0,charge:0,name,sk,mesh:null,fl:0,flinch:0,swapT:0,
   ai:{t:0,tx:0,ty:0,tgt:null,see:0,strafe:1,sT:0,wander:0}}}
@@ -1358,7 +1360,7 @@ function rig(o){
  E(.115,.085,.115,M(SK),.03,.11,0);                   // lower face
  E(.05,.05,.1,M(SK),.115,.085,0);                     // chin
  for(const e of [-1,1]){
-  E(.04,.04,.04,M(SK),.115,.14,e*.085);              // cheek
+  if(!(o.mask|0))E(.04,.04,.04,M(SK),.115,.14,e*.085);              // cheek
   E(.018,.014,.03,new THREE.MeshBasicMaterial({color:0xf2f2f0}),.141,.215,e*.058);   // eye white
   E(.009,.011,.015,new THREE.MeshBasicMaterial({color:0x1b2430}),.148,.215,e*.058);   // iris
   const br=new THREE.Mesh(bx(.012,.014,.056),M(HAIR));br.position.set(.142,.248,e*.06);br.rotation.x=e*.12;head.add(br);
@@ -1369,6 +1371,12 @@ function rig(o){
  const mo=new THREE.Mesh(bx(.012,.012,.07),M(sdk));mo.position.set(.138,.095,0);head.add(mo);
  const lp=new THREE.Mesh(bx(.014,.014,.06),M(lip));lp.position.set(.139,.082,0);head.add(lp);
  E(.15,.07,.145,M(HAIR),-.02,.22,0);                  // hair under the helmet
+const mk=o.mask|0;
+ if(mk){const MB=M(mk===3?'#2a2f2a':'#16161d'),WH=new THREE.MeshBasicMaterial({color:0xe8e8e0});
+  if(mk===1||mk===2){E(.125,.095,.125,MB,.035,.112,0);E(.05,.06,.115,MB,.1,.17,0);const bar=new THREE.Mesh(bx(.012,.012,.2),MB);bar.position.set(0,.22,0);head.add(bar)}
+  if(mk===1){const sm=new THREE.Mesh(bx(.01,.06,.1),M('#2a2a34'));sm.position.set(.147,.1,0);head.add(sm)}
+  if(mk===2){const tt=new THREE.Mesh(bx(.012,.03,.1),WH);tt.position.set(.15,.092,0);head.add(tt);for(let q=-2;q<=2;q++){const t2=new THREE.Mesh(bx(.014,.036,.006),MB);t2.position.set(.151,.092,q*.02);head.add(t2)}for(const e of [-1,1]){const nh=new THREE.Mesh(bx(.012,.03,.02),WH);nh.position.set(.151,.158,e*.012);head.add(nh);const cb=new THREE.Mesh(bx(.012,.05,.03),WH);cb.position.set(.14,.13,e*.075);head.add(cb)}}
+  if(mk===3){E(.13,.17,.145,MB,.02,.15,0);const GL=new THREE.MeshBasicMaterial({color:0x5ad2e8,transparent:true,opacity:.8});for(const e of [-1,1]){const lens=new THREE.Mesh(cy(.04,.04,.03,12),GL);lens.rotation.z=Math.PI/2;lens.position.set(.155,.215,e*.06);head.add(lens);const fl=new THREE.Mesh(cy(.04,.04,.07,10),M('#3a4038'));fl.rotation.z=Math.PI/2;fl.position.set(.1,.075,e*.1);head.add(fl);const cap=new THREE.Mesh(cy(.032,.032,.02,10),M('#1a1c1a'));cap.rotation.z=Math.PI/2;cap.position.set(.14,.075,e*.1);head.add(cap)}const sn=new THREE.Mesh(cy(.04,.05,.06,10),M('#2a2f2a'));sn.rotation.z=Math.PI/2;sn.position.set(.165,.115,0);head.add(sn)}}
  const helm=new THREE.Mesh(sph,M(o.helm));helm.scale.set(.185,.15,.176);helm.position.set(-.006,.285,0);head.add(helm);
  const hb=new THREE.Mesh(cy(.168,.17,.05,14),M(o.helm));hb.position.set(-.006,.245,0);head.add(hb);
  const nape=new THREE.Mesh(bx(.07,.09,.26),M(o.helm));nape.position.set(-.16,.2,0);nape.rotation.z=.25;head.add(nape);
@@ -1435,7 +1443,7 @@ function animRig(r,a){
  if(a.pk){const up=(h,k,sc)=>{const w=WPN[k];if(!w)return;if(h.userData.k!==k){h.userData.k=k;const L=Math.min(w.len,1.25)*sc;h.userData.b.scale.x=L;h.userData.b.position.x=L/2;h.userData.b.material=mat(new THREE.Color(w.col).getHex())}};
   r.hp.visible=a.cur!==0;r.hs.visible=a.cur!==1;r.hk.visible=a.mk==='knife'&&a.cur!==2;up(r.hp,a.pk,.5);up(r.hs,a.sc,.7)}r.gun.position.x=r.knife.position.x=.42+(a.stab||0)*.4;r.torso.rotation.z-=(a.stab||0)*.12}
 
-function pmodel(p){const r=rig({badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;return g}
+function pmodel(p){const r=rig({mask:p.sk.mask|0,badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;return g}
 function initGL(){
  if(R3||!THREE_OK)return;
  R3=new THREE.WebGLRenderer({canvas:glc,antialias:true});R3.setPixelRatio(Math.min(DPR,1.5)*S.scale/100);R3.setSize(W,H,false);
