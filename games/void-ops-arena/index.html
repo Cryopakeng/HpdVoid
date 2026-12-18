@@ -1326,6 +1326,16 @@ function mkKnife(){
  return g}
 const bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),sph=new THREE.SphereGeometry(1,12,10),cube=new THREE.BoxGeometry(1,1,1);
 const BTX={};
+let HEADG=null;function headGeo(){if(HEADG)return HEADG;const g=new THREE.SphereGeometry(1,24,18),p=g.attributes.position,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const jw=sm((y+1)/1.25);               // 0 at the chin, 1 above the jaw line
+  const sx=.6+.4*jw,sz=.6+.4*jw;       // narrower toward the chin
+  x*=sx*(x>0?(.9+.1*jw):1);z*=sz;
+  if(y<-.2)z*=.9+.1*sm((y+1)/.8);          // squarer jaw
+  if(x>0&&y>-.1&&y<.5)x*=.96;               // flatter face plane
+  if(x<0&&y>-.2)x*=1.05;                    // back of the skull
+  p.setXYZ(i,x,y,z)}
+ g.computeVertexNormals();return HEADG=g}
 function rig(o){
  const g=new THREE.Group(),hips=new THREE.Group();hips.position.y=.95;g.add(hips);
  const M=(c,e,ei)=>mat(new THREE.Color(c).getHex(),e?new THREE.Color(e).getHex():0,ei);
@@ -1357,11 +1367,9 @@ function rig(o){
  const head=new THREE.Group();head.position.y=.64;torso.add(head);
  const skc=new THREE.Color(SK),sdk=skc.clone().multiplyScalar(.72).getStyle(),lip=skc.clone().lerp(new THREE.Color('#b0504a'),.45).getStyle(),hh=((SK.charCodeAt(2)||0)+(SK.charCodeAt(4)||0))%4,HAIR=o.hair||['#1a1410','#3a2a1a','#6a4a28','#0e0e10'][hh],E=(sx,sy,sz,mt,x,y,z)=>{const m=new THREE.Mesh(sph,mt);m.scale.set(sx,sy,sz);m.position.set(x,y,z);head.add(m);return m};
  const nk=new THREE.Mesh(cy(.06,.07,.08,10),M(SK));nk.position.y=.01;head.add(nk);
- E(.148,.168,.138,M(SK),0,.2,0);                      // skull
- E(.115,.085,.115,M(SK),.03,.11,0);                   // lower face
- E(.05,.05,.1,M(SK),.115,.085,0);                     // chin
+ {const hmh=new THREE.Mesh(headGeo(),M(SK));hmh.scale.set(.152,.185,.142);hmh.position.set(.005,.205,0);head.add(hmh)}   // head shape
  for(const e of [-1,1]){
-  E(.018,.014,.03,new THREE.MeshBasicMaterial({color:0xf2f2f0}),.141,.215,e*.058);   // eye white
+  E(.018,.014,.03,new THREE.MeshBasicMaterial({color:0xf2f2f0}),.145,.215,e*.058);   // eye white
   E(.009,.011,.015,new THREE.MeshBasicMaterial({color:0x1b2430}),.148,.215,e*.058);   // iris
   const br=new THREE.Mesh(bx(.012,.014,.056),M(HAIR));br.position.set(.142,.248,e*.06);br.rotation.x=e*.12;head.add(br);
   E(.02,.05,.034,M(SK),-.005,.19,e*.148)}            // ear
