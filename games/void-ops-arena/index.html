@@ -951,7 +951,7 @@ function step(dt){
   if(g.M.sp2)spPhys(p,dt);else if(p.bus||p.gl)brAir(p,dt);else if(p.z>0||p.vz>0){p.vz-=18*dt;p.z+=p.vz*dt;if(p.z<=0){p.z=0;p.vz=0;if(p.isP){snd(120,.08,'square',.04,-40);g.kick=Math.max(g.kick,.6)}}}
   if(p.slCd>0)p.slCd-=dt;
   if(p.bq>0){p.bt-=dt;if(p.bt<=0){p.bt=.07;p.bq--;if(p.rel>0||p.dead>0||!shoot(p))p.bq=0}}
-  if(p.slide>0){p.slide-=dt;if(p.z>0)p.slide=0;else{const f=Math.pow(Math.max(0,p.slide)/.8,1.5);const v=(p.slSp||190)*(.5+2.1*f);move(p,p.sdx*v*dt,p.sdy*v*dt)}}
+  if(p.slide>0){p.slide-=dt;if(p.z>0)p.slide=0;else{const f=Math.pow(Math.max(0,p.slide)/.8,1.5);const v=(p.slSp||190)*(.5+2.1*f);move(p,p.sdx*v*dt,p.sdy*v*dt);if(Math.random()<dt*28)G.fx.push({k:'bit',x:p.x-p.sdx*8,y:p.y-p.sdy*8,vx:-p.sdx*v*.2+rnd(-50,50),vy:-p.sdy*v*.2+rnd(-50,50),t:.4,c:f>.35?'#c9c3d8':'#ffb347'})}}
   if(p.isP)p.crT=((!S.aslide&&(keys[KB.crouch]||touch.crouch))||p.slide>0)&&p.z<=0&&!p.sw?1:0;
   p.cr+=(p.crT-p.cr)*Math.min(1,dt*10);
   {const dd=p.px===undefined?0:Math.hypot(p.x-p.px,p.y-p.py);p.px=p.x;p.py=p.y;p.mvs=dt>0?dd/dt:0;const pl0=G.pl;
@@ -1291,11 +1291,11 @@ function animRig(r,a){
  r.legs[0].sh.rotation.z=-Math.max(0,-Math.cos(ph))*(A*1.3+1.0*run)-.04-.18*run*Math.max(0,Math.cos(ph));r.legs[1].sh.rotation.z=-Math.max(0,Math.cos(ph))*(A*1.3+1.0*run)-.04-.18*run*Math.max(0,-Math.cos(ph));
  if(a.air){r.legs[0].th.rotation.z=.7;r.legs[1].th.rotation.z=-.2;r.legs[0].sh.rotation.z=-1.1;r.legs[1].sh.rotation.z=-.5}
  if(a.cr>0.01){const c=a.cr;r.hips.position.y-=.34*c;for(const l of r.legs){l.th.rotation.z=l.th.rotation.z*(1-c)+1.0*c;l.sh.rotation.z=l.sh.rotation.z*(1-c)-1.75*c}}
- if(a.slide){r.hips.position.y=.5;r.legs[0].th.rotation.z=1.35;r.legs[0].sh.rotation.z=-.1;r.legs[1].th.rotation.z=.6;r.legs[1].sh.rotation.z=-1.9}
+ if(a.slide){const sb=Math.sin(t*14)*.03;r.hips.position.y=.36+sb;r.legs[0].th.rotation.z=1.5;r.legs[0].sh.rotation.z=-.05;r.legs[1].th.rotation.z=.35;r.legs[1].sh.rotation.z=-2.2}
  const lean=-.1*sp-.13*(typeof run==='number'?run:0)+a.rec*.05+a.fl*.12-(a.flinch||0)*.5,breath=Math.sin(t*2)*.012;
- r.torso.rotation.z=lean+(a.slide?.75:a.cr>.01?-.25*a.cr:0);r.torso.scale.y=1+breath;r.torso.rotation.y=Math.sin(ph)*(.12*sp+.1*run);
+ r.torso.rotation.z=lean+(a.slide?.95:a.cr>.01?-.25*a.cr:0);r.torso.scale.y=1+breath;r.torso.rotation.y=Math.sin(ph)*(.12*sp+.1*run);
  r.hips.position.y+=Math.abs(Math.sin(ph))*.04*run;
- r.head.rotation.z=-lean*.6;
+ r.head.rotation.z=-lean*.6-(a.slide?.8:0);
  // aiming pose: both arms hold the gun, kick on recoil
  const kick=a.fl*.18,rl=a.rel>0?1:0,rw=rl?Math.sin(t*9)*.25:0;
  const [L,R]=r.arms;
@@ -1451,7 +1451,7 @@ function render(){
  else if(dead){ // third-person death cam
   CAM.position.set(pl.x*K-Math.cos(yaw)*3.4,2.6,pl.y*K-Math.sin(yaw)*3.4);CAM.lookAt(pl.x*K,1,pl.y*K)}
  else if(g.lp&&g.lp.ph==='bomb'){const b=g.lp.b,cy=Math.cos(yaw),sy=Math.sin(yaw);CAM.position.set(b.x*K-cy*3.4,b.z+.7+2.2,b.y*K-sy*3.4);CAM.lookAt(b.x*K+cy*.8,b.z-1.2,b.y*K+sy*.8);CAM.rotation.z=0}
- else{CAM.position.set(pl.x*K+rnd(-shk,shk),EYE-.62*pl.cr+pl.z+(pl.rk?2.6:0)+bob*(1-pl.cr*.5)+rnd(-shk,shk),pl.y*K+rnd(-shk,shk));CAM.rotation.z=pl.slide>0?.06:0;CAM.rotation.y=-yaw-Math.PI/2;CAM.rotation.x=pitch;
+ else{CAM.position.set(pl.x*K+rnd(-shk,shk),EYE-.62*pl.cr+pl.z+(pl.rk?2.6:0)+bob*(1-pl.cr*.5)+rnd(-shk,shk),pl.y*K+rnd(-shk,shk));pl.slR=(pl.slR||0)+((pl.slide>0?Math.min(1,pl.slide/.25,1)*.09:0)-(pl.slR||0))*.2;CAM.rotation.z=pl.slR;CAM.position.y-=.18*Math.min(1,pl.slR/.09||0);CAM.rotation.y=-yaw-Math.PI/2;CAM.rotation.x=pitch;
   if(VIEW()){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),fx=cy*cp,fy=sp,fz=sy*cp,ex=pl.x*K,ey=EYE-.62*pl.cr+pl.z,ez=pl.y*K;
    if(VIEW()===1){let d=0;const sd=.35;while(d<3.2){const t=d+.15,qx=ex-fx*t-sy*sd,qy=ey-fy*t+.25,qz=ez-fz*t+cy*sd;if(qy<.3||solidAt(qx/K,qz/K,5))break;d=t}
     g.tpd=d;CAM.position.set(ex-fx*d-sy*sd*Math.min(1,d/1),ey-fy*d+.25*Math.min(1,d/1),ez-fz*d+cy*sd*Math.min(1,d/1))}
@@ -1459,7 +1459,7 @@ function render(){
     CAM.position.set(ex+fx*d,Math.max(.3,ey+fy*d),ez+fz*d);CAM.rotation.y=-yaw+Math.PI/2;CAM.rotation.x=-pitch}}}
  if(KC&&ks0&&VM._own!==g.kc.by){VM._own=g.kc.by;skinVMFor(g.kc.by.sk)}else if(!KC&&VM._own){VM._own=null;skinVM()}
  const pv=KC&&ks0?{w:[{k:ks0.wk}],cur:0,stabT:ks0.stabT,swapT:0,rel:ks0.rel,grT:0}:pl,mr=KC?false:mouse.right,kk=KC&&ks0?ks0.fl*.8:g.kick,pw=pv.w[pv.cur].k,Wd=WPN[pw],kn=!!Wd.melee&&!Wd.shield&&!Wd.c4,c4v=!!Wd.c4,shd=!!Wd.shield,ads=mr&&!dead&&!Wd.melee,sn=Wd.len>=1.5&&!Wd.melee;
- const tf=ads&&!VIEW()?(sn?22:S.fov*.66):S.fov;CAM.fov+=(tf-CAM.fov)*.25;CAM.updateProjectionMatrix();
+ const tf=(ads&&!VIEW()?(sn?22:S.fov*.66):S.fov)+((pl.slR||0)>.01?(pl.slR/.09)*7:0);CAM.fov+=(tf-CAM.fov)*.25;CAM.updateProjectionMatrix();
  const vm=VM,P=vm.userData.parts;if(!KC&&vm.userData.gt!==pl.gt){const o=P.gren,n=mkGrenade(pl.gt);n.scale.copy(o.scale);n.position.copy(o.position);n.rotation.copy(o.rotation);n.visible=o.visible;n.traverse(x=>{if(x.isMesh)x.renderOrder=10});VM.remove(o);VM.add(n);P.gren=n;vm.userData.gt=pl.gt}const lpv=!KC&&g.lp&&(g.lp.ph==='type'||g.lp.ph==='throw'||g.lp.ph==='choose'),bombV=!KC&&!!g.lp&&g.lp.ph==='bomb';vm.visible=!dead&&!bombV&&(KC||!VIEW())&&!(ads&&sn&&CAM.fov<30);const gt=pv.grT>0;for(const n of ['body','barrel','grip','mag','hand2','arm2'])P[n].visible=!kn&&!shd&&!gt&&!lpv&&!c4v;P.knife.visible=kn&&!gt&&!lpv&&!(pl.lodge&&!KC);if(!!Wd.eknife!==!!P.knife.userData.ekOn)tintKnife(P.knife,!!Wd.eknife);P.shield.visible=shd&&!gt&&!lpv;P.gren.visible=gt&&pv.grT>.27;if(shd){P.shield.userData.win.material.opacity=.28+Math.max(0,g.shF||0)*3;P.hand.position.set(.05,-.1,.12);P.arm.position.set(.12,-.2,.4)}else if(kn){P.hand.position.set(0,-.045,.07);P.arm.position.set(.03,-.1,.34)}else{P.hand.position.set(0,-.13,.1);P.arm.position.set(.05,-.17,.4)}
  const swp=pv.swapT>0?pv.swapT/.3:0,rlt=pv.rel>0?1:0;
  const hv=kn&&mr,tx=shd?0:kn?.22:ads?0:.2,ty=shd?-.03-swp*.45:kn?(hv?-.12:-.22)-swp*.35:(ads?-.12:-.2)-swp*.35-rlt*.18,tz=shd?-.5-pv.stabT*.3:kn?-.45-pv.stabT*.35:ads?-.4:-.5;
