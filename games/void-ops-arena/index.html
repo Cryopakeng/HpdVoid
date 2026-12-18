@@ -1421,7 +1421,7 @@ function animRig(r,a){
  r.gun.rotation.z=-kick*.6+(rl?-.5:0);r.gun.position.y=.38-(rl?.08:0)}
  if(run>0&&a.fl<.05&&!rl&&!a.stab&&!a.lt&&!a.knife){const sw2=Math.sin(ph)*.2*run;R.up.rotation.set(0,.5,1.25-.5*run-sw2*.6);L.up.rotation.set(0,-.55,1.38-.6*run+sw2);L.el.rotation.z=.12+.5*run;R.el.rotation.z=.55+.3*run;r.gun.rotation.z-=.4*run;r.gun.position.y-=.07*run}
  const eq=!!a.shEq;if(r.shield)r.shield.position.set(eq?.52:-.3,.36,0);
- if(a.gog>0){const w=a.gog;L.up.rotation.set(-.65*w,-.15*w,1.38+1.45*w);L.el.rotation.z=.12+1.75*w;r.gun.rotation.z-=.15*w}
+ if(a.gog>0){const w=a.gog,T=[-.746,.829,1.516,.62];L.up.rotation.set(T[0]*w,T[1]*w,1.38+T[2]*w);L.el.rotation.z=.12+T[3]*w;r.gun.rotation.z-=.15*w}
  r.gun.visible=!eq&&!a.knife&&!a.lt;r.knife.visible=!!a.knife&&!eq&&!a.lt;r.lap.visible=!!a.lt;if(a.lt){const tp=Math.sin(t*16)*.08;R.up.rotation.set(0,.35,1.2+tp);L.up.rotation.set(0,-.35,1.2-tp);R.el.rotation.z=.8;L.el.rotation.z=.8}if(!!a.ek!==!!r.knife.userData.ekOn)tintKnife(r.knife,!!a.ek);
  if(a.pk){const up=(h,k,sc)=>{const w=WPN[k];if(!w)return;if(h.userData.k!==k){h.userData.k=k;const L=Math.min(w.len,1.25)*sc;h.userData.b.scale.x=L;h.userData.b.position.x=L/2;h.userData.b.material=mat(new THREE.Color(w.col).getHex())}};
   r.hp.visible=a.cur!==0;r.hs.visible=a.cur!==1;r.hk.visible=a.mk==='knife'&&a.cur!==2;up(r.hp,a.pk,.5);up(r.hs,a.sc,.7)}r.gun.position.x=r.knife.position.x=.42+(a.stab||0)*.4;r.torso.rotation.z-=(a.stab||0)*.12}
