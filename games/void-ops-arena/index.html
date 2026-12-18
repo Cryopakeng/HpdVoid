@@ -1326,25 +1326,54 @@ const BTX={};
 function rig(o){
  const g=new THREE.Group(),hips=new THREE.Group();hips.position.y=.95;g.add(hips);
  const M=(c,e,ei)=>mat(new THREE.Color(c).getHex(),e?new THREE.Color(e).getHex():0,ei);
- const legs=[];
+ const legs=[],cy=(a,b,h,n)=>new THREE.CylinderGeometry(a,b,h,n||10),PN=o.pants||'#23233a',DK='#14141c',SK=o.tone;
  for(const s of [-1,1]){
-  const th=new THREE.Group();th.position.set(0,0,s*.16);const tm=new THREE.Mesh(bx(.22,.48,.2),M(o.pants||'#23233a'));tm.position.y=-.24;th.add(tm);
-  const sh=new THREE.Group();sh.position.y=-.48;const sm=new THREE.Mesh(bx(.19,.46,.17),M(o.pants||'#23233a'));sm.position.y=-.23;sh.add(sm);
-  const ft=new THREE.Mesh(bx(.34,.1,.2),M('#0e0e16'));ft.position.set(.07,-.45,0);sh.add(ft);th.add(sh);hips.add(th);legs.push({th,sh})}
+  const th=new THREE.Group();th.position.set(0,0,s*.16);
+  const tm=new THREE.Mesh(cy(.125,.092,.5,10),M(PN));tm.position.y=-.24;th.add(tm);
+  const pk=new THREE.Mesh(bx(.1,.17,.04),M('#1d1d27'));pk.position.set(.01,-.2,s*.118);th.add(pk);
+  const kn2=new THREE.Mesh(sph,M(PN));kn2.scale.setScalar(.095);kn2.position.y=-.48;th.add(kn2);
+  const sh=new THREE.Group();sh.position.y=-.48;
+  const sm=new THREE.Mesh(cy(.092,.07,.46,10),M(PN));sm.position.y=-.23;sh.add(sm);
+  const kp=new THREE.Mesh(bx(.11,.12,.14),M('#1a1a22'));kp.position.set(.07,-.03,0);sh.add(kp);
+  const bt=new THREE.Mesh(cy(.085,.095,.16,10),M('#101018'));bt.position.y=-.4;sh.add(bt);
+  const ft=new THREE.Mesh(bx(.3,.08,.17),M('#0d0d14'));ft.position.set(.08,-.46,0);sh.add(ft);
+  const tc=new THREE.Mesh(bx(.1,.07,.15),M('#0d0d14'));tc.position.set(.2,-.44,0);sh.add(tc);
+  const so=new THREE.Mesh(bx(.32,.03,.18),M('#2b2b33'));so.position.set(.08,-.495,0);sh.add(so);
+  th.add(sh);hips.add(th);legs.push({th,sh})}
+ const pel=new THREE.Mesh(bx(.28,.14,.44),M(PN));pel.position.y=.02;hips.add(pel);
  const torso=new THREE.Group();hips.add(torso);
- const chest=new THREE.Mesh(bx(.36,.6,.54),M(o.body));chest.position.y=.34;torso.add(chest);
+ const chest=new THREE.Mesh(cy(.27,.22,.62,4),M(o.body));chest.rotation.y=Math.PI/4;chest.scale.set(1,1,1.25);chest.position.y=.34;torso.add(chest);
  const vest=new THREE.Mesh(bx(.4,.34,.58),M(o.vest,o.vestGlow||o.vest,o.vestGlow?.5:.3));vest.position.y=.42;torso.add(vest);
+ const vb=new THREE.Mesh(bx(.41,.16,.4),M(o.vest));vb.position.set(-.01,.22,0);torso.add(vb);
+ for(let i=-1;i<=1;i++){const pc=new THREE.Mesh(bx(.07,.12,.12),M('#1b1b24'));pc.position.set(.22,.18,i*.15);torso.add(pc);const fl=new THREE.Mesh(bx(.072,.03,.125),M('#2a2a35'));fl.position.set(.22,.24,i*.15);torso.add(fl)}
+ const pack=new THREE.Mesh(bx(.18,.36,.34),M('#1d1d27'));pack.position.set(-.27,.38,0);torso.add(pack);
+ const mag=new THREE.Mesh(bx(.07,.14,.06),M('#33333d'));mag.position.set(.22,.5,.2);torso.add(mag);const mag2=mag.clone();mag2.position.z=-.2;torso.add(mag2);
  if(o.badge>=0){const L=o.badge|0;let tx=BTX[L];if(!tx){tx=BTX[L]=new THREE.TextureLoader().load(rankIcon(L));tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false}const bd=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));bd.rotation.y=Math.PI/2;bd.position.set(.206,.42,-.12);torso.add(bd)}
  const belt=new THREE.Mesh(bx(.38,.08,.56),M('#101018'));belt.position.y=.06;torso.add(belt);
+ const buc=new THREE.Mesh(bx(.04,.06,.08),M('#9aa0aa'));buc.position.set(.2,.06,0);torso.add(buc);
  const head=new THREE.Group();head.position.y=.7;torso.add(head);
- const hm=new THREE.Mesh(bx(.28,.3,.28),M(o.tone));hm.position.y=.17;head.add(hm);
- const helm=new THREE.Mesh(bx(.34,.14,.34),M(o.helm));helm.position.y=.34;head.add(helm);
- const visor=new THREE.Mesh(bx(.05,.08,.26),new THREE.MeshBasicMaterial({color:0x37e6ff}));visor.position.set(.14,.2,0);head.add(visor);
+ const nk=new THREE.Mesh(cy(.07,.08,.1,8),M(SK));nk.position.y=.03;head.add(nk);
+ const hm=new THREE.Mesh(sph,M(SK));hm.scale.set(.15,.17,.14);hm.position.y=.19;head.add(hm);
+ const jaw=new THREE.Mesh(bx(.2,.08,.2),M(SK));jaw.position.set(.02,.09,0);head.add(jaw);
+ const nose=new THREE.Mesh(bx(.04,.05,.04),M(SK));nose.position.set(.145,.17,0);head.add(nose);
+ for(const e of [-1,1]){const ey=new THREE.Mesh(bx(.012,.025,.04),new THREE.MeshBasicMaterial({color:0x10131a}));ey.position.set(.15,.215,e*.065);head.add(ey);const ea=new THREE.Mesh(bx(.04,.06,.025),M(SK));ea.position.set(0,.18,e*.15);head.add(ea)}
+ const helm=new THREE.Mesh(sph,M(o.helm));helm.scale.set(.19,.14,.18);helm.position.set(-.005,.27,0);head.add(helm);
+ const brim=new THREE.Mesh(bx(.2,.03,.3),M(o.helm));brim.position.set(.04,.24,0);head.add(brim);
+ const rail=new THREE.Mesh(bx(.03,.04,.1),M('#262630'));rail.position.set(.1,.34,0);head.add(rail);
+ const visor=new THREE.Mesh(bx(.05,.075,.27),new THREE.MeshBasicMaterial({color:0x37e6ff}));visor.position.set(.155,.21,0);head.add(visor);
+ const strap=new THREE.Mesh(bx(.02,.1,.2),M('#14141c'));strap.position.set(.08,.1,0);head.add(strap);
  const arms=[];
  for(const s of [-1,1]){
-  const up=new THREE.Group();up.rotation.order='YZX';up.position.set(0,.56,s*.32);const um=new THREE.Mesh(bx(.14,.3,.14),M(o.body));um.position.y=-.15;up.add(um);
-  const el=new THREE.Group();el.position.y=-.3;const fm=new THREE.Mesh(bx(.12,.28,.12),M(o.body));fm.position.y=-.14;el.add(fm);
-  const hd=new THREE.Mesh(bx(.1,.1,.1),M(o.tone));hd.position.y=-.31;el.add(hd);up.add(el);torso.add(up);arms.push({up,el,s})}
+  const up=new THREE.Group();up.rotation.order='YZX';up.position.set(0,.56,s*.32);
+  const sp2=new THREE.Mesh(sph,M(o.vest));sp2.scale.set(.1,.085,.11);sp2.position.y=.0;up.add(sp2);
+  const um=new THREE.Mesh(cy(.075,.062,.3,9),M(o.body));um.position.y=-.15;up.add(um);
+  const el=new THREE.Group();el.position.y=-.3;
+  const ej=new THREE.Mesh(sph,M(o.body));ej.scale.setScalar(.065);el.add(ej);
+  const ep=new THREE.Mesh(bx(.1,.08,.12),M('#1a1a22'));ep.position.set(-.03,0,0);el.add(ep);
+  const fm=new THREE.Mesh(cy(.062,.05,.28,9),M(o.body));fm.position.y=-.14;el.add(fm);
+  const gl=new THREE.Mesh(bx(.09,.09,.1),M('#15151d'));gl.position.y=-.31;el.add(gl);
+  const th2=new THREE.Mesh(bx(.035,.07,.035),M('#15151d'));th2.position.set(.045,-.29,s*-.03);el.add(th2);
+  const hd=new THREE.Mesh(bx(.1,.1,.1),M(SK));hd.position.y=-.31;hd.scale.setScalar(.01);el.add(hd);hd.visible=false;up.add(el);torso.add(up);arms.push({up,el,s})}
  const gun=new THREE.Group();gun.position.set(.42,.38,.02);const gb=new THREE.Mesh(bx(.8,.11,.09),M(o.gun));gb.position.x=.1;gun.add(gb);
  const gb2=new THREE.Mesh(bx(.22,.2,.08),M(o.gun));gb2.position.set(-.1,-.1,0);gun.add(gb2);torso.add(gun);
  const kn=mkKnife();kn.rotation.y=-Math.PI/2;kn.position.set(.42,.38,.02);kn.scale.setScalar(1.7);kn.visible=false;torso.add(kn);
