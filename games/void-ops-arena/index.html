@@ -1452,10 +1452,12 @@ function initGL(){
   const bA=mkBat();VM.add(bA);VM.userData.parts.batA=bA;const bB=mkBat();VM.add(bB);VM.userData.parts.batB=bB;{const bg=new THREE.Group(),sh=new THREE.Mesh(bx(.07,.025,.025),new THREE.MeshBasicMaterial({color:0x9aa0b4})),kb=new THREE.Mesh(bx(.035,.035,.035),new THREE.MeshBasicMaterial({color:0xb36bff}));sh.position.x=.04;kb.position.x=.085;bg.add(sh,kb);bg.traverse(o=>{if(o.isMesh)o.renderOrder=10});bg.visible=false;VM.add(bg);VM.userData.parts.bolt=bg}{const cg=new THREE.Group();for(let i=0;i<6;i++){const m=new THREE.Mesh(bx(.025,.025,.07),new THREE.MeshBasicMaterial({color:0xd6a84a}));m.renderOrder=10;cg.add(m)}cg.visible=false;VM.add(cg);VM.userData.parts.shells=cg}}
  add('hand',bx(.1,.1,.14),mat(0xd7a47a),0,-.13,.1);add('hand2',bx(.09,.09,.12),mat(0xd7a47a),0,-.07,-.25);
  add('arm',bx(.1,.1,.45),mat(0x37e6ff),.05,-.17,.4);add('arm2',bx(.1,.1,.4),mat(0x37e6ff),-.02,-.11,.0);
+ {const cz=l=>new THREE.CylinderGeometry(.052,.062,l,12).rotateX(Math.PI/2),P0=VM.userData.parts;P0.arm.geometry=cz(.45);P0.arm2.geometry=cz(.4);
+  for(const h of [P0.hand,P0.hand2]){h.geometry=bx(.085,.085,h===P0.hand?.13:.11);const th=new THREE.Mesh(bx(.03,.035,.06),h.material);th.position.set(h===P0.hand2?-.05:.05,.0,-.02);th.renderOrder=10;h.add(th);h.userData.th=th}}
  const mf=add('mf',new THREE.PlaneGeometry(.3,.3),bas(0xfff2a0,.95),0,.02,-.7);mf.visible=false;
  VM.scale.setScalar(.62);CAM.add(VM)}
-function skinVMFor(sk){if(!VM)return;const P=VM.userData.parts,c=s=>new THREE.Color(s).getHex();P.hand.material=mat(c(sk.tone));P.hand2.material=mat(c(sk.tone));P.arm.material=mat(c(sk.body));P.arm2.material=mat(c(sk.body))}
-function skinVM(){if(!VM)return;const P=VM.userData.parts,sk=SV.skin,c=s=>new THREE.Color(s).getHex();P.hand.material=mat(c(sk.tone));P.hand2.material=mat(c(sk.tone));P.arm.material=mat(c(sk.body));P.arm2.material=mat(c(sk.body))}
+function skinVMFor(sk){if(!VM)return;const P=VM.userData.parts,c=s=>new THREE.Color(s).getHex();{const gm=mat(c(sk.gloves||'#15151d'));P.hand.material=gm;P.hand2.material=gm;P.hand.userData.th.material=gm;P.hand2.userData.th.material=gm}P.arm.material=mat(c(sk.body));P.arm2.material=mat(c(sk.body))}
+function skinVM(){if(!VM)return;const P=VM.userData.parts,sk=SV.skin,c=s=>new THREE.Color(s).getHex();{const gm=mat(c(sk.gloves||'#15151d'));P.hand.material=gm;P.hand2.material=gm;P.hand.userData.th.material=gm;P.hand2.userData.th.material=gm}P.arm.material=mat(c(sk.body));P.arm2.material=mat(c(sk.body))}
 let pools={};
 function pool(name,mk){const Pl=pools[name]||(pools[name]={a:[],n:0,mk});Pl.n=0;return{get(){let m=Pl.a[Pl.n];if(!m){m=Pl.mk();SC.add(m);Pl.a.push(m)}m.visible=true;Pl.n++;return m},end(){for(let i=Pl.n;i<Pl.a.length;i++)Pl.a[i].visible=false}}}
 
