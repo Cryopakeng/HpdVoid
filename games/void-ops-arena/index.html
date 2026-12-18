@@ -1277,7 +1277,7 @@ function animRig(r,a){
  const sp=clamp(a.sp/6.5,0,1.3),A=.75*sp,ph=a.ph,t=a.t;
  if(a.fall>0){ // death: drop onto the knees, sway, then fall forward on the face
   const f=a.fall,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},k=sm(f/.35),tt=sm((f-.5)/.5),sway=Math.sin(f*9)*.06*k*(1-tt);
-  r.g.rotation.z=-1.5*tt;r.g.position.y=-.05*tt;
+  r.g.rotation.z=-1.5*tt;r.g.position.y=.26*tt;
   r.hips.position.y=.95-.47*k+.12*tt;
   r.torso.rotation.z=-.25*k-.35*tt+sway;r.torso.rotation.y=.2*k*(1-tt);r.head.rotation.z=-.5*k+.2*tt;
   r.legs.forEach((l,i)=>{l.th.rotation.z=.12*k*(1-tt)+.05*tt*(i?1:-1);l.sh.rotation.z=-2.5*k*(1-tt)-.1*tt});
