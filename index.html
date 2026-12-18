@@ -183,8 +183,27 @@ footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:v
 img,video,canvas,iframe{max-width:100%}dialog .x{min-width:44px;min-height:44px}
 dialog#rwDlg{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(420px,94vw);box-shadow:0 20px 60px #0008}dialog#rwDlg::backdrop{background:#000a}dialog#rwDlg .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--dim);font-size:26px;cursor:pointer;line-height:1}#rwList{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}#rwList button{width:100%;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 15px var(--font-b);cursor:pointer;min-height:44px}#rwList button:hover{border-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* Loading screen */
+#vgLoad{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;background:var(--bg);background-image:radial-gradient(700px 420px at 50% 40%,#3a1a7077,transparent 70%);transition:opacity .45s ease,visibility .45s}
+#vgLoad.done{opacity:0;visibility:hidden;pointer-events:none}
+#vgLoad .orb{position:relative;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#000 38%,var(--accent) 42%,#6a2fd0 60%,transparent 64%);box-shadow:0 0 46px #b36bffaa;animation:vgPulse 1.6s ease-in-out infinite}
+#vgLoad .orb:before{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid transparent;border-top-color:var(--hot);border-right-color:var(--accent);animation:vgSpin 1s linear infinite}
+#vgLoad .nm{font:400 clamp(13px,4vw,22px)/1 'Press Start 2P',ui-monospace,monospace;color:#b36bff;text-shadow:0 0 16px #b36bff77;letter-spacing:.04em}
+#vgLoad .bar{width:min(260px,70vw);height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+#vgLoad .bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--hot));animation:vgBar 1.3s ease-in-out infinite}
+#vgLoad .tx{font:500 12px/1 var(--font-b);letter-spacing:.25em;color:var(--dim)}
+@keyframes vgSpin{to{transform:rotate(360deg)}}
+@keyframes vgPulse{50%{transform:scale(1.08);box-shadow:0 0 70px #b36bffcc}}
+@keyframes vgBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){#vgLoad .orb,#vgLoad .orb:before,#vgLoad .bar i{animation:none!important}}
+:root[data-theme=light] #vgLoad .nm{text-shadow:none;color:#7a2fe0}
 </style>
+<noscript><style>#vgLoad{display:none!important}</style></noscript>
 
+<div id="vgLoad" role="status" aria-live="polite" aria-label="Loading Void Games"><div class="orb"></div><div class="nm">VOID GAMES</div><div class="bar"><i></i></div><div class="tx">LOADING</div></div>
+<script>(function(){var el=document.getElementById('vgLoad'),t0=Date.now(),gone=false;function hide(){if(gone)return;gone=true;el.classList.add('done');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},600)}
+function ready(){var w=Math.max(0,800-(Date.now()-t0));setTimeout(hide,w)}
+if(document.readyState==='complete')ready();else addEventListener('load',ready);setTimeout(hide,5000)})();</script>
 <div class="wrap">
   <header class="bar">
     <a class="logo" href="#home" aria-label="Void Games home"><i></i>Void Games</a>
