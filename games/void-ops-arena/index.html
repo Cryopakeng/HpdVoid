@@ -1324,7 +1324,7 @@ function initGL(){
  {const c4=mkC4();c4.scale.setScalar(.95);c4.position.set(0,-.02,-.1);c4.visible=false;c4.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(c4);VM.userData.parts.c4=c4;const dt=mkDet();dt.scale.setScalar(1.1);dt.position.set(-.14,-.1,-.12);dt.visible=false;dt.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(dt);VM.userData.parts.det=dt}
  {const lp=mkLaptop();lp.scale.setScalar(1.3);lp.position.set(0,-.12,-.15);lp.visible=false;lp.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(lp);VM.userData.parts.lap=lp}
  {const mkBat=()=>{const g=new THREE.Group(),a=new THREE.Mesh(bx(.07,.2,.08),new THREE.MeshBasicMaterial({color:0x5cc8ff}));const b=new THREE.Mesh(bx(.075,.12,.085),new THREE.MeshBasicMaterial({color:0xbff4ff}));b.position.y=.02;const c=new THREE.Mesh(bx(.04,.03,.04),mat(0xcccccc));c.position.y=.115;g.add(a,b,c);g.traverse(o=>{if(o.isMesh)o.renderOrder=10});g.visible=false;return g};
-  const bA=mkBat();VM.add(bA);VM.userData.parts.batA=bA;const bB=mkBat();VM.add(bB);VM.userData.parts.batB=bB;{const cg=new THREE.Group();for(let i=0;i<6;i++){const m=new THREE.Mesh(bx(.025,.025,.07),new THREE.MeshBasicMaterial({color:0xd6a84a}));m.renderOrder=10;cg.add(m)}cg.visible=false;VM.add(cg);VM.userData.parts.shells=cg}}
+  const bA=mkBat();VM.add(bA);VM.userData.parts.batA=bA;const bB=mkBat();VM.add(bB);VM.userData.parts.batB=bB;{const bg=new THREE.Group(),sh=new THREE.Mesh(bx(.07,.025,.025),new THREE.MeshBasicMaterial({color:0x9aa0b4})),kb=new THREE.Mesh(bx(.035,.035,.035),new THREE.MeshBasicMaterial({color:0xb36bff}));sh.position.x=.04;kb.position.x=.085;bg.add(sh,kb);bg.traverse(o=>{if(o.isMesh)o.renderOrder=10});bg.visible=false;VM.add(bg);VM.userData.parts.bolt=bg}{const cg=new THREE.Group();for(let i=0;i<6;i++){const m=new THREE.Mesh(bx(.025,.025,.07),new THREE.MeshBasicMaterial({color:0xd6a84a}));m.renderOrder=10;cg.add(m)}cg.visible=false;VM.add(cg);VM.userData.parts.shells=cg}}
  add('hand',bx(.1,.1,.14),mat(0xd7a47a),0,-.13,.1);add('hand2',bx(.09,.09,.12),mat(0xd7a47a),0,-.07,-.25);
  add('arm',bx(.1,.1,.45),mat(0x37e6ff),.05,-.17,.4);add('arm2',bx(.1,.1,.4),mat(0x37e6ff),-.02,-.11,.0);
  const mf=add('mf',new THREE.PlaneGeometry(.3,.3),bas(0xfff2a0,.95),0,.02,-.7);mf.visible=false;
@@ -1502,6 +1502,19 @@ if(gt){const u=1-pv.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.po
    else if(ru<.82){const q=(ru-.68)/.14;hx=-.05;hy=.02+.03*Math.sin(q*Math.PI);hz=-.12;vm.position.y-=.02*Math.sin(q*Math.PI)}
    else{const q=(ru-.82)/.18;hx=-.06;hy=.02;hz=-.12+.3*Math.sin(q*Math.PI)}
    if(ru>=.22&&ru<.4&&mg.rotation.z>1.6)mg.visible=false;else if(ru>=.4||ru<.22)mg.visible=true;
+   H.position.set(hx,hy,hz);limb(P.arm2,H,-.85,-.75,.75,.4)}}
+
+ {const bt=P.bolt,sn2=(Wd.cls==='Sniper')&&!kn&&!shd&&!gt&&!lpv&&!c4v&&!KC;bt.visible=sn2;bt.position.set(.07,.04,.04);bt.rotation.set(0,0,0);
+  if(sn2&&ru>=0){const sm=x=>x*x*(3-2*x),H=P.hand2;let hx=-.05,hy=-.1,hz=-.1,bz=.04,br=0,st=null;
+   P.mag.visible=false;
+   if(ru<.12){const q=sm(ru/.12);hx=-.05+.1*q;hy=-.16+.14*q;hz=-.1+.12*q}
+   else if(ru<.3){const q=(ru-.12)/.18,lf=sm(Math.min(1,q/.4)),bk=sm(Math.max(0,(q-.4)/.6));br=-1.2*lf;bz=.04+.2*bk;hx=.06;hy=.02+.03*lf;hz=.05+.2*bk;vm.rotation.z+=.1*lf}
+   else if(ru<.38){const q=(ru-.3)/.08;br=-1.2;bz=.24;hx=.06-.12*sm(q);hy=.04-.18*sm(q);hz=.25-.3*sm(q);st=q}
+   else if(ru<.78){const q=(ru-.38)/.4,n=Math.min(2,Math.floor(q*3)),u=q*3-n,dn=u<.45?sm(u/.45):u<.75?1-sm((u-.45)/.3):0;br=-1.2;bz=.24;hx=-.1+.12*(1-dn);hy=-.22*(u<.45?dn:0)+(u>=.45?-.03+.0*u:0);hz=-.05+(1-dn)*.0;if(u>=.45){hx=.02;hy=-.01-.02*Math.sin((u-.45)/.55*Math.PI);hz=.0}vm.rotation.z+=.12;vm.position.y-=.015}
+   else if(ru<.9){const q=(ru-.78)/.12,fw=sm(Math.min(1,q/.6)),dw=sm(Math.max(0,(q-.55)/.45));bz=.24-.2*fw;br=-1.2*(1-dw);hx=.06;hy=.03;hz=.05+.2*(1-fw)}
+   else{const q=sm((ru-.9)/.1);hx=.06-.11*q;hy=.02-.14*q;hz=.05-.15*q}
+   bt.position.z=bz;bt.rotation.z=br;
+   if(st!==null){P.shells.visible=true;P.shells.children.forEach((c,i)=>{if(i===0){c.position.set(.07+st*.18,.05+st*.35-st*st*.5,.2+st*.05);c.rotation.set(st*9,st*5,0)}else c.position.set(0,-9,0)})}
    H.position.set(hx,hy,hz);limb(P.arm2,H,-.85,-.75,.75,.4)}}
  P.batB.visible=false;if(Wd.eknife&&!KC&&ru>=0){const sm=x=>x*x*(3-2*x),px=0,py=-.1,pz=.22;P.hand2.visible=P.arm2.visible=true;let hx=-.05,hy=-.14,hz=.18;
   if(ru<.3){const q=sm(ru/.3);hx=-.3+.25*q;hy=-.35+.21*q;P.batA.visible=ru>.15;P.batA.position.set(px,py-(ru-.15)/.15*.1,pz);P.batA.rotation.set(1.6,0,0)}
