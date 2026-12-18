@@ -1375,9 +1375,9 @@ function rig(o){
  const mk=o.mask|0;
  {const MB=M(o.maskc||(mk===3?'#2a2f2a':mk===2?'#e6e6dc':mk===1?'#16161d':'#a9c3d9')),DK2=M('#0b0b0f'),WH=new THREE.MeshBasicMaterial({color:0xf2f2ee});
   if(mk===0){ // normal cloth mask: covers the nose and mouth
-   E(.128,.1,.13,MB,.03,.112,0);E(.054,.058,.12,MB,.112,.09,0);E(.05,.075,.118,MB,.115,.165,0);
+   E(.115,.095,.128,MB,.015,.115,0);{const fp=new THREE.Mesh(bx(.03,.145,.19),MB);fp.position.set(.14,.125,0);head.add(fp)}
    for(const e of [-1,1]){const st=new THREE.Mesh(bx(.012,.012,.06),M('#dfe8f0'));st.position.set(-.02,.14,e*.13);head.add(st)}
-   for(const y of [.09,.12,.15]){const pl=new THREE.Mesh(bx(.012,.008,.2),M('#8fa9bf'));pl.position.set(.147-(y-.09)*.3,y,0);head.add(pl)}}
+   for(const y of [.09,.12,.15]){const pl=new THREE.Mesh(bx(.012,.008,.2),M('#8fa9bf'));pl.position.set(.157,y,0);head.add(pl)}}
   else{E(.158,.176,.148,MB,.006,.195,0);E(.125,.095,.125,MB,.03,.105,0);E(.052,.055,.118,MB,.112,.09,0);E(.045,.07,.12,MB,.12,.165,0)}  // covers the whole face
   if(mk===1){ // balaclava: one narrow eye slit
    E(.012,.02,.125,DK2,.158,.215,0);for(const e of [-1,1]){E(.012,.012,.026,WH,.166,.215,e*.058);E(.007,.009,.012,new THREE.MeshBasicMaterial({color:0x1b2430}),.172,.215,e*.058)}
