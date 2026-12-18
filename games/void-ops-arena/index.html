@@ -410,7 +410,7 @@ else if(TAB==='squad')h+=squadHTML();
    +'<div class="h2">PRESETS</div><div class="sw">'+SKINS.map((s,i)=>'<span data-a="skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.pants+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
    
    +'<div class="h2">RANK BADGE</div><div class="help">Pick which rank badge you show. You can use any badge from a rank you have reached.</div><div class="grid">'+(()=>{const r=rankOf(SV.xp),cur=badgeL(r),o=[card('badge',-1,!(SV.bd>=0&&SV.bd<=r.L),'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(r.L)+'" alt=""><b>Current rank</b><i>Always your newest badge</i>')];for(let L=0;L<31;L++)o.push(L>r.L?card('badge',L,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>Locked</i>','lock'):card('badge',L,SV.bd===L,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b>'));return o.join('')})()+'</div>'
-   +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('helm','Helmet')+cp('pants','Pants')+cp('gun','Weapon camo')+cp('pack','Backpack')+cp('boots','Boots')+cp('gloves','Gloves')+cp('goggles','Goggles / visor')+cp('gear','Pouches, belt &amp; pads')+cp('maskc','Mask (skin colour)')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
+   +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('pants','Pants')+cp('gun','Weapon camo')+cp('pack','Backpack')+cp('boots','Boots')+cp('gloves','Gloves')+cp('goggles','Forehead band')+cp('gear','Pouches, belt &amp; pads')+cp('maskc','Head colour')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
  else h+='<div class="h2">SETTINGS</div>'+setRows()+'<div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
  return h}
 
@@ -490,7 +490,7 @@ function startOnline(id,follow){
  const c=conn(id,SQ?SQ.code:'',{open:cc=>{ONMSG='';if(!follow&&SQ&&SQ.c.lead===SQ.c.id)SQ.c.send('e',{k:'go',srv:id});start({srv:id,c:cc,mode:OMODE[id.replace(/\d+$/,'')]||'ffa',map:(+id.slice(-1)-1)%ONMAPS,team:cc.team,name:a.u||SV.name})},
   peers:()=>netSync(),s:(f,d)=>netSnap(f,d),e:(f,d)=>netEv(f,d),err:m=>{ONMSG=m;if(G&&G.online)netLost(m);else renderMenu()},close:cc=>{if(G&&G.net&&G.net.c===cc&&!G.over)netLost('Disconnected from the server.');else if(!cc.open){ONMSG='Could not join '+id.toUpperCase()+' (server full, or sign-in expired).';SRVS=null;renderMenu()}}});
  if(!c)renderMenu()}
-const SKX={pack:'#1d1d27',boots:'#0d0d14',gloves:'#15151d',goggles:'#37e6ff',gear:'#1b1b24',hair:'#1a1410',maskc:'#16161d'};
+const SKX={pack:'#1d1d27',boots:'#0d0d14',gloves:'#15151d',goggles:'#a64ca6',gear:'#1b1b24',hair:'#1a1410',maskc:'#16161d'};
 function cleanSk(k,d){const o={};for(const x in SKX)o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:undefined;for(const x of ['body','vest','helm','tone','gun','pants'])o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:d[x];o.mask=k&&k.mask>=1&&k.mask<=3?k.mask|0:0;return o}
 function netAdd(pr){
  const g=G,i=pr.info||{},op=clamp(i.op|0,0,OPS.length-1),pri=WPN[i.pri]&&!WPN[i.pri].sec&&!WPN[i.pri].melee?i.pri:'rifle',sec=WPN[i.sec]&&WPN[i.sec].sec?i.sec:'pistol';
@@ -1326,16 +1326,13 @@ function mkKnife(){
  return g}
 const bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),sph=new THREE.SphereGeometry(1,12,10),cube=new THREE.BoxGeometry(1,1,1);
 const BTX={};
-let HEADG=null;function headGeo(){if(HEADG)return HEADG;const g=new THREE.SphereGeometry(1,28,22),p=g.attributes.position,pw=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
- for(let i=0;i<p.count;i++){let x=pw(p.getX(i),.62),y=pw(p.getY(i),.7),z=pw(p.getZ(i),.62);   // rounded-box head
-  const t=sm((y+1)/1.3);x*=.86+.14*t;z*=.8+.2*t;                                            // slightly narrower jaw
-  if(y>.35)z*=1-.08*(y-.35);                                                                // tapers a little toward the crown
-  p.setXYZ(i,x,y,z)}
+let HEADG=null;function headGeo(){if(HEADG)return HEADG;const g=new THREE.SphereGeometry(1,28,22),p=g.attributes.position,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const f=.8+.2*sm((y+1)/1.4);x*=f;z*=f;p.setXYZ(i,x,y,z)}   // egg: wider at the top, rounded chin
  g.computeVertexNormals();return HEADG=g}
 function rig(o){
  const g=new THREE.Group(),hips=new THREE.Group();hips.position.y=.95;g.add(hips);
  const M=(c,e,ei)=>mat(new THREE.Color(c).getHex(),e?new THREE.Color(e).getHex():0,ei);
- const legs=[],cy=(a,b,h,n)=>new THREE.CylinderGeometry(a,b,h,n||10),PN=o.pants||'#23233a',DK='#14141c',SK=o.maskc||o.tone;
+ const legs=[],cy=(a,b,h,n)=>new THREE.CylinderGeometry(a,b,h,n||10),PN=o.pants||'#23233a',DK='#14141c',SK=o.maskc||'#09090c';
  for(const s of [-1,1]){
   const th=new THREE.Group();th.position.set(0,0,s*.16);
   const tm=new THREE.Mesh(cy(.125,.092,.5,10),M(PN));tm.position.y=-.24;th.add(tm);
@@ -1362,21 +1359,10 @@ function rig(o){
  const buc=new THREE.Mesh(bx(.04,.06,.08),M('#9aa0aa'));buc.position.set(.2,.06,0);torso.add(buc);
  const head=new THREE.Group();head.position.y=.64;torso.add(head);
  const skc=new THREE.Color(SK),sdk=skc.clone().multiplyScalar(.72).getStyle(),lip=skc.clone().lerp(new THREE.Color('#b0504a'),.45).getStyle(),hh=((SK.charCodeAt(2)||0)+(SK.charCodeAt(4)||0))%4,HAIR=o.hair||['#1a1410','#3a2a1a','#6a4a28','#0e0e10'][hh],E=(sx,sy,sz,mt,x,y,z)=>{const m=new THREE.Mesh(sph,mt);m.scale.set(sx,sy,sz);m.position.set(x,y,z);head.add(m);return m};
- const nk=new THREE.Mesh(cy(.06,.07,.08,10),M(SK));nk.position.y=.01;head.add(nk);
- {const hmh=new THREE.Mesh(headGeo(),M(SK));hmh.scale.set(.145,.175,.15);hmh.position.set(.005,.205,0);head.add(hmh)}   // head shape
- for(const e of [-1,1]){
-  E(.018,.014,.03,new THREE.MeshBasicMaterial({color:0xf2f2f0}),.145,.215,e*.058);   // eye white
-  E(.009,.011,.015,new THREE.MeshBasicMaterial({color:0x1b2430}),.148,.215,e*.058);   // iris
-  const br=new THREE.Mesh(bx(.012,.014,.056),M(HAIR));br.position.set(.142,.248,e*.06);br.rotation.x=e*.12;head.add(br);
-  E(.02,.05,.034,M(SK),-.005,.19,e*.148)}            // ear
- E(.15,.07,.145,M(HAIR),-.02,.22,0);                  // hair under the helmet
-  const helm=new THREE.Mesh(sph,M(o.helm));helm.scale.set(.185,.15,.176);helm.position.set(-.006,.285,0);head.add(helm);
- const hb=new THREE.Mesh(cy(.168,.17,.05,14),M(o.helm));hb.position.set(-.006,.245,0);head.add(hb);
- const nape=new THREE.Mesh(bx(.07,.09,.26),M(o.helm));nape.position.set(-.16,.2,0);nape.rotation.z=.25;head.add(nape);
- for(const e of [-1,1]){const sr=new THREE.Mesh(bx(.1,.03,.025),M('#262630'));sr.position.set(.0,.27,e*.17);head.add(sr)}
- const mnt=new THREE.Mesh(bx(.05,.05,.07),M('#1d1d27'));mnt.position.set(.15,.315,0);head.add(mnt);
- const visor=new THREE.Mesh(bx(.03,.045,.15),new THREE.MeshBasicMaterial({color:new THREE.Color(o.goggles||'#37e6ff')}));visor.position.set(.185,.305,0);head.add(visor);
- const strap=new THREE.Mesh(bx(.012,.09,.012),M('#14141c'));for(const e of [-1,1]){const st=strap.clone();st.position.set(.03,.07,e*.1);head.add(st)}
+ const nk=new THREE.Mesh(cy(.05,.06,.08,10),M(SK));nk.position.y=.01;head.add(nk);
+ {const hmh=new THREE.Mesh(headGeo(),M(SK));hmh.scale.set(.12,.19,.125);hmh.position.set(.005,.215,0);head.add(hmh)}   // tall egg-shaped head
+ for(const e of [-1,1]){const ey=new THREE.Mesh(bx(.008,.011,e<0?.085:.07),new THREE.MeshBasicMaterial({color:0xffffff}));ey.position.set(.114,.232,e*.062);ey.rotation.x=e*.07;ey.rotation.y=-e*.18;head.add(ey)}   // thin white eye slits
+ const band=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.065,24,1,true,Math.PI/2-1.7,3.4),new THREE.MeshBasicMaterial({color:new THREE.Color(o.goggles||'#a64ca6'),side:THREE.DoubleSide}));band.position.set(.005,.345,0);band.rotation.z=-.04;head.add(band);   // forehead band
  const arms=[];
  for(const s of [-1,1]){
   const up=new THREE.Group();up.rotation.order='YZX';up.position.set(0,.56,s*.32);
