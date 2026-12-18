@@ -1353,9 +1353,9 @@ function rig(o){
  if(o.badge>=0){const L=o.badge|0;let tx=BTX[L];if(!tx){tx=BTX[L]=new THREE.TextureLoader().load(rankIcon(L));tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false}const bd=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));bd.rotation.y=Math.PI/2;bd.position.set(.206,.42,-.12);torso.add(bd)}
  const belt=new THREE.Mesh(bx(.38,.08,.56),M('#101018'));belt.position.y=.06;torso.add(belt);
  const buc=new THREE.Mesh(bx(.04,.06,.08),M('#9aa0aa'));buc.position.set(.2,.06,0);torso.add(buc);
- const head=new THREE.Group();head.position.y=.7;torso.add(head);
+ const head=new THREE.Group();head.position.y=.64;torso.add(head);
  const skc=new THREE.Color(SK),sdk=skc.clone().multiplyScalar(.72).getStyle(),lip=skc.clone().lerp(new THREE.Color('#b0504a'),.45).getStyle(),hh=((SK.charCodeAt(2)||0)+(SK.charCodeAt(4)||0))%4,HAIR=['#1a1410','#3a2a1a','#6a4a28','#0e0e10'][hh],E=(sx,sy,sz,mt,x,y,z)=>{const m=new THREE.Mesh(sph,mt);m.scale.set(sx,sy,sz);m.position.set(x,y,z);head.add(m);return m};
- const nk=new THREE.Mesh(cy(.045,.055,.12,10),M(SK));nk.position.y=.03;head.add(nk);
+ const nk=new THREE.Mesh(cy(.06,.07,.08,10),M(SK));nk.position.y=.01;head.add(nk);
  E(.148,.168,.138,M(SK),0,.2,0);                      // skull
  E(.115,.085,.115,M(SK),.03,.11,0);                   // lower face
  E(.05,.05,.1,M(SK),.115,.085,0);                     // chin
