@@ -408,9 +408,9 @@ else if(TAB==='squad')h+=squadHTML();
   const sk=SV.skin,cp=(k,l)=>'<div class="srow"><span>'+l+'</span><input type="color" data-s="'+k+'" value="'+(sk[k]||SKX[k]||'#888888')+'"></div>';
   h+='<div class="cust"><div class="pv" id="pvBox"></div><div class="opt"><div class="h2">CALLSIGN</div><div class="srow"><span>Username</span><input type="text" id="nameIn" maxlength="12" value="'+SV.name+'" autocomplete="off" spellcheck="false"></div>'
    +'<div class="h2">PRESETS</div><div class="sw">'+SKINS.map((s,i)=>'<span data-a="skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.pants+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
-   +'<div class="h2">MASK</div><div class="grid">'+[['Normal mask','Cloth mask over the nose and mouth'],['Tactical mask','Full black balaclava with an eye slit'],['Skull mask','Full bone-white skull face'],['Gas mask','Full face with lenses and twin filters']].map((m,i)=>card('mask',i,(SV.skin.mask|0)===i,'<b>'+m[0]+'</b><i>'+m[1]+'</i>')).join('')+'</div>'
+   
    +'<div class="h2">RANK BADGE</div><div class="help">Pick which rank badge you show. You can use any badge from a rank you have reached.</div><div class="grid">'+(()=>{const r=rankOf(SV.xp),cur=badgeL(r),o=[card('badge',-1,!(SV.bd>=0&&SV.bd<=r.L),'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(r.L)+'" alt=""><b>Current rank</b><i>Always your newest badge</i>')];for(let L=0;L<31;L++)o.push(L>r.L?card('badge',L,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>Locked</i>','lock'):card('badge',L,SV.bd===L,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b>'));return o.join('')})()+'</div>'
-   +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('helm','Helmet')+cp('pants','Pants')+cp('gun','Weapon camo')+cp('pack','Backpack')+cp('boots','Boots')+cp('gloves','Gloves')+cp('goggles','Goggles / visor')+cp('gear','Pouches, belt &amp; pads')+cp('maskc','Mask &amp; skin colour')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
+   +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('helm','Helmet')+cp('pants','Pants')+cp('gun','Weapon camo')+cp('pack','Backpack')+cp('boots','Boots')+cp('gloves','Gloves')+cp('goggles','Goggles / visor')+cp('gear','Pouches, belt &amp; pads')+cp('maskc','Mask (skin colour)')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
  else h+='<div class="h2">SETTINGS</div>'+setRows()+'<div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
  return h}
 
@@ -1329,7 +1329,7 @@ const BTX={};
 function rig(o){
  const g=new THREE.Group(),hips=new THREE.Group();hips.position.y=.95;g.add(hips);
  const M=(c,e,ei)=>mat(new THREE.Color(c).getHex(),e?new THREE.Color(e).getHex():0,ei);
- const legs=[],cy=(a,b,h,n)=>new THREE.CylinderGeometry(a,b,h,n||10),PN=o.pants||'#23233a',DK='#14141c',SK=((o.mask|0)&&o.maskc)?o.maskc:o.tone;
+ const legs=[],cy=(a,b,h,n)=>new THREE.CylinderGeometry(a,b,h,n||10),PN=o.pants||'#23233a',DK='#14141c',SK=o.maskc||o.tone;
  for(const s of [-1,1]){
   const th=new THREE.Group();th.position.set(0,0,s*.16);
   const tm=new THREE.Mesh(cy(.125,.092,.5,10),M(PN));tm.position.y=-.24;th.add(tm);
@@ -1358,38 +1358,15 @@ function rig(o){
  const skc=new THREE.Color(SK),sdk=skc.clone().multiplyScalar(.72).getStyle(),lip=skc.clone().lerp(new THREE.Color('#b0504a'),.45).getStyle(),hh=((SK.charCodeAt(2)||0)+(SK.charCodeAt(4)||0))%4,HAIR=o.hair||['#1a1410','#3a2a1a','#6a4a28','#0e0e10'][hh],E=(sx,sy,sz,mt,x,y,z)=>{const m=new THREE.Mesh(sph,mt);m.scale.set(sx,sy,sz);m.position.set(x,y,z);head.add(m);return m};
  const nk=new THREE.Mesh(cy(.06,.07,.08,10),M(SK));nk.position.y=.01;head.add(nk);
  E(.148,.168,.138,M(SK),0,.2,0);                      // skull
- if(false)E(.115,.085,.115,M(SK),.03,.11,0);                   // lower face
- if(false)E(.05,.05,.1,M(SK),.115,.085,0);                     // chin
+ E(.115,.085,.115,M(SK),.03,.11,0);                   // lower face
+ E(.05,.05,.1,M(SK),.115,.085,0);                     // chin
  for(const e of [-1,1]){
-  if(false)E(.04,.04,.04,M(SK),.115,.14,e*.085);              // cheek
   E(.018,.014,.03,new THREE.MeshBasicMaterial({color:0xf2f2f0}),.141,.215,e*.058);   // eye white
   E(.009,.011,.015,new THREE.MeshBasicMaterial({color:0x1b2430}),.148,.215,e*.058);   // iris
   const br=new THREE.Mesh(bx(.012,.014,.056),M(HAIR));br.position.set(.142,.248,e*.06);br.rotation.x=e*.12;head.add(br);
   E(.02,.05,.034,M(SK),-.005,.19,e*.148)}            // ear
- if(false){const nb=new THREE.Mesh(bx(.03,.07,.026),M(SK));nb.position.set(.138,.17,0);head.add(nb);
- E(.022,.02,.024,M(SK),.152,.14,0);                     // nose tip
- for(const e of [-1,1])E(.006,.006,.008,M(sdk),.16,.135,e*.012);
- const mo=new THREE.Mesh(bx(.012,.012,.07),M(sdk));mo.position.set(.138,.095,0);head.add(mo);
- const lp=new THREE.Mesh(bx(.014,.014,.06),M(lip));lp.position.set(.139,.082,0);head.add(lp)}
  E(.15,.07,.145,M(HAIR),-.02,.22,0);                  // hair under the helmet
- const mk=o.mask|0;
- {const MB=M(o.maskc||(mk===3?'#2a2f2a':mk===2?'#e6e6dc':mk===1?'#16161d':'#a9c3d9')),DK2=M('#0b0b0f'),WH=new THREE.MeshBasicMaterial({color:0xf2f2ee});
-  if(mk===0){ // normal cloth mask: covers the nose and mouth
-   E(.115,.095,.128,MB,.015,.115,0);{const fp=new THREE.Mesh(bx(.03,.145,.19),MB);fp.position.set(.14,.125,0);head.add(fp)}
-   for(const e of [-1,1]){const st=new THREE.Mesh(bx(.012,.012,.06),M('#dfe8f0'));st.position.set(-.02,.14,e*.13);head.add(st)}
-   for(const y of [.09,.12,.15]){const pl=new THREE.Mesh(bx(.012,.008,.2),M('#8fa9bf'));pl.position.set(.157,y,0);head.add(pl)}}
-  else{E(.158,.176,.148,MB,.006,.195,0);E(.125,.095,.125,MB,.03,.105,0);E(.052,.055,.118,MB,.112,.09,0);E(.045,.07,.12,MB,.12,.165,0)}  // covers the whole face
-  if(mk===1){ // balaclava: one narrow eye slit
-   E(.012,.02,.125,DK2,.158,.215,0);for(const e of [-1,1]){E(.012,.012,.026,WH,.166,.215,e*.058);E(.007,.009,.012,new THREE.MeshBasicMaterial({color:0x1b2430}),.172,.215,e*.058)}
-   const sm=new THREE.Mesh(bx(.01,.05,.1),M('#2a2a34'));sm.position.set(.15,.1,0);head.add(sm)}
-  if(mk===2){ // full skull face
-   for(const e of [-1,1]){E(.016,.035,.038,DK2,.157,.215,e*.06);E(.012,.014,.016,new THREE.MeshBasicMaterial({color:0x37e6ff}),.166,.215,e*.06);const cb=new THREE.Mesh(bx(.012,.045,.03),DK2);cb.position.set(.148,.135,e*.085);head.add(cb)}
-   const nh=new THREE.Mesh(bx(.012,.04,.035),DK2);nh.position.set(.165,.16,0);head.add(nh);
-   const jw=new THREE.Mesh(bx(.012,.03,.12),DK2);jw.position.set(.155,.09,0);head.add(jw);for(let q=-3;q<=3;q++){const t2=new THREE.Mesh(bx(.014,.036,.008),MB);t2.position.set(.158,.09,q*.017);head.add(t2)}}
-  if(mk===3){ // gas mask: lenses + filters
-   const GL=new THREE.MeshBasicMaterial({color:0x5ad2e8,transparent:true,opacity:.85});for(const e of [-1,1]){const lens=new THREE.Mesh(cy(.045,.045,.03,14),GL);lens.rotation.z=Math.PI/2;lens.position.set(.16,.215,e*.065);head.add(lens);const rm=new THREE.Mesh(cy(.05,.05,.015,14),DK2);rm.rotation.z=Math.PI/2;rm.position.set(.152,.215,e*.065);head.add(rm);const fl=new THREE.Mesh(cy(.04,.04,.07,10),M('#3a4038'));fl.rotation.z=Math.PI/2;fl.position.set(.1,.075,e*.1);head.add(fl);const cap=new THREE.Mesh(cy(.032,.032,.02,10),M('#1a1c1a'));cap.rotation.z=Math.PI/2;cap.position.set(.14,.075,e*.1);head.add(cap)}
-   const sn=new THREE.Mesh(cy(.04,.05,.06,10),M('#2a2f2a'));sn.rotation.z=Math.PI/2;sn.position.set(.17,.12,0);head.add(sn)}}
- const helm=new THREE.Mesh(sph,M(o.helm));helm.scale.set(.185,.15,.176);helm.position.set(-.006,.285,0);head.add(helm);
+  const helm=new THREE.Mesh(sph,M(o.helm));helm.scale.set(.185,.15,.176);helm.position.set(-.006,.285,0);head.add(helm);
  const hb=new THREE.Mesh(cy(.168,.17,.05,14),M(o.helm));hb.position.set(-.006,.245,0);head.add(hb);
  const nape=new THREE.Mesh(bx(.07,.09,.26),M(o.helm));nape.position.set(-.16,.2,0);nape.rotation.z=.25;head.add(nape);
  for(const e of [-1,1]){const sr=new THREE.Mesh(bx(.1,.03,.025),M('#262630'));sr.position.set(.0,.27,e*.17);head.add(sr)}
