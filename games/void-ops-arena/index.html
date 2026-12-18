@@ -1221,8 +1221,33 @@ function mkBomb(){const g=new THREE.Group(),m=mat(0x4b5320,0x101408),dk=mat(0x22
  for(let i=0;i<4;i++){const f=new THREE.Mesh(bx(.04,.5,.4),dk);f.position.set(0,.85,0);f.rotation.y=i*Math.PI/2;f.translateZ(.28);g.add(f)}
  const band=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.1,14),mat(0xffd84d,0x553300));band.position.y=.2;g.add(band);
  const lt=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),bas(0xff2a2a));lt.position.y=1.0;g.add(lt);g.userData.led=lt;return g}
+function mkGrenAlt(t,GC){
+ const g=new THREE.Group(),M=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);g.add(o);return o};
+ const cyl=(r1,r2,h,n)=>new THREE.CylinderGeometry(r1,r2,h,n||14),led=c=>{const l=M(new THREE.SphereGeometry(.026,8,6),new THREE.MeshBasicMaterial({color:c}),0,0,0);g.userData.led=l;return l};
+ if(t==='flash'){ // short stubby canister, white with black caps and a lens band
+  M(cyl(.085,.085,.2,16),mat(GC[0],0x222a33,.4));M(cyl(.09,.09,.035,16),mat(0x1a1c22),0,.1);M(cyl(.09,.09,.035,16),mat(0x1a1c22),0,-.1);
+  M(new THREE.TorusGeometry(.087,.01,6,16),mat(0xffd84d,0x553d00,.8),0,0).rotation.x=Math.PI/2;
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2;M(new THREE.BoxGeometry(.02,.07,.012),mat(0x20232b),Math.cos(a)*.087,0,Math.sin(a)*.087).rotation.y=-a}
+  M(cyl(.04,.05,.05,10),mat(0x8a8f99),0,.138);M(new THREE.BoxGeometry(.03,.22,.012),mat(0xa7acb6),.1,.02,0);M(new THREE.TorusGeometry(.04,.008,6,12),mat(0xe8ecf4),-.05,.17,0).rotation.y=Math.PI/2;led(0xff2a2a).position.set(0,.18,0)}
+ else if(t==='smoke'){ // tall canister with a vented top and a cyan band
+  M(cyl(.07,.07,.3,16),mat(GC[0],0x0b1418,.4));M(cyl(.073,.073,.04,16),mat(GC[1],0x0a4a55,.9),0,.03);M(cyl(.073,.073,.02,16),mat(GC[1],0x0a4a55,.9),0,-.09);
+  M(cyl(.06,.075,.05,16),mat(0x2b2f38),0,.175);for(let i=0;i<4;i++){const a=i/4*Math.PI*2;M(cyl(.012,.012,.03,6),mat(0x0c0d10),Math.cos(a)*.035,.2,Math.sin(a)*.035)}
+  M(cyl(.05,.05,.02,12),mat(0x2b2f38),0,-.16);M(new THREE.BoxGeometry(.026,.3,.01),mat(0xa7acb6),.078,.02,0);M(new THREE.TorusGeometry(.04,.007,6,12),mat(0xe8ecf4),-.045,.215,0).rotation.y=Math.PI/2;led(0x37e6ff).position.set(0,.215,0)}
+ else if(t==='molo'){ // glass bottle with fuel, rag and flame
+  const pts=[[.001,-.15],[.07,-.15],[.085,-.12],[.085,.02],[.06,.07],[.032,.1],[.03,.17],[.036,.185],[.028,.19]].map(p=>new THREE.Vector2(p[0],p[1]));
+  M(new THREE.LatheGeometry(pts,14),new THREE.MeshLambertMaterial({color:0x7a4a2a,emissive:0x2a1204,transparent:true,opacity:.72}));
+  M(cyl(.07,.07,.15,14),new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.75}),0,-.07);
+  M(new THREE.BoxGeometry(.05,.09,.012),mat(0xe8dcc0),0,.22).rotation.z=.1;M(new THREE.BoxGeometry(.04,.12,.01),mat(0xcdbf9a),.045,.12,.075).rotation.z=-.4;
+  M(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:0xffb347}),0,.29).scale.y=1.6;M(new THREE.SphereGeometry(.018,8,6),new THREE.MeshBasicMaterial({color:0xfff0b0}),0,.285).scale.y=1.4;led(0xff6a1a).position.set(0,.31,0)}
+ else{ // electric bomb: white sphere in a cage of light-blue energy rings
+  M(new THREE.SphereGeometry(.09,16,12),mat(GC[0],0x1b2a36,.4));
+  for(let i=0;i<3;i++){const r=M(new THREE.TorusGeometry(.104,.01,6,24),mat(GC[1],GC[1],.9));r.rotation.set(i*Math.PI/3,i*Math.PI/2.2,i*.5)}
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,c=M(cyl(.004,.014,.07,6),mat(GC[1],GC[1],.8),Math.cos(a)*.115,Math.sin(a*2)*.06,Math.sin(a)*.115);c.lookAt(c.position.x*3,c.position.y*3,c.position.z*3);c.rotateX(Math.PI/2)}
+  M(cyl(.03,.035,.04,10),mat(0x8a8f99),0,.115);M(new THREE.TorusGeometry(.035,.007,6,12),mat(0xe8ecf4),-.045,.13,0).rotation.y=Math.PI/2;led(0x6fdcff).position.set(0,.15,0)}
+ return g}
 function mkGrenade(t){
  const GC=(GRENS[t]||GRENS.frag).c,g=new THREE.Group(),pts=[];
+ if(t==='flash'||t==='smoke'||t==='molo'||t==='elec')return mkGrenAlt(t,GC);
  for(let i=0;i<=16;i++){const t=i/16,y=(t-.5)*.34,r=.1*Math.sqrt(Math.max(0,1-Math.pow((t-.5)*2,2)))*(1+(i%2?0:.07))+.015;pts.push(new THREE.Vector2(r,y))}
  const body=new THREE.Mesh(new THREE.LatheGeometry(pts,14),mat(GC[0],0x0b1204));g.add(body);
  const band=new THREE.Mesh(new THREE.CylinderGeometry(.108,.108,.03,14),mat(GC[1],0x2a2008));band.position.y=-.02;g.add(band);
