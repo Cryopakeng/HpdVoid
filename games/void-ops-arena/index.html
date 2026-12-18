@@ -1676,6 +1676,9 @@ function aimWho(){const pl=G.pl,cy=Math.cos(yaw),sy=Math.sin(yaw),tp=Math.tan(pi
  for(let d=14;d<1100;d+=7){const x=pl.x+cy*d,y=pl.y+sy*d,hh=h+tp*d*K;if(hh<0||(hh<3.5&&solidAt(x,y,0)))return null;
   for(const p of G.ps){if(p===pl||p.dead>0)continue;if(dist(p.x,p.y,x,y)<p.r*(1-.25*p.cr)+2&&hh>=p.z-.05&&hh<=p.z+1.85-.6*p.cr)return p}}
  return null}
+function ripText(g,pl){const L=rankOf(SV.xp).L,rk=L>=30?'Generale':rkName(L),y=g.kc?Math.round(H*.1)+86:H*.36,a=clamp(1-(pl.dead<1e8?Math.max(0,pl.dead-2.2):0)*.0,0,1);
+ ctx.save();ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=10;ctx.fillStyle='#ff2a3d';ctx.font='bold '+Math.round(Math.min(46,W*.07))+'px Georgia,serif';ctx.fillText('REST IN PEACE',W/2,y);
+ ctx.font='bold '+Math.round(Math.min(26,W*.045))+'px Georgia,serif';ctx.fillStyle='#ff5a68';ctx.fillText(rk+' '+(pl.name||SV.name),W/2,y+36);ctx.restore()}
 function hud(){
  const g=G,pl=g.pl;ctx.textAlign='left';lapHud(g,pl);const JM=g.jam[pl.team]>0,UAV=g.uav>0&&!JM;
  // grenade indicator: a grenade badge with triangles pointing at enemy grenades and fire patches close to you
@@ -1725,6 +1728,7 @@ function hud(){
  if(pl.lodge&&pl.shock<=0){ctx.textAlign='center';ctx.fillStyle='#6fdcff';ctx.font='bold 16px monospace';ctx.fillText('AIM (RIGHT-CLICK) TO ELECTROCUTE',W/2,H*.72)}else if(pl.knifedBy&&pl.dead<=0){ctx.textAlign='center';ctx.fillStyle='#ff9a6a';ctx.font='bold 16px monospace';ctx.fillText('KNIFED! CLICK TO PUNCH',W/2,H*.72)}
  if(S2.c4){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: THROW C4 (STICKS) · AIM: DETONATOR, CLICK NOT NEEDED',W-14,H-90)}else if(S2.shield){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: SHIELD BASH · BLOCKS BULLETS FROM THE FRONT',W-14,H-90)}else if(S2.melee){ctx.fillStyle='#ffd84d';ctx.fillText(mouse.right?'HEAVY STAB READY — CLICK':'CLICK: STAB · AIM + CLICK: HEAVY STAB',W-14,H-90)}else if(pl.w[2].k==='shield'){ctx.fillStyle='#7fd0ff';ctx.fillText('RIOT SHIELD ON YOUR BACK: BLOCKS BULLETS FROM BEHIND',W-14,H-90)}
  if(g.hitTxt&&g.hitTxt.t>0){ctx.textAlign='center';ctx.font='bold 20px monospace';ctx.fillStyle=g.hitTxt.z==='head'||g.hitTxt.z==='back'?'#ff4d4d':g.hitTxt.z==='front'?'#ffd84d':'#9fd8ff';ctx.globalAlpha=Math.min(1,g.hitTxt.t*2);ctx.fillText(g.hitTxt.txt,W/2,H/2+70);ctx.globalAlpha=1}
+ if(pl.dead>0)ripText(g,pl);
  if(pl.dead>0&&g.kc){const kc=g.kc,bh=Math.round(H*.1),pg=clamp(kc.t/2.5,0,1);ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillRect(0,0,W,bh);ctx.fillRect(0,H-bh,W,bh);ctx.fillStyle='rgba(120,0,20,.12)';ctx.fillRect(0,0,W,H);
   ctx.fillStyle=Math.sin(g.t*8)>0?'#ff3b3b':'#7a1a1a';ctx.beginPath();ctx.arc(W/2-92,bh/2,6,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 22px monospace';ctx.fillText('KILLCAM',W/2+4,bh/2+8);
   ctx.font='bold 20px monospace';ctx.fillStyle='#ff8a9a';ctx.fillText('KILLED BY '+kc.by.name,W/2-30,H-bh/2+7);if(WPN[kc.k]){ctx.drawImage(wIcon(kc.k),W/2+120,H-bh/2-18,84,30)}else{ctx.fillStyle='#6a7a44';ctx.beginPath();ctx.arc(W/2+160,H-bh/2,11,0,TAU);ctx.fill();ctx.fillStyle='#ff3b3b';ctx.fillRect(W/2+159,H-bh/2-17,3,6)}ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(W/2-120,H-bh-5,240,3);ctx.fillStyle='#ff3b3b';ctx.fillRect(W/2-120,H-bh-5,240*pg,3);
