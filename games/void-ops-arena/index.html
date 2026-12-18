@@ -763,6 +763,7 @@ function achEnd(win,pl){if(SV.st.k>=100)ACH('kills100');if(SV.st.k>=1000)ACH('ki
 function hurt(t,d,by,k,fn){
  if(G.vote)return;
  if(by&&by.dmgM)d*=by.dmgM;
+ if(t.bl&&t.bl.ally&&d>0)d*=.25;
  if(by&&by.op&&by.op.bsk&&by.maxhp>0&&d>0)d*=1+clamp(1-by.hp/by.maxhp,0,1);
  if(G.net){if(t.net){if(by===G.pl&&!t.dead&&d>0){bloodFx(t,d,by);if(S.hm)G.hm=.18;G.net.c.send('e',{k:'h',d:Math.round(d),w:k},t.net)}return}if(by.net&&!fn)return}
  if(t.dead||t.inv>0)return;if(d>0)bloodFx(t,d,by);t.hp-=d;t.flinch=.3;if(by.isP&&S.hm)G.hm=.18;
@@ -822,11 +823,13 @@ function applySab(g,team,own){
  if(pl.team===team)g.banner={t:3,txt:'ENEMY CONNECTION SABOTAGED FOR 2:00'};
  else{g.banner={t:3.5,txt:'YOUR CONNECTION WAS SABOTAGED'};snd(120,.5,'sawtooth',.1,-100)}}
 function lapChoose(v){const g=G,L=g&&g.lp;if(!L||L.ph!=='choose')return;if(v==='sab'&&g.sab[g.pl.team]>0){snd(150,.1,'square',.05,-50);return}L.mode=v;L.ph='type';L.t=0;snd(500,.1,'triangle',.05,200)}
+function allyBot(){return G&&!G.over?G.ps.find(q=>q.bl&&q.bl.ally&&q.bl.ph==='choose'&&q.dead<=0):null}
+function allyChoose(v){const g=G,b=allyBot();if(!b)return;if(v==='sab'&&g.sab[b.team]>0){snd(150,.1,'square',.05,-50);return}b.bl.mode=v;b.bl.ph='type';b.bl.t=0;snd(500,.1,'triangle',.05,200)}
 function botLapStep(g,pl,dt){
  for(const p of g.ps){const L=p.bl;if(!L)continue;if(p.dead>0){if(L.ph!=='throw')dropLap(p.x,p.y);p.bl=null;continue}
-  if(L.hp0===undefined)L.hp0=p.hp;if((L.ph==='choose'||L.ph==='type')&&p.hp<L.hp0-1){dropLap(p.x,p.y);p.bl=null;p.bq=0;continue}
+  if(L.hp0===undefined)L.hp0=p.hp;if(!L.ally&&(L.ph==='choose'||L.ph==='type')&&p.hp<L.hp0-1){dropLap(p.x,p.y);p.bl=null;p.bq=0;continue}
   L.t+=dt;
-  if(L.ph==='choose'){if(L.t>=L.ct){L.mode=(!(g.sab[p.team]>0)&&Math.random()<.5)?'sab':'bomb';L.ph='type';L.t=0}}
+  if(L.ph==='choose'){if(L.ally){if(L.t>=10)allyChoose('bomb')}else if(L.t>=L.ct){L.mode=(!(g.sab[p.team]>0)&&Math.random()<.5)?'sab':'bomb';L.ph='type';L.t=0}}
   else if(L.ph==='type'){if(L.t>=3.8){if(L.mode==='sab'){applySab(g,p.team,p);L.ph='throw';L.t=0;snd(300,.3,'sawtooth',.06,-100)}else{L.ph='bomb';L.t=0;L.b={x:p.x,y:p.y,z:38};L.tg=null;snd(300,.2,'sawtooth',.06,-200)}}}
   else if(L.ph==='bomb'){const b=L.b,M=g.M;
    if(!L.tg||L.tg.dead>0){const c=g.ps.filter(e=>e.dead<=0&&e.team!==p.team);L.tg=c.length?c[(Math.random()*c.length)|0]:null}
@@ -841,7 +844,7 @@ function lapStep(g,pl,dt){
  if(g.rb){g.rb.t-=dt;if(g.rb.t<=0)g.rb=null}
  if(g.lapCd>0)g.lapCd-=dt;
  if(g.lap&&!(g.lapCd>0)&&!g.lp&&!pl.dead&&dist(pl.x,pl.y,g.lap.x,g.lap.y)<34)lapTake(true);
- if(g.lap&&!g.net&&!(g.lapCd>0)){for(const p of g.ps){if(!p.isP&&p.dead<=0&&!p.bl&&!(p.stunT>0)&&dist(p.x,p.y,g.lap.x,g.lap.y)<30&&!g.ps.some(e=>e.dead<=0&&e.team!==p.team&&dist(e.x,e.y,p.x,p.y)<420&&los(e.x,e.y,p.x,p.y))){g.lap=null;p.bl={ph:'choose',t:0,ct:rnd(.9,1.8),mode:null};p.bq=0;g.banner={t:2.5,txt:(p.team===pl.team&&g.mode!=='ffa'?'AN ALLY':'AN ENEMY')+' GRABBED THE LAPTOP'};break}}}
+ if(g.lap&&!g.net&&!(g.lapCd>0)){for(const p of g.ps){if(!p.isP&&p.dead<=0&&!p.bl&&!(p.stunT>0)&&dist(p.x,p.y,g.lap.x,g.lap.y)<30&&!g.ps.some(e=>e.dead<=0&&e.team!==p.team&&dist(e.x,e.y,p.x,p.y)<420&&los(e.x,e.y,p.x,p.y))){g.lap=null;const ally=p.team===pl.team&&g.mode!=='ffa'&&!g.net;p.bl={ph:'choose',t:0,ct:ally?10:rnd(.9,1.8),mode:null,ally:ally?1:0};p.bq=0;g.banner={t:2.5,txt:(p.team===pl.team&&g.mode!=='ffa'?'AN ALLY GRABBED THE LAPTOP: YOU CHOOSE THE ACTION':'AN ENEMY GRABBED THE LAPTOP')+''};break}}}
  botLapStep(g,pl,dt);
  for(let i=g.bq.length-1;i>=0;i--){const q=g.bq[i];q.t-=dt;if(q.own.dead>0){g.bq.splice(i,1);continue}
   if(q.t<=0){g.bq.splice(i,1);if(q.sab){applySab(g,q.own.team,q.own);continue}const c=g.ps.filter(e=>e.dead<=0&&e.team!==q.own.team);if(c.length){const e=c[(Math.random()*c.length)|0];g.strikes.push({x:e.x,y:e.y,t:1.8,own:q.own,rad:300,dm:260});if(dist(e.x,e.y,pl.x,pl.y)<420||e===pl)g.banner={t:2,txt:'BOMB INBOUND: MOVE!'}}}}
@@ -886,6 +889,9 @@ function teslaStep(g,dt){
   if(hold&&los(p.x,p.y,v.x,v.y)){p.chg=(p.chg||0)+dt;v.zapT=Math.max(v.zapT||0,.15);
    if(p.chg>=1){p.tsh=1.5;p.sk2=0;p.chg=0;snd(400,.5,'sawtooth',.07,900);if(G.net&&p.isP&&v.net)G.net.c.send('e',{k:'zp',v:v.net,t:1.5});if(p.isP)g.banner={t:1.2,txt:'ELECTROCUTED!'}}}
   else p.chg=0}}
+function lapShieldModel(p,m,g){const ud=m.userData,on=!!(p.bl&&p.bl.ally)&&p.dead<=0;if(!on){if(ud.ls)ud.ls.visible=false;return}
+ if(!ud.ls){const b=new THREE.Mesh(new THREE.SphereGeometry(1.15,16,12),new THREE.MeshBasicMaterial({color:0x37e6ff,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));b.position.y=.95;m.add(b);ud.ls=b}
+ ud.ls.visible=true;ud.ls.material.opacity=.16+.08*Math.sin(g.t*6)}
 function batModel(p,m,g){const ud=m.userData,on=!!p.batBy&&p.dead<=0;if(!on){if(ud.bt)ud.bt.visible=false;return}
  if(!ud.bt){const b=new THREE.Group();b.add(new THREE.Mesh(new THREE.BoxGeometry(.12,.2,.07),mat(0xf2f6fa,0x1b2a36,.4)));const c=new THREE.Mesh(new THREE.BoxGeometry(.09,.15,.075),new THREE.MeshBasicMaterial({color:0x6fdcff}));b.add(c);b.userData.c=c;b.position.set(.05,1.15,.28);m.add(b);ud.bt=b}
  ud.bt.visible=true;ud.bt.userData.c.visible=Math.floor(g.t*8)%2===0||(p.batBy.chg||0)>0}
@@ -911,8 +917,8 @@ function burnModel(p,m,g){
 function jamHud(g,pl){const t=Math.ceil(g.jam[pl.team]),mm=Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),sc=130/Math.max(g.M.w,g.M.h),mw=g.M.w*sc+8,mh2=g.M.h*sc+8;
  ctx.save();ctx.fillStyle='rgba(8,2,12,.96)';ctx.fillRect(10,44,mw,mh2);ctx.strokeStyle='#ff4d6a';ctx.lineWidth=2;ctx.strokeRect(10,44,mw,mh2);ctx.textAlign='center';ctx.fillStyle='#ff4d6a';ctx.font='bold 13px monospace';ctx.fillText('CONNECTION',10+mw/2,44+mh2/2-8);ctx.fillText('DISABLED',10+mw/2,44+mh2/2+8);ctx.font='11px monospace';ctx.fillStyle='#fff';ctx.fillText('back in '+mm,10+mw/2,44+mh2/2+26);ctx.restore()}
 function lapHud(g,pl){
- const L=g.lp;ctx.textAlign='center';
- if(L&&L.ph==='choose'){const cd=g.sab[pl.team]>0,bw=210;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(W/2-bw-10,H*.34,bw*2+20,120);ctx.fillStyle='#37e6ff';ctx.font='bold 14px monospace';ctx.fillText('LAPTOP: CHOOSE AN ACTION  ('+Math.ceil(10-L.t)+'s)   ['+kn('use')+'] DROP IT',W/2,H*.34+20);
+ let L=g.lp,al=null;ctx.textAlign='center';if(!L&&pl.dead<=0){al=allyBot();if(al)L={ph:'choose',t:al.bl.t}}
+ if(L&&L.ph==='choose'){const cd=g.sab[pl.team]>0,bw=210;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(W/2-bw-10,H*.34,bw*2+20,120);ctx.fillStyle='#37e6ff';ctx.font='bold 14px monospace';ctx.fillText(al?al.name+' HAS THE LAPTOP (SHIELDED): CHOOSE  ('+Math.ceil(10-L.t)+'s)':'LAPTOP: CHOOSE AN ACTION  ('+Math.ceil(10-L.t)+'s)   ['+kn('use')+'] DROP IT',W/2,H*.34+20);
   ctx.fillStyle='rgba(255,77,106,.25)';ctx.fillRect(W/2-bw-2,H*.34+32,bw,78);ctx.fillStyle=cd?'rgba(120,120,160,.2)':'rgba(55,230,255,.25)';ctx.fillRect(W/2+2,H*.34+32,bw,78);
   ctx.fillStyle='#ff8a9a';ctx.font='bold 16px monospace';ctx.fillText('[1] SEND A BOMB',W/2-bw/2-2,H*.34+62);ctx.font='11px monospace';ctx.fillStyle='#fff';ctx.fillText('steer it onto the enemy',W/2-bw/2-2,H*.34+82);
   ctx.fillStyle=cd?'#888':'#37e6ff';ctx.font='bold 16px monospace';ctx.fillText('[2] SABOTAGE',W/2+bw/2+2,H*.34+62);ctx.font='11px monospace';ctx.fillStyle=cd?'#ff8a9a':'#fff';ctx.fillText(cd?'ready in '+Math.floor(g.sab[pl.team]/60)+':'+String(Math.ceil(g.sab[pl.team])%60).padStart(2,'0'):'enemy minimap + UAV off 2:00',W/2+bw/2+2,H*.34+82)}
@@ -1610,7 +1616,7 @@ P.c4.visible=false;P.det.visible=false;
   if(!aim){P.hand.position.set(0,-.08,.12);P.c4.position.set(0,-.01,-.06);limb(P.arm,P.hand,.55,-.75,.75,.45);P.hand2.position.set(-.25,-.3,.3);limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}
   else{P.det.position.set(-.12,-.1,-.12);P.det.rotation.set(-.3,0,0);P.hand2.position.set(-.12,-.2,-.1);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.hand.position.set(-.1,.0-press*.04,-.2+press*.03);limb(P.arm,P.hand,.55,-.75,.75,.45);P.det.userData.btn.position.y=.055-press*.02}}
  // players: position, animation
- for(const p0 of g.ps){const m=p0.mesh;if(!m)continue;const kq=KC?KC(p0):null,p=KC?(kq||{al:0}):p0,vis=KC?!!(kq&&kq.al>0&&p0!==g.kc.by):(p0.dead<1e8&&!(p0.isP&&p0.dead<=0&&!bombV&&(!VIEW()||(VIEW()===1&&g.tpd<.7))));m.visible=vis;if(!vis)continue;holoModel(p0,m,g);burnModel(p0,m,g);zapModel(p0,m,g);batModel(p0,m,g);ekModel(p0,m,g);
+ for(const p0 of g.ps){const m=p0.mesh;if(!m)continue;const kq=KC?KC(p0):null,p=KC?(kq||{al:0}):p0,vis=KC?!!(kq&&kq.al>0&&p0!==g.kc.by):(p0.dead<1e8&&!(p0.isP&&p0.dead<=0&&!bombV&&(!VIEW()||(VIEW()===1&&g.tpd<.7))));m.visible=vis;if(!vis)continue;holoModel(p0,m,g);burnModel(p0,m,g);zapModel(p0,m,g);batModel(p0,m,g);lapShieldModel(p0,m,g);ekModel(p0,m,g);
   const o=KC?kq:{lt:!!(p0.bl&&(p0.bl.ph==='choose'||p0.bl.ph==='type')),x:p0.x,y:p0.y,ang:p0.ang,z:p0.z,cr:p0.cr,dead:p0.dead,sh:p0.w[2].k==='shield'&&p0.cur===2,wk:p0.w[p0.cur].k,pk:p0.w[0].k,sc:p0.w[1].k,mk:p0.w[2].k,cur:p0.cur,stabT:p0.stabT,fl:p0.fl,flinch:p0.flinch,rel:p0.rel,sl:p0.slide>0};
   const nx=o.x*K,nz=o.y*K,dx=nx-m.userData.px,dz=nz-m.userData.pz,spd=RDT>0?Math.min(8,Math.hypot(dx,dz)/RDT):0;m.userData.px=nx;m.userData.pz=nz;
   m.position.set(nx,o.z+(p0.rk?2.6:0),nz);m.rotation.y=-o.ang;if(m.userData.jp)m.userData.jp.visible=p0.fly>0;
@@ -1786,7 +1792,7 @@ const act={swap(d){if(!G||!G.run)return;const p=G.pl;p.bq=0;p.cur=(p.cur+(d||1)+
   else if(k==='STRIKE'){const a=aimPoint();for(let i=0;i<7;i++)G.strikes.push({x:clamp(a.x+rnd(-110,110),20,G.M.w-20),y:clamp(a.y+rnd(-110,110),20,G.M.h-20),t:1.6+i*.22});G.banner={t:2,txt:'MISSILES INBOUND'};snd(700,.6,'sawtooth',.06,-500)}
   else{G.sent.push({x:p.x,y:p.y,t:20,cd:0,a:p.ang});G.banner={t:2,txt:'SENTRY DEPLOYED'};snd(250,.2,'square',.06,200)}}};
 const tbtn=[{l:'RLD',x:()=>W-60,y:()=>H-150,f:()=>act.reload()},{l:'SWAP',x:()=>W-60,y:()=>H-210,f:()=>act.swap()},{l:'GRN',x:()=>W-120,y:()=>H-120,f:()=>act.gren()},{l:'TAKE',x:()=>60,y:()=>H-170,f:()=>act.use()},{l:'SURGE',x:()=>120,y:()=>H-230,f:()=>act.surge()},{l:'KS',x:()=>W-120,y:()=>H-190,f:()=>act.ks()},{l:'ADS',x:()=>W-60,y:()=>H-270,f:()=>{mouse.right=!mouse.right}},{l:'JUMP',x:()=>60,y:()=>H-110,f:()=>act.jump()},{l:'CROUCH',x:()=>130,y:()=>H-150,f:()=>{if(!startSlide(G.pl,G.pl.mvx||0,G.pl.mvy||0))touch.crouch=!touch.crouch}},{l:'ZAP',x:()=>W-120,y:()=>H-250,f:()=>{if(G&&G.run&&G.pl)tryShock(G.pl)},show:()=>!!(G&&G.pl&&G.pl.lodge)},{l:'FIRE',x:()=>W-70,y:()=>H-60,hold:1}];
-addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;const c=normCode(e.code);keys[c]=true;if(G&&G.lp&&G.lp.ph==='choose'&&(c==='Digit1'||c==='Digit2')){lapChoose(c==='Digit1'?'bomb':'sab');e.preventDefault();return}if(G&&G.lp&&(G.lp.ph==='choose'||G.lp.ph==='type')&&c===KB.use&&!e.repeat){lapCancel();e.preventDefault();return}if(G&&G.kc&&G.pl.dead>0&&!e.repeat&&(c==='Space'||c==='Enter')){G.kc=null;return}
+addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;const c=normCode(e.code);keys[c]=true;if(G&&G.lp&&G.lp.ph==='choose'&&(c==='Digit1'||c==='Digit2')){lapChoose(c==='Digit1'?'bomb':'sab');e.preventDefault();return}if(G&&!G.lp&&(c==='Digit1'||c==='Digit2')&&allyBot()){allyChoose(c==='Digit1'?'bomb':'sab');e.preventDefault();return}if(G&&G.lp&&(G.lp.ph==='choose'||G.lp.ph==='type')&&c===KB.use&&!e.repeat){lapCancel();e.preventDefault();return}if(G&&G.kc&&G.pl.dead>0&&!e.repeat&&(c==='Space'||c==='Enter')){G.kc=null;return}
  const fixed=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];if((fixed.includes(c)||Object.values(KB).includes(c))&&G&&G.run)e.preventDefault();if(!G||!G.run)return;
  const a=Object.keys(KB).find(x=>KB[x]===c);if(!a)return;
  if(a==='reload')act.reload();else if(a==='jump')act.jump();else if(a==='crouch'){if(!e.repeat)act.crouch()}else if(a==='swap'){if(!e.repeat)act.swap(1)}else if(a==='s1')act.sel(0);else if(a==='s2')act.sel(1);else if(a==='s3')act.sel(2);else if(a==='gren')act.gren();else if(a==='use')act.use();else if(a==='surge')act.surge();else if(a==='ks')act.ks();
