@@ -279,7 +279,20 @@ addEventListener('resize',resize);resize();
 function applySet(){resize();$('fps').classList.toggle('hide',!S.fps)}
 /* ---------- menu ---------- */
 let TAB='play',PV=null;
-const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['online','ONLINE'],['load','LOADOUT'],['shop','SHOP'],['cust','CUSTOMIZE'],['set','SETTINGS']];
+const BUNDLES=[
+ {id:'energy',n:'Energy Bundle',d:'Everything that runs on batteries and plasma.',i:['arcpistol','sparker','blaster','plasma','stormcaller','railgun'],off:.25},
+ {id:'expl',n:'Explosive Bundle',d:'Blast radius for days: mortar, flamer, C4 and the electric bomb.',i:['launcher','flame','c4','elec'],off:.25},
+ {id:'snipe',n:'Sniper Bundle',d:'Every long-range rifle, from the Longbow to the Void Sniper.',i:['sniper','lancer','tesla','voidsniper','crossbow'],off:.25},
+ {id:'hd',n:'High Damage Bundle',d:'Big single hits: revolvers, magnum, anvil and the heavy snipers.',i:['magnum','revolver','handcannon','anvil','lancer','voidsniper'],off:.25},
+ {id:'shot',n:'Shotgun Bundle',d:'Close range pain: five shotguns and the sawn-off.',i:['shotgun','scatter','judge','autoshot','sawnoff'],off:.2},
+ {id:'rapid',n:'Rapid Fire Bundle',d:'High rate of fire SMGs, PDW and the burst rifle.',i:['vector','wasp','mpistol','pdw','burst'],off:.2},
+ {id:'heavy',n:'Heavy Bundle',d:'Suppressing fire: LMGs, minigun and flamethrower.',i:['lmg','ripper','chainfire','flame'],off:.25},
+ {id:'shock',n:'Shock Bundle',d:'Electric weapons that stun and electrocute.',i:['blaster','tesla','eknife','elec'],off:.25},
+ {id:'starter',n:'Starter Bundle',d:'Cheap upgrade for new operators: five solid weapons.',i:['shotgun','sniper','magnum','duelist','revolver'],off:.15},
+ {id:'all',n:'Arsenal Bundle',d:'Every weapon and grenade in the game at a big discount.',i:null,off:.4}];
+const bItems=b=>b.i||Object.keys(WPN).filter(k=>WPN[k].pr>0).concat(Object.keys(GRENS).filter(k=>GRENS[k].pr)),
+ bCost=b=>Math.round(bItems(b).filter(k=>!SV.own[k]).reduce((a,k)=>a+((WPN[k]||GRENS[k]).pr||0),0)*(1-b.off));
+const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['online','ONLINE'],['load','LOADOUT'],['shop','SHOP'],['bundle','BUNDLES'],['cust','CUSTOMIZE'],['set','SETTINGS']];
 const wStat=k=>{const w=WPN[k];if(w.c4)return 'BLAST 170 · '+w.mag+' charges · sticks to walls and enemies';return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')+(w.pierce?' · PIERCES '+w.pierce+' ENEMIES'+(w.wall?' + WALLS':'')+(w.head>1?' · HEADSHOT x'+w.head:''):'')};
 function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'')+'" data-a="'+a+'" data-v="'+v+'">'+inner+'</div>'}
 const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale','Generale of the Army'],ROM=['','II','III'];
@@ -349,7 +362,7 @@ function mapImg(i){if(MAPIMG[i])return MAPIMG[i];const m=i==='br'?BRMAP:MAPS[i],
  if(m.sp2){x.fillStyle=m.nav?'#15508a':'#3f78c0';x.fillRect(0,0,c.width,c.height);for(const q of m.mm){x.fillStyle=q[1];x.fillRect(q[0][0]*k,q[0][1]*k,q[0][2]*k,q[0][3]*k)}}
  for(const b of m.r){if(b.dr!==undefined)continue;x.fillStyle='#6a3de0';x.fillRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k);x.strokeStyle='#b99bff';x.lineWidth=1.5;x.strokeRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k)}
  x.strokeStyle='#37e6ff';x.lineWidth=3;x.strokeRect(1.5,1.5,c.width-3,c.height-3);return MAPIMG[i]=c.toDataURL()}
-const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',tr:'🎯',br:'🌪'},TABIC={ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',shop:'◈',cust:'✦',set:'⚙'};
+const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',tr:'🎯',br:'🌪'},TABIC={ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',shop:'◈',bundle:'🎁',cust:'✦',set:'⚙'};
 const TIPS=['Crouch to move silently: enemies cannot hear your footsteps.','Aim where your crosshair is: bullets follow it exactly, up and down too.','Riot Shield blocks bullets from the front, and from behind while on your back.','Bots hear you when you walk. Sneak past them with C.','A heavy stab (aim + click) from behind with the knife does 150 damage.','Look up to lob grenades farther and over walls.','Slide with C while running to cut round corners.','Earn credits by playing, then buy new weapons in the Shop.'];
 let TIPN=Math.floor(Math.random()*TIPS.length);
 function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
@@ -389,6 +402,8 @@ else if(TAB==='squad')h+=squadHTML();
   const gitem=k=>{const w=GRENS[k],own=!!SV.own[k];return '<div class="card'+(own?' on':'')+'"><b>'+w.n+'</b><i>Grenade</i><div class="st">'+w.d+'</div>'+(own?'<span class="own">OWNED</span>':'<span class="pr">'+w.pr+' CR</span><button class="buy" data-a="buy" data-v="'+k+'"'+(SV.cr<w.pr?' disabled':'')+'>BUY</button>')+'</div>'};
   const item=k=>{const w=WPN[k],own=!!SV.own[k];return '<div class="card'+(own?' on':'')+'"><img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'<span class="own">OWNED</span>':'<span class="pr">'+w.pr+' CR</span><button class="buy" data-a="buy" data-v="'+k+'"'+(SV.cr<w.pr?' disabled':'')+'>BUY</button>')+'</div>'};
   h+='<div class="h2">PRIMARY WEAPONS</div><div class="grid">'+PRIM.map(item).join('')+'</div><div class="h2">SECONDARY WEAPONS</div><div class="grid">'+SECS.map(item).join('')+'</div><div class="h2">MELEE</div><div class="grid">'+item('shield')+item('c4')+item('eknife')+'</div><div class="h2">GRENADES</div><div class="grid">'+gitem('elec')+'</div><div class="help">Earn credits by playing: 15 per kill (10 in Survival), 150 for a win and 40 for a loss. Credits and unlocks are saved on this device.</div>'}
+ else if(TAB==='bundle'){
+  h+='<div class="h2">BUNDLES</div><div class="help">Buy a set of weapons at a discount. You only pay for the items you do not own yet. Credits: <b>'+SV.cr+'</b></div><div class="grid">'+BUNDLES.map((b,bi)=>{const it=bItems(b),un=it.filter(k=>!SV.own[k]),cost=bCost(b),full=un.reduce((a,k)=>a+((WPN[k]||GRENS[k]).pr||0),0);return '<div class="card'+(un.length?'':' on')+'"><b>'+b.n+' <span style="color:#ffd84d">-'+Math.round(b.off*100)+'%</span></b><i>'+b.d+'</i><div class="st">'+it.map(k=>'<span style="'+(SV.own[k]?'opacity:.45;text-decoration:line-through':'')+'">'+(WPN[k]||GRENS[k]).n+'</span>').join(' · ')+'</div>'+(un.length?'<span class="pr" style="position:static;display:block;margin:8px 0 2px">'+(un.length<it.length?'REMAINING ':'')+(full>cost?'<s style="opacity:.6">'+full+'</s> ':'')+cost+' CR</span><button class="buy" data-a="buyb" data-v="'+bi+'"'+(SV.cr<cost?' disabled':'')+'>BUY BUNDLE</button>':'<span class="own">ALL OWNED</span>')+'</div>'}).join('')+'</div>'}
  else if(TAB==='cust'){
   const sk=SV.skin,cp=(k,l)=>'<div class="srow"><span>'+l+'</span><input type="color" data-s="'+k+'" value="'+sk[k]+'"></div>';
   h+='<div class="cust"><div class="pv" id="pvBox"></div><div class="opt"><div class="h2">CALLSIGN</div><div class="srow"><span>Username</span><input type="text" id="nameIn" maxlength="12" value="'+SV.name+'" autocomplete="off" spellcheck="false"></div>'
@@ -567,6 +582,7 @@ function act1(a,v){
  else if(a==='map')C.map=+v;else if(a==='dif')C.dif=+v;else if(a==='tgt')C.tgt=+v;else if(a==='op'){const o=OPS[+v];if(o&&!(o.rk&&rankOf(SV.xp).L<o.rk))C.op=+v}else if(a==='perk')C.perk=+v;else if(a==='gt'&&GRENS[v])C.gt=v;
  else if(a==='pri'&&SV.own[v])C.pri=v;else if(a==='sec'&&SV.own[v])C.sec=v;else if(a==='mel'&&SV.own[v])C.mel=v;
  else if(a==='buy'){const w=WPN[v]||GRENS[v];if(w&&!SV.own[v]&&SV.cr>=w.pr){SV.cr-=w.pr;SV.own[v]=1;if(GRENS[v])C.gt=v;else if(w.sec)C.sec=v;else if(w.melee)C.mel=v;else C.pri=v;snd(600,.15,'triangle',.07,400)}}
+ else if(a==='buyb'){const b=BUNDLES[+v];if(b){const c=bCost(b);if(c>0&&SV.cr>=c){SV.cr-=c;for(const k of bItems(b))SV.own[k]=1;snd(600,.15,'triangle',.07,400);quitToast('BUNDLE UNLOCKED',b.n)}}}
  else if(a==='badge'){const r=rankOf(SV.xp);if(+v<=r.L){SV.bd=+v;if(typeof pvSkin==='function'&&pvS)pvSkin()}}
  else if(a==='skin'){Object.assign(SV.skin,SKINS[+v]);pvSkin()}
  else if(a==='rand'){const h=()=>'#'+[0,0,0].map(()=>(Math.random()*200+30|0).toString(16).padStart(2,'0')).join('');SV.skin.body=h();SV.skin.vest=h();SV.skin.helm=h();SV.skin.pants=h();SV.skin.gun=h();pvSkin()}
