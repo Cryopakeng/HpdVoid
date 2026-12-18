@@ -1336,7 +1336,7 @@ function rig(o){
  const hp=mkH();hp.position.set(-.1,.14,-.34);hp.rotation.z=-1.2;
  const hs=mkH();hs.position.set(-.02,.1,.34);hs.rotation.z=-1.25;
  const hk=new THREE.Group(),hki=mkKnife();hki.rotation.y=-Math.PI/2;hki.scale.setScalar(1.25);hk.add(hki);hk.position.set(-.17,.14,.33);hk.rotation.z=-Math.PI/2;hk.visible=false;torso.add(hk);
- const lap=mkLaptop();lap.position.set(.5,.34,0);lap.scale.setScalar(1.6);lap.rotation.y=Math.PI/2;lap.visible=false;torso.add(lap);
+ const lap=mkLaptop();lap.position.set(.5,.34,0);lap.scale.setScalar(1.6);lap.rotation.y=-Math.PI/2;lap.visible=false;torso.add(lap);
  let shield=null;if(o.shield){shield=mkShield(.8,1.15);shield.position.set(-.3,.36,0);torso.add(shield)}
  return{g,hips,legs,torso,head,arms,gun,knife:kn,shield,hp,hs,hk,lap}}
 function animRig(r,a){
