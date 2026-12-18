@@ -1327,7 +1327,7 @@ function mkKnife(){
 const bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),sph=new THREE.SphereGeometry(1,12,10),cube=new THREE.BoxGeometry(1,1,1);
 const BTX={};
 let HEADG=null;function headGeo(){if(HEADG)return HEADG;const g=new THREE.SphereGeometry(1,28,22),p=g.attributes.position,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
- for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const f=.8+.2*sm((y+1)/1.4);x*=f;z*=f;p.setXYZ(i,x,y,z)}   // egg: wider at the top, rounded chin
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const f=.8+.2*sm((y+1)/1.4);x*=f;z*=f;if(x<0)x*=1+.14*sm((.5-y)/1.2);else x*=.95;p.setXYZ(i,x,y,z)}   // egg: wider at the top, rounded chin
  g.computeVertexNormals();return HEADG=g}
 function rig(o){
  const g=new THREE.Group(),hips=new THREE.Group();hips.position.y=.95;g.add(hips);
@@ -1360,9 +1360,10 @@ function rig(o){
  const head=new THREE.Group();head.position.y=.64;torso.add(head);
  const skc=new THREE.Color(SK),sdk=skc.clone().multiplyScalar(.72).getStyle(),lip=skc.clone().lerp(new THREE.Color('#b0504a'),.45).getStyle(),hh=((SK.charCodeAt(2)||0)+(SK.charCodeAt(4)||0))%4,HAIR=o.hair||['#1a1410','#3a2a1a','#6a4a28','#0e0e10'][hh],E=(sx,sy,sz,mt,x,y,z)=>{const m=new THREE.Mesh(sph,mt);m.scale.set(sx,sy,sz);m.position.set(x,y,z);head.add(m);return m};
  const nk=new THREE.Mesh(cy(.05,.06,.08,10),M(SK));nk.position.y=.01;head.add(nk);
- {const hmh=new THREE.Mesh(headGeo(),M(SK));hmh.scale.set(.12,.19,.125);hmh.position.set(.005,.215,0);head.add(hmh)}   // tall egg-shaped head
- for(const e of [-1,1]){const ey=new THREE.Mesh(bx(.008,.011,e<0?.085:.07),new THREE.MeshBasicMaterial({color:0xffffff}));ey.position.set(.114,.232,e*.062);ey.rotation.x=e*.07;ey.rotation.y=-e*.18;head.add(ey)}   // thin white eye slits
- const band=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.065,24,1,true,Math.PI/2-1.7,3.4),new THREE.MeshBasicMaterial({color:new THREE.Color(o.goggles||'#a64ca6'),side:THREE.DoubleSide}));band.position.set(.005,.345,0);band.rotation.z=-.04;head.add(band);   // forehead band
+ {const hmh=new THREE.Mesh(headGeo(),M(SK));hmh.scale.set(.15,.19,.125);hmh.position.set(-.005,.215,0);head.add(hmh)}   // tall egg-shaped head
+ {const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(.095,-.0075);sh.lineTo(.095,.0075);sh.lineTo(0,0);const eg=new THREE.ExtrudeGeometry(sh,{depth:.01,bevelEnabled:false}),em=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
+  for(const e of [-1,1]){const ey=new THREE.Mesh(eg,em);ey.position.set(.108,.232,e*.01);ey.rotation.y=-Math.PI/2;if(e<0)ey.scale.x=-1;ey.rotation.y+=e*.45;head.add(ey)}}   // wedge eye slits, pointed toward the middle of the face
+ const band=new THREE.Mesh(new THREE.CylinderGeometry(.097,.097,.075,24,1,true,Math.PI/2-1.1,2.2),new THREE.MeshBasicMaterial({color:new THREE.Color(o.goggles||'#a64ca6'),side:THREE.DoubleSide}));band.scale.x=1.25;band.position.set(.0,.345,0);head.add(band);   // forehead patch at the front only
  const arms=[];
  for(const s of [-1,1]){
   const up=new THREE.Group();up.rotation.order='YZX';up.position.set(0,.56,s*.32);
