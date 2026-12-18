@@ -1352,16 +1352,30 @@ function rig(o){
  const belt=new THREE.Mesh(bx(.38,.08,.56),M('#101018'));belt.position.y=.06;torso.add(belt);
  const buc=new THREE.Mesh(bx(.04,.06,.08),M('#9aa0aa'));buc.position.set(.2,.06,0);torso.add(buc);
  const head=new THREE.Group();head.position.y=.7;torso.add(head);
- const nk=new THREE.Mesh(cy(.07,.08,.1,8),M(SK));nk.position.y=.03;head.add(nk);
- const hm=new THREE.Mesh(sph,M(SK));hm.scale.set(.15,.17,.14);hm.position.y=.19;head.add(hm);
- const jaw=new THREE.Mesh(bx(.2,.08,.2),M(SK));jaw.position.set(.02,.09,0);head.add(jaw);
- const nose=new THREE.Mesh(bx(.04,.05,.04),M(SK));nose.position.set(.145,.17,0);head.add(nose);
- for(const e of [-1,1]){const ey=new THREE.Mesh(bx(.012,.025,.04),new THREE.MeshBasicMaterial({color:0x10131a}));ey.position.set(.15,.215,e*.065);head.add(ey);const ea=new THREE.Mesh(bx(.04,.06,.025),M(SK));ea.position.set(0,.18,e*.15);head.add(ea)}
- const helm=new THREE.Mesh(sph,M(o.helm));helm.scale.set(.19,.14,.18);helm.position.set(-.005,.27,0);head.add(helm);
- const brim=new THREE.Mesh(bx(.2,.03,.3),M(o.helm));brim.position.set(.04,.24,0);head.add(brim);
- const rail=new THREE.Mesh(bx(.03,.04,.1),M('#262630'));rail.position.set(.1,.34,0);head.add(rail);
- const visor=new THREE.Mesh(bx(.05,.075,.27),new THREE.MeshBasicMaterial({color:0x37e6ff}));visor.position.set(.155,.21,0);head.add(visor);
- const strap=new THREE.Mesh(bx(.02,.1,.2),M('#14141c'));strap.position.set(.08,.1,0);head.add(strap);
+ const skc=new THREE.Color(SK),sdk=skc.clone().multiplyScalar(.72).getStyle(),lip=skc.clone().lerp(new THREE.Color('#b0504a'),.45).getStyle(),hh=((SK.charCodeAt(2)||0)+(SK.charCodeAt(4)||0))%4,HAIR=['#1a1410','#3a2a1a','#6a4a28','#0e0e10'][hh],E=(sx,sy,sz,mt,x,y,z)=>{const m=new THREE.Mesh(sph,mt);m.scale.set(sx,sy,sz);m.position.set(x,y,z);head.add(m);return m};
+ const nk=new THREE.Mesh(cy(.068,.08,.12,10),M(SK));nk.position.y=.03;head.add(nk);
+ E(.148,.168,.138,M(SK),0,.2,0);                      // skull
+ E(.115,.085,.115,M(SK),.03,.11,0);                   // lower face
+ E(.05,.05,.1,M(SK),.115,.085,0);                     // chin
+ for(const e of [-1,1]){
+  E(.04,.04,.04,M(SK),.115,.14,e*.085);              // cheek
+  E(.018,.014,.03,new THREE.MeshBasicMaterial({color:0xf2f2f0}),.141,.215,e*.058);   // eye white
+  E(.009,.011,.015,new THREE.MeshBasicMaterial({color:0x1b2430}),.148,.215,e*.058);   // iris
+  const br=new THREE.Mesh(bx(.012,.014,.056),M(HAIR));br.position.set(.142,.248,e*.06);br.rotation.x=e*.12;head.add(br);
+  E(.02,.05,.034,M(SK),-.005,.19,e*.148)}            // ear
+ const nb=new THREE.Mesh(bx(.03,.07,.026),M(SK));nb.position.set(.138,.17,0);head.add(nb);
+ E(.022,.02,.024,M(SK),.152,.14,0);                     // nose tip
+ for(const e of [-1,1])E(.006,.006,.008,M(sdk),.16,.135,e*.012);
+ const mo=new THREE.Mesh(bx(.012,.012,.07),M(sdk));mo.position.set(.138,.095,0);head.add(mo);
+ const lp=new THREE.Mesh(bx(.014,.014,.06),M(lip));lp.position.set(.139,.082,0);head.add(lp);
+ E(.15,.07,.145,M(HAIR),-.02,.22,0);                  // hair under the helmet
+ const helm=new THREE.Mesh(sph,M(o.helm));helm.scale.set(.185,.15,.176);helm.position.set(-.006,.285,0);head.add(helm);
+ const hb=new THREE.Mesh(cy(.168,.17,.05,14),M(o.helm));hb.position.set(-.006,.245,0);head.add(hb);
+ const nape=new THREE.Mesh(bx(.07,.09,.26),M(o.helm));nape.position.set(-.16,.2,0);nape.rotation.z=.25;head.add(nape);
+ for(const e of [-1,1]){const sr=new THREE.Mesh(bx(.1,.03,.025),M('#262630'));sr.position.set(.0,.27,e*.17);head.add(sr)}
+ const mnt=new THREE.Mesh(bx(.05,.05,.07),M('#1d1d27'));mnt.position.set(.15,.315,0);head.add(mnt);
+ const visor=new THREE.Mesh(bx(.03,.045,.15),new THREE.MeshBasicMaterial({color:0x37e6ff}));visor.position.set(.185,.305,0);head.add(visor);
+ const strap=new THREE.Mesh(bx(.012,.09,.012),M('#14141c'));for(const e of [-1,1]){const st=strap.clone();st.position.set(.03,.07,e*.1);head.add(st)}
  const arms=[];
  for(const s of [-1,1]){
   const up=new THREE.Group();up.rotation.order='YZX';up.position.set(0,.56,s*.32);
