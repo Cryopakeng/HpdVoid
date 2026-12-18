@@ -1032,10 +1032,10 @@ function botWeapons(p,best,bd,dt){
 
 /* ================= BATTLE ROYALE: chests, bus, glide ================= */
 const CHT=[{n:'COMMON',c:0x9a7a52,lo:0,hi:.38},{n:'RARE',c:0x3a8cff,lo:.3,hi:.6},{n:'EPIC',c:0xb36bff,lo:.5,hi:.78},{n:'MYTHIC',c:0xff3a5a,lo:.7,hi:.93},{n:'LEGENDARY',c:0xffd84d,lo:.88,hi:1}],CHN=[75,30,16,9,5],BUSZ=140,BUSV=380;
-function chestWeapon(t){const A=PRIM.concat(SECS).sort(BYPOW),T=CHT[t];return A[Math.min(A.length-1,Math.floor((T.lo+Math.random()*(T.hi-T.lo))*A.length))]}
+function chestWeapon(t,sec){const A=(sec?SECS:PRIM).slice().sort(BYPOW),T=CHT[t];return A[Math.min(A.length-1,Math.floor((T.lo+Math.random()*(T.hi-T.lo))*A.length))]}
 function spawnChests(){const M=G.M;G.ch=[];CHN.forEach((n,t)=>{for(let i=0;i<n;i++){let x,y,k=0;do{x=rnd(90,M.w-90);y=rnd(90,M.h-90);k++}while((solidAt(x,y,34)||G.ch.some(c=>dist(c.x,c.y,x,y)<(t>=3?600:170)))&&k<100);G.ch.push({x,y,t,open:0,lid:0})}})}
-function openChest(p,c){if(c.open)return;c.open=1;const T=c.t,g=G;for(let i=0;i<(T>=3?2:1);i++){const k=chestWeapon(T),a=rnd(0,6.28);g.wd.push({x:c.x+Math.cos(a)*32,y:c.y+Math.sin(a)*32,k,ammo:WPN[k].mag,res:WPN[k].sec?0:WPN[k].mag*2,t:1e9,a:rnd(0,6.28)})}
- if(T>=1)g.pk.push({x:c.x+rnd(-35,35),y:c.y+rnd(-35,35),k:'ammo'});if(T>=2)g.pk.push({x:c.x+rnd(-35,35),y:c.y+rnd(-35,35),k:'hp'});
+function openChest(p,c){if(c.open)return;c.open=1;const T=c.t,g=G;for(let i=0;i<2;i++){const k=chestWeapon(T,i===1),a=rnd(0,6.28);g.wd.push({x:c.x+Math.cos(a)*32,y:c.y+Math.sin(a)*32,k,ammo:WPN[k].mag,res:WPN[k].sec?0:WPN[k].mag*2,t:1e9,a:rnd(0,6.28)})}
+ g.pk.push({x:c.x+rnd(-35,35),y:c.y+rnd(-35,35),k:'ammo'});g.pk.push({x:c.x+rnd(-35,35),y:c.y+rnd(-35,35),k:'hp'});
  if(p.isP){snd(T>=3?900:600,.2,'triangle',.06,300);g.banner={t:2,txt:CHT[T].n+' CHEST OPENED'}}}
 function chestNear(p,r){let bc=null,bd=r;for(const c of(G.ch||[])){const q=dist(p.x,p.y,c.x,c.y);if(!c.open&&q<bd){bd=q;bc=c}}return bc}
 function busInit(){const M=G.M,g=G,a=rnd(0,6.283),c=[M.w/2+rnd(-600,600),M.h/2+rnd(-400,400)],L=Math.hypot(M.w,M.h)*.9,dx=Math.cos(a),dy=Math.sin(a);
