@@ -256,13 +256,14 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,
+function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
+var ADM={on:false,rank:'',ban:false,q:'',pl:null,msg:'',busy:false};
 let SV=defSave();
 try{const d=JSON.parse(localStorage.getItem('voa2')||'null');if(d){for(const k in SV){if(d[k]!==undefined)SV[k]=(typeof SV[k]==='object'&&!Array.isArray(SV[k]))?Object.assign(SV[k],d[k]):d[k]}}}catch(e){}
-const save=()=>{try{localStorage.setItem('voa2',JSON.stringify(SV))}catch(e){}};
+const save=()=>{if(ADM.on&&SV.inf)SV.cr=999999999;try{localStorage.setItem('voa2',JSON.stringify(SV))}catch(e){}};
 const C=SV.cfg,S=SV.set,KB=SV.keys;if(typeof SV.xp!=='number')SV.xp=(SV.st&&SV.st.k||0)*12;if(!KB.view)KB.view='KeyV';delete KB.dash;if(!KB.use)KB.use='KeyE';if(KB.surge==='KeyE')KB.surge='KeyC';if(KB.crouch==='KeyC')KB.crouch='ShiftLeft';if(S.blood===undefined)S.blood=1;if(S.kcam===undefined)S.kcam=1;if(S.allyLap===undefined)S.allyLap=1;if(S.aslide===undefined)S.aslide=0;const VIEW=()=>S.view|0;
 const KBL=[['fwd','Move forward'],['back','Move backward'],['left','Move left'],['right','Move right'],['jump','Jump'],['crouch','Crouch / slide'],['reload','Reload'],['view','Camera: 1st / 3rd / 2nd person'],['gren','Grenade'],['swap','Next weapon'],['s1','Primary weapon'],['s2','Secondary weapon'],['s3','Melee (knife / riot shield)'],['surge','Void Surge'],['use','Pick up dropped weapon'],['ks','Use killstreak'],['pause','Pause']];
 const normCode=c=>/^(Shift|Control|Alt)Right$/.test(c)?c.replace('Right','Left'):c;
@@ -369,7 +370,7 @@ function mapImg(i){if(MAPIMG[i])return MAPIMG[i];const m=i==='br'?BRMAP:MAPS[i],
  if(m.sp2){x.fillStyle=m.nav?'#15508a':'#3f78c0';x.fillRect(0,0,c.width,c.height);for(const q of m.mm){x.fillStyle=q[1];x.fillRect(q[0][0]*k,q[0][1]*k,q[0][2]*k,q[0][3]*k)}}
  for(const b of m.r){if(b.dr!==undefined)continue;x.fillStyle='#6a3de0';x.fillRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k);x.strokeStyle='#b99bff';x.lineWidth=1.5;x.strokeRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k)}
  x.strokeStyle='#37e6ff';x.lineWidth=3;x.strokeRect(1.5,1.5,c.width-3,c.height-3);return MAPIMG[i]=c.toDataURL()}
-const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',pp:'🎖',tr:'🎯',br:'🌪'},TABIC={camp:'🎖',miss:'📋',ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',shop:'◈',bundle:'🎁',cust:'✦',set:'⚙'};
+const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',pp:'🎖',tr:'🎯',br:'🌪'},TABIC={adm:'🛠',camp:'🎖',miss:'📋',ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',shop:'◈',bundle:'🎁',cust:'✦',set:'⚙'};
 const TIPS=['Crouch to move silently: enemies cannot hear your footsteps.','Aim where your crosshair is: bullets follow it exactly, up and down too.','Riot Shield blocks bullets from the front, and from behind while on your back.','Bots hear you when you walk. Sneak past them with C.','A heavy stab (aim + click) from behind with the knife does 150 damage.','Look up to lob grenades farther and over walls.','Slide with C while running to cut round corners.','Earn credits by playing, then buy new weapons in the Shop.'];
 let TIPN=Math.floor(Math.random()*TIPS.length);
 function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
@@ -399,6 +400,7 @@ else if(TAB==='squad')h+=squadHTML();
  else if(TAB==='ranks')h+=ranksHTML();
  else if(TAB==='miss')h+=missHTML();
  else if(TAB==='camp')h+=campHTML();
+ else if(TAB==='adm'&&ADM.on)h+=admHTML();
  else if(TAB==='online')h+=onlineHTML();
  else if(TAB==='load'){
   h+=loadBar()+'<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>(o.rk&&rankOf(SV.xp).L<o.rk?card('op',i,false,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i><i style="color:#ffd84d">&#128274; Requires rank Generale of the Army</i>','lock'):card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>'))).join('')+'</div>';
@@ -546,6 +548,33 @@ function startTut(){const sv={mode:C.mode};C.mode='tr';try{start()}finally{C.mod
  $('tuts').onclick=()=>end(false);show();
  iv=setInterval(()=>{if(G!==g||g.over){end(false);return}if(g.paused)return;const s2=steps[st.i];if(s2.fin){if(++wait>40)end(true);return}let ok=false;try{ok=s2.ok()}catch(e){}
   if(ok){st.i++;st.cur=p.cur;st.gr=p.gren;st.x=p.x;st.y=p.y;if(st.i>=steps.length)end(true);else{show();if(steps[st.i].fin)wait=0;snd(660,.1,'triangle',.06)}}},120)}
+
+// ---- admin tab: only for hub accounts the server says are admins ----
+function admCheck(){const V=window.VoidSync;if(!V||!V.signedIn||!V.signedIn()){admSet(false,'');return}
+ V.req('GET','/auth/me').then(x=>{const rk=x&&x.ok&&x.body&&x.body.rank;admSet(!!rk,rk||'')}).catch(()=>{})}
+function admSet(on,rk){const ch=ADM.on!==on;ADM.on=on;ADM.rank=rk;if(!on){ADM.ban=false;ADM.pl=null}if(ch){if(!on&&TAB==='adm')TAB='play';try{renderMenu()}catch(e){}}}
+function admLoad(){const V=window.VoidSync;if(!V||ADM.busy)return;ADM.busy=true;V.req('GET','/admin/players?q='+encodeURIComponent(ADM.q)).then(x=>{ADM.busy=false;if(x&&x.ok&&x.body){ADM.pl=x.body.players||[];ADM.msg=''}else ADM.msg=(x&&x.body&&x.body.error)||'Could not load players.';renderMenu()}).catch(()=>{ADM.busy=false;ADM.msg='Could not reach the server.';renderMenu()})}
+function admAct(a,v){const V=window.VoidSync;
+ if(a==='admban'){ADM.ban=!ADM.ban;if(ADM.ban&&!ADM.pl)admLoad();renderMenu();return}
+ if(a==='admsearch'){ADM.q=(($('admQ')||{}).value||'').trim();admLoad();return}
+ if(a==='admdo'){const n=v,d=+(($('admD')||{}).value||0),why=(($('admR')||{}).value||'').trim();if(!V)return;ADM.msg='Banning '+n+'...';renderMenu();
+  V.req('POST','/admin/ban',{username:n,duration:d,reason:why}).then(x=>{ADM.msg=x&&x.ok?(x.body.requested?'Ban request for '+n+' sent to the owner for approval.':n+' is banned.'):((x&&x.body&&x.body.error)||'Could not ban.');admLoad()}).catch(()=>{ADM.msg='Could not reach the server.';renderMenu()});return}
+ if(a==='admun'){if(!V)return;V.req('DELETE','/admin/ban?username='+encodeURIComponent(v)).then(x=>{ADM.msg=x&&x.ok?v+' was unbanned.':((x&&x.body&&x.body.error)||'Could not unban.');admLoad()}).catch(()=>{});return}
+ if(a==='adminf'){SV.inf=SV.inf?0:1;if(SV.inf)SV.cr=999999999;save();renderMenu();return}
+ if(a==='admranks'){SV.xp=Math.max(SV.xp,xpAt(32));SV.bd=-1;save();ADM.msg='All ranks unlocked: you are now '+rankOf(SV.xp).n+'.';renderMenu();return}
+ if(a==='admreset'){if(!confirm('Reset ALL Void Ops Arena data on this device (credits, weapons, ranks, campaign, settings)? This cannot be undone.'))return;
+  try{localStorage.removeItem('voa2')}catch(e){}SV=defSave();ADM.msg='';save();location.reload();return}}
+function admHTML(){const sw=(on,a,t)=>'<button class="go'+(on?'':' alt')+'" data-a="'+a+'" style="max-width:260px">'+t+': '+(on?'ON':'OFF')+'</button>';
+ let h='<div class="h2">ADMIN</div><div class="help">Signed in as an admin ('+escH(ADM.rank)+'). These tools are checked by the server for bans; the rest only change this device\'s save.</div>'
+ +'<div class="h2">MODERATION</div>'+sw(ADM.ban,'admban','BAN MODE')+'<div class="help">'+(ADM.ban?'Search for any player below and press BAN. '+(ADM.rank==='admin'?'As an admin your ban requests go to the owner for approval.':'Bans take effect immediately.'):'Turn on BAN MODE to be able to ban players.')+'</div>';
+ if(ADM.ban){h+='<div class="srow"><span>Search player</span><input id="admQ" value="'+escH(ADM.q)+'" placeholder="username" style="min-width:140px"> <button class="sm" data-a="admsearch">SEARCH</button></div>'
+  +'<div class="srow"><span>Length</span><select id="admD"><option value="3600000">1 hour</option><option value="86400000">1 day</option><option value="604800000">7 days</option><option value="2592000000">30 days</option><option value="0">Permanent</option></select> <input id="admR" placeholder="reason (optional)" maxlength="200" style="min-width:160px"></div>';
+  if(ADM.msg)h+='<div class="help" style="color:#ffd84d">'+escH(ADM.msg)+'</div>';
+  if(!ADM.pl)h+='<div class="help">Loading players...</div>';else h+='<div class="help">'+ADM.pl.length+' players shown.</div>'+ADM.pl.slice(0,60).map(p=>'<div class="srow"><span><b>'+escH(p.username)+'</b> <i style="opacity:.6">'+escH(p.rank)+(p.banned?' · BANNED'+(p.permanent?' (permanent)':''):'')+'</i></span>'+(p.banned?'<button class="sm" data-a="admun" data-v="'+escH(p.username)+'">UNBAN</button>':(p.rank==='owner'||p.rank==='retired'?'':'<button class="sm" data-a="admdo" data-v="'+escH(p.username)+'" style="color:#ff6a7a">BAN</button>'))+'</div>').join('')}
+ else if(ADM.msg)h+='<div class="help" style="color:#ffd84d">'+escH(ADM.msg)+'</div>';
+ h+='<div class="h2">THIS DEVICE</div>'+sw(SV.inf,'adminf','INFINITE CREDITS')+'<div style="margin-top:8px"><button class="go alt" data-a="admranks" style="max-width:260px">UNLOCK ALL RANKS</button></div><div style="margin-top:8px"><button class="go alt" data-a="admreset" style="max-width:260px;color:#ff6a7a">RESET GAME DATA</button></div>';
+ return h}
+admCheck();if(window.VoidSync&&VoidSync.onchange)VoidSync.onchange(admCheck);
 function campOpen(i){return i===0||!!SV.camp[i-1]}
 function startCamp(i){const o=CAMP[i];if(!o||!campOpen(i))return;const sv={mode:C.mode,map:C.map,tgt:C.tgt,dif:C.dif};
  C.mode=o.mode;C.map=Math.max(0,MAPS.findIndex(m=>m.name===o.map));C.tgt=o.tgt;C.dif=o.dif;
@@ -694,11 +723,12 @@ function deployChoice(){
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
 function renderMenu(){
- hdr();$('nav').innerHTML=TABS.map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(TAB===t[0]?'on':'')+'"><span class="ic">'+TABIC[t[0]]+'</span>'+t[1]+'</button>').join('');
+ hdr();$('nav').innerHTML=TABS.concat(ADM.on?[['adm','ADMIN']]:[]).map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(TAB===t[0]?'on':'')+'"><span class="ic">'+TABIC[t[0]]+'</span>'+t[1]+'</button>').join('');
  $('pane').innerHTML=paneHTML();
  if(TAB==='cust')pvAttach();
 }
 function act1(a,v){
+ if(a.slice(0,3)==='adm'&&ADM.on){admAct(a,v);return}
  if(a==='tut'){startTut();return}
  if(a==='chbtn'){btnEditor();return}
  if(a==='chreset'){SV.tl={};save();refreshSet();return}
