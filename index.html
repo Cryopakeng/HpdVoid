@@ -1114,7 +1114,10 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
 /* ---- packs ---- */
 (function(){
   var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};
-  var PK={'void-ops-arena':[{id:'supers',icon:'⚡',n:'Super Powers Pack',price:500,d:'Become a super hero.',f:['Unlocks the SUPER HEROES game mode','9 super powers to buy: speed, laser eyes, force shield, time freeze and more','A Super Powers tab in Void Ops Arena: equip 3 powers at a time','Powers only work in the Super Heroes mode']}]};
+  var PK={'void-ops-arena':[{id:'supers',icon:'⚡',n:'Super Powers Pack',price:500,d:'Become a super hero.',f:['Unlocks the SUPER HEROES game mode','9 super powers to buy: speed, laser eyes, force shield, time freeze and more','A Super Powers tab in Void Ops Arena: equip 3 powers at a time','Powers only work in the Super Heroes mode']},
+    {id:'ww1',icon:'🪖',n:'WWI Guns Pack',price:400,d:'Trench-warfare firearms from 1914 to 1918.',f:['9 new guns: Lee-Enfield, Gewehr 98, MP 18, Chauchat, Lewis Gun, Trench Gun, Luger P08, Webley, Colt M1911','Buy them with credits in the Void Ops Arena shop']},
+    {id:'ww2',icon:'🎖',n:'WWII Guns Pack',price:400,d:'Classic firearms from the Second World War.',f:['10 new guns: M1 Garand, Thompson, MP 40, StG 44, BAR, Kar98k, MG 42, M1 Carbine, Walther P38, Nagant','Buy them with credits in the Void Ops Arena shop']},
+    {id:'cold',icon:'☭',n:'Cold War Guns Pack',price:400,d:'Rifles and sidearms from the Cold War era.',f:['12 new guns: AK-47, M16A1, FN FAL, Uzi, M60, RPK, Dragunov, Remington 870, Makarov, MAC-10, Skorpion, Colt Python','Buy them with credits in the Void Ops Arena shop']}]};
   var st=null;
   function gid(){var id=location.hash.replace('#','');return PK[id]?id:''}
   function draw(){var g=gid(),box=$('packs');box.hidden=!g;if(!g)return;var l=$('pkList');l.textContent='';
