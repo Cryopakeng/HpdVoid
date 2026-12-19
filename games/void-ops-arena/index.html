@@ -320,7 +320,7 @@ const AIRMAP=(()=>{const w=2400,h=1000,mir=r=>[w-r[0]-r[2],r[1],r[2],r[3]],M={na
  for(let s=0;s<2;s++){const f=s?mir:(r=>r.slice());M.fl.push(f(FL));WL.forEach((b,i)=>{const q=f(b);if(i<5)q.hv=1;M.r.push(q)});M.dl.push(f(DR));M.pad.push([s?w-590:590,500]);M.lad.push([s?w-528:528,380]);M.sp.push(f(SPW))}
  M.fl.push([1100,420,200,160]);M.r.push([1170,480,60,40]);M.mm=M.fl.map(r=>[r,'#59627a']);return M})();
 const NAVYMAP=(()=>{const w=3000,h=1600,M={name:'NAVY',w,h,nav:1,sp2:1,ow:2600,r:[],hd:[],bt:[[1120,180,340,100],[1140,1320,340,100],[1210,720,380,110]],sb:[[760,420,300,80],[1700,1100,300,80]],rm:[[2700,160,240,200],[2700,620,240,200]],sp:[],mm:[]};
- for(let s=0;s<2;s++){const X=(x,ww)=>s?2600-x-ww:x;M.hd.push([X(120,300),560,300,480]);[[120,749,8,102],[120,749,294,8],[120,843,294,8]].forEach(b=>{const q=[X(b[0],b[2]),b[1],b[2],b[3],14,16.75];q.hv=1;M.r.push(q)});M.sp.push([X(150,240),772,240,56])}
+ for(let s=0;s<2;s++){const X=(x,ww)=>s?2600-x-ww:x;M.hd.push([X(120,294),749,294,102]);[[120,749,8,102],[120,749,294,8],[120,843,294,8]].forEach(b=>{const q=[X(b[0],b[2]),b[1],b[2],b[3],14,16.75];q.hv=1;M.r.push(q)});M.sp.push([X(150,240),772,240,56])}
  for(const b of M.bt){M.r.push([b[0]+b[2]*.35,b[1]+8,b[2]*.3,14,1.4,4.8],[b[0]+b[2]*.35,b[1]+b[3]-22,b[2]*.3,14,1.4,4.8],[b[0]+b[2]*.35,b[1]+8,14,b[3]-16,1.4,4.8])}
  for(const b of M.sb)M.r.push([b[0]+130,b[1]+12,44,56,-4.8,3.2]);
  for(const q of M.rm){const[x,y,ww,hh]=q;M.r.push([x-24,y-24,ww+48,24,-9,-5.6],[x-24,y+hh,ww+48,24,-9,-5.6],[x-24,y,24,hh,-9,-5.6],[x+ww,y,24,hh,-9,-5.6],[x+20,y+20,60,28,-9,-7.6],[x+160,y+20,60,40,-9,-7.6])}
@@ -1060,7 +1060,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v327';
+const BUILD='v328';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
