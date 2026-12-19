@@ -1793,8 +1793,10 @@ const HPW={
  freeze:{n:'Time Freeze',ic:'❄',cd:30,pr:900,d:'Every enemy freezes in place for 3.5 seconds.'},
  fire:{n:'Fireball',ic:'🔥',cd:7,pr:700,d:'Hurl a fireball that explodes on the first enemy or wall it meets.'}};
 const PACKIDS=['supers','ww1','ww2','cold','gren','ops','perks'];
-function syncPacks(){try{const l=JSON.parse(localStorage.getItem('vg_packs')||'[]');if(Array.isArray(l))l.forEach(k=>{if(typeof k==='string'&&PACKIDS.includes(k))SV.packs[k]=1})}catch(e){}
- const a=acct();if(!a.t)return;fetch(APIB+'/packs/state',{headers:{Authorization:'Bearer '+a.t}}).then(r=>r.json()).then(j=>{if(!j||!j.ok)return;const o={};(j.owned||[]).forEach(k=>o[k]=1);SV.packs=o;fixCfg();save();if(!G&&typeof renderMenu==='function')try{renderMenu()}catch(e){}}).catch(()=>{})}
+function syncPacks(){let ch=0;try{const l=JSON.parse(localStorage.getItem('vg_packs')||'[]');if(Array.isArray(l))l.forEach(k=>{if(typeof k==='string'&&PACKIDS.includes(k)&&!SV.packs[k]){SV.packs[k]=1;ch=1}})}catch(e){}
+ const done=()=>{fixCfg();save();if(!G)try{renderMenu()}catch(e){}};if(ch)done();
+ const a=acct();if(!a.t)return;fetch(APIB+'/packs/state',{headers:{Authorization:'Bearer '+a.t},cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j||!j.ok)return;const o={};(j.owned||[]).forEach(k=>o[k]=1);const same=Object.keys(o).sort().join()===Object.keys(SV.packs).sort().join();SV.packs=o;if(!same)done()}).catch(()=>{})}
+addEventListener('focus',()=>{if(!G)syncPacks()});addEventListener('visibilitychange',()=>{if(!document.hidden&&!G)syncPacks()});addEventListener('storage',e=>{if(e.key==='vg_packs')syncPacks()});
 function heroInit(){const g=G;g.pl.cur=2;const ids=Object.keys(HPW);for(const p of g.ps){p.hcd={};if(p.isP){p.hpw=SV.spq.filter(id=>SV.sp[id]&&HPW[id]).slice(0,3)}else p.hpw=ids.slice().sort(()=>Math.random()-.5).slice(0,3)}
  g.banner={t:3,txt:g.pl.hpw.length?'SUPER HEROES: USE '+kn('p1')+' '+kn('p2')+' '+kn('p3'):'NO POWERS EQUIPPED - OPEN SUPER POWERS TAB'}}
 function aoeH(p,x,y,rad,dm,k,stun){G.fx.push({k:'boom',x,y,t:.45,rr:rad/120*4.2});G.shake=Math.max(G.shake,p.isP?7:3);snd(90,.4,'sawtooth',.12,-50);
