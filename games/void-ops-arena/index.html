@@ -713,11 +713,12 @@ function deathKind(t,k,by){const g=G;t.dkT=g.t;const W=WPN[k];
 const BLK=new THREE.MeshLambertMaterial({color:0x050505});
 function charModel(m,on){m.traverse(o=>{if(!o.isMesh)return;if(on){if(!o.userData.bkm&&o.material&&o.material.isMeshLambertMaterial){o.userData.bkm=o.material;o.material=BLK}}else if(o.userData.bkm){o.material=o.userData.bkm;o.userData.bkm=null}})}
 function deathModel(p,m,g){
+ if(m.userData.rj){m.rotation.x=0;m.rotation.z=0;m.userData.rj=0}
  if(p.dead<=0||!p.dk&&!p.dkw&&!p.dkf){if(p.dk||p.dkw||p.dkf){p.dk=null;p.dkw=0;p.dkf=0;p.zapT=0}if(m.userData.blk){m.userData.blk=0;charModel(m,false)}return}
  if(p.dkf){if(!m.userData.blk){m.userData.blk=1;charModel(m,true)}if(Math.random()<.12)g.fx.push({k:'bit',x:p.x+rnd(-8,8),y:p.y+rnd(-8,8),vx:0,vy:0,t:.6,c:'#555'})}
  const a=g.t-(p.dkT||0);
  if(p.dk==='x'&&a>.12){m.visible=false;return}
- if(p.dk==='e'&&a<2.2){p.zapT=1;const j=.05*(1-a/2.2)+.015;m.position.x+=rnd(-j,j);m.position.z+=rnd(-j,j);m.rotation.z+=rnd(-.12,.12);m.rotation.x+=rnd(-.08,.08);if(Math.random()<.5)g.fx.push({k:'bit',x:p.x+rnd(-10,10),y:p.y+rnd(-10,10),vx:rnd(-80,80),vy:rnd(-80,80),t:.25,c:Math.random()<.5?'#bff4ff':'#4dc8ff'})}
+ if(p.dk==='e'&&a<2.2){p.zapT=1;const j=.05*(1-a/2.2)+.015;m.position.x+=rnd(-j,j);m.position.z+=rnd(-j,j);m.rotation.z=rnd(-.12,.12);m.rotation.x=rnd(-.08,.08);m.userData.rj=1;if(Math.random()<.5)g.fx.push({k:'bit',x:p.x+rnd(-10,10),y:p.y+rnd(-10,10),vx:rnd(-80,80),vy:rnd(-80,80),t:.25,c:Math.random()<.5?'#bff4ff':'#4dc8ff'})}
  else if(p.dk==='e')p.zapT=0;
  if(p.dkw){const sk=Math.min(6,a*1.5);m.position.y-=sk;if(sk>=5.5)m.visible=false;if(a<2&&Math.random()<.15)g.fx.push({k:'bit',x:p.x+rnd(-14,14),y:p.y+rnd(-14,14),vx:0,vy:0,t:.5,c:'#c00018'})}}
 function campOpen(i){return i===0||!!SV.camp[i-1]}
