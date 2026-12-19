@@ -1554,11 +1554,11 @@ function limb(arm,hand,sx,sy,sz,base){const hp=hand.position,dx=sx-hp.x,dy=sy-hp
 function spawnEnemy(){const g=G,p=mkBot(1,'HOSTILE '+(++g.hn||(g.hn=1)),g.hn,'sv');p.maxhp=p.hp=Math.round(p.maxhp*(1+g.wave*.07));g.ps.push(p);p.mesh=pmodel(p);MAPG.add(p.mesh);spawn(p)}
 
 function step(dt){
- const g=G,pl=g.pl;g.t+=dt;if(g.shT>0)g.shT-=dt;shieldStep(g);mdStep(g,dt);twStep(g,dt);dpStep(g,dt);if(g.smB>0)g.smB-=dt;fpStep(g,dt);if(g.hero){heroStep(g,dt);if(g.noGun>0)g.noGun-=dt}
+ const g=G,pl=g.pl;g.t+=dt;if(g.trn){const T=g.trn;T.t+=dt;g.shake=Math.max(g.shake,T.k==='sub'?1.2:.8);if(!T.done&&T.t>=T.d*.5){T.done=1;try{T.fn()}catch(e){}}if(T.t>=T.d)g.trn=null}if(g.shT>0)g.shT-=dt;shieldStep(g);mdStep(g,dt);twStep(g,dt);dpStep(g,dt);if(g.smB>0)g.smB-=dt;fpStep(g,dt);if(g.hero){heroStep(g,dt);if(g.noGun>0)g.noGun-=dt}
  if(g.ctf&&!g.over)ctfStep(g,dt);
  g.rc-=dt;if(g.rc<=0){g.rc=.05;g.rec.push({e:g.ps.map(p=>({p,x:p.x,y:p.y,ang:p.ang,z:p.z,cr:p.cr,al:p.dead<=0?1:0,sh:p.w[2].k==='shield'&&p.cur===2,wk:p.w[p.cur].k,pk:p.w[0].k,sc:p.w[1].k,mk:p.w[2].k,cur:p.cur,stabT:p.stabT,fl:p.fl,flinch:p.flinch,rel:p.rel,sl:p.slide})),bl:g.bl.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,vz:b.vz,y3:b.y3,z:b.z,h:b.h,k:b.k,blast:b.blast,off:b.off,age:b.age})),gr:g.gr.map(q=>({x:q.x,y:q.y,z:q.z,vx:q.vx,vy:q.vy,vz:q.vz,t:q.t})),bm:g.fx.filter(f=>f.k==='boom').map(f=>({x:f.x,y:f.y,t:f.t,rr:f.rr}))});if(g.rec.length>60)g.rec.shift()}
  if(g.kc){g.kc.t+=dt;if(pl.dead<=0)g.kc=null}
- if(!pl.dead&&!(g.lp&&g.lp.ph!=='throw')){
+ if(!pl.dead&&!g.trn&&!(g.lp&&g.lp.ph!=='throw')){
   let sd=(keys[KB.right]||keys.ArrowRight?1:0)-(keys[KB.left]||keys.ArrowLeft?1:0),fw=(keys[KB.fwd]||keys.ArrowUp?1:0)-(keys[KB.back]||keys.ArrowDown?1:0);
   if(touch.mv){sd=touch.mv.dx;fw=-touch.mv.dy}
   if(pl.bus||pl.zapS>0){sd=0;fw=0}else if(pl.gl){fw=(keys[KB.back]?.3:1);sd=sd*.5}
@@ -1747,6 +1747,15 @@ function toggleDoor(i){const D=G.dr[i],M=G.M;if(G.net)return false;if(D.open){if
 function airPad(p){for(let i=0;i<2;i++)if(dist(p.x,p.y,G.M.pad[i][0],G.M.pad[i][1])<80)return i;return -1}
 function airDoor(p){if(!G.dr)return -1;for(let i=0;i<2;i++){const m=dmid(i);if(dist(p.x,p.y,m[0],m[1])<95)return i}return -1}
 function airLad(p){const F=G.fin;return!!(F&&p.team===F.team&&!F.rk&&!F.boom&&dist(p.x,p.y,G.M.lad[F.team][0],G.M.lad[F.team][1])<90)}
+function navTrn(p,kind,fn){if(!p.isP||!G.run){return fn()}if(G.trn)return true;G.trn={k:kind,t:0,d:kind==='sub'?1.3:1,fn,done:0};if(kind==='sub'){snd(110,.35,'square',.07,-40);setTimeout(()=>snd(70,.4,'sawtooth',.06,-30),520)}else{snd(300,.25,'triangle',.05,-120);setTimeout(()=>snd(520,.15,'triangle',.05,200),480)}return true}
+function trnHud(g){const T=g.trn;if(!T)return;const q=T.t/T.d,cv=q<.5?q/.5:1-(q-.5)/.5,e=cv*cv*(3-2*cv),Wd=W,Ht=H;ctx.save();
+ if(T.k==='sub'){const R=Math.hypot(Wd,Ht)/2*(1-e)+2;ctx.fillStyle='#02060c';ctx.beginPath();ctx.rect(0,0,Wd,Ht);ctx.arc(Wd/2,Ht/2,R,0,Math.PI*2,true);ctx.fill('evenodd');
+  ctx.strokeStyle='rgba(120,150,170,'+(.2+.6*e)+')';ctx.lineWidth=10+14*e;ctx.beginPath();ctx.arc(Wd/2,Ht/2,R,0,Math.PI*2);ctx.stroke();
+  if(e>.55){ctx.save();ctx.translate(Wd/2,Ht/2);ctx.rotate(e*3+q*2);ctx.strokeStyle='#8aa0b0';ctx.lineWidth=6;for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(70,0);ctx.stroke()}ctx.beginPath();ctx.arc(0,0,70,0,Math.PI*2);ctx.stroke();ctx.restore();ctx.fillStyle='#37e6ff';ctx.font='bold 16px monospace';ctx.textAlign='center';ctx.fillText(T.done?'HATCH OPEN':'SEALING THE HATCH...',Wd/2,Ht/2+110)}}
+ else{const hh=Ht*e,top=Ht-hh,gr=ctx.createLinearGradient(0,top,0,Ht);gr.addColorStop(0,'rgba(120,225,255,.92)');gr.addColorStop(1,'rgba(14,96,150,.96)');ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(0,Ht);ctx.lineTo(0,top);for(let x=0;x<=Wd;x+=20)ctx.lineTo(x,top+Math.sin(x*.03+g.t*8)*10*(1-Math.abs(e*2-1)*.3));ctx.lineTo(Wd,Ht);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<14;i++){const px=(i*97+g.t*40)%Wd,py=top+((i*53+g.t*120)%Math.max(30,hh));ctx.beginPath();ctx.arc(px,py,3+(i%3),0,Math.PI*2);ctx.fill()}
+  if(e>.5){ctx.fillStyle='#fff';ctx.font='bold 18px monospace';ctx.textAlign='center';ctx.fillText(T.done?'ABOARD':'CLIMBING ABOARD...',Wd/2,Ht/2)}}
+ ctx.restore()}
 function climbBoat(p,i){const b=G.M.bt[i],c=[[p.x,p.y],[b[0]+26,p.y],[b[0]+b[2]-26,p.y],[p.x,b[1]+20],[p.x,b[1]+b[3]-20]];for(const q of c){const x=clamp(q[0],b[0]+26,b[0]+b[2]-26),y=clamp(q[1],b[1]+20,b[1]+b[3]-20);if(!solidAt(x,y,p.r,1.4)){p.x=x;p.y=y;p.z=1.4;p.sw=0;p.dep=0;p.vz=0;if(p.isP)ACH('swim');if(p.isP)snd(260,.1,'triangle',.05,100);return true}}return false}
 function enterSub(p,i){if(p.isP)ACH('sub');const r=G.M.rm[i];p.x=r[0]+45;p.y=r[1]+r[3]/2;p.z=-9;p.sw=0;p.dep=0;p.vz=0;if(p.isP){G.banner={t:3,txt:'INSIDE THE SUBMARINE: use the hatch ('+kn('use')+') to leave'};snd(150,.3,'sawtooth',.06,-60)}}
 function exitSub(p,i){const b=G.M.sb[i];p.x=b[0]+b[2]/2;p.y=b[1]+b[3]+45;p.z=-3.5;p.sw=1;p.dep=2.5;p.vz=0}
@@ -1758,8 +1767,8 @@ function useSp(p){const M=G.M;
   if(dist(p.x,p.y,G.M.pad[airPad(p)<0?0:airPad(p)][0],G.M.pad[airPad(p)<0?0:airPad(p)][1])<60&&airPad(p)>=0)return jp();
   const d=airDoor(p);if(d>=0&&toggleDoor(d))return true;
   if(airPad(p)>=0)return jp();return false}
- if(M.nav){const r=roomOf(p.x,p.y);if(r>=0){const h=hatchOf(r);if(dist(p.x,p.y,h[0],h[1])<90){exitSub(p,r);return true}return false}
-  const s2=nearSub(p);if(s2>=0){enterSub(p,s2);return true}const b=nearBoat(p);if(b>=0)return climbBoat(p,b);return false}
+ if(M.nav){const r=roomOf(p.x,p.y);if(r>=0){const h=hatchOf(r);if(dist(p.x,p.y,h[0],h[1])<90){return navTrn(p,'sub',()=>{exitSub(p,r);return true})}return false}
+  const s2=nearSub(p);if(s2>=0){return navTrn(p,'sub',()=>{enterSub(p,s2);return true})}const b=nearBoat(p);if(b>=0)return navTrn(p,'boat',()=>climbBoat(p,b));return false}
  return false}
 function spHint(p){const M=G.M;if(p.dead>0)return null;const k='['+kn('use')+'] ';
  if(M.air){if(p.rk)return k+'LEAVE THE LAUNCHER';if(p.fly>0)return onFloor(p.x,p.y)?k+'LAND':null;if(airLad(p))return k+'CLIMB THE LADDER: ROCKET LAUNCHER';const pi=airPad(p);if(pi>=0&&dist(p.x,p.y,G.M.pad[pi][0],G.M.pad[pi][1])<60)return k+'RIDE THE JETPACK TO THE ENEMY HELICOPTER';const d=airDoor(p);if(d>=0)return k+(G.dr[d].open?'CLOSE':'OPEN')+' DOOR';if(pi>=0)return k+'RIDE THE JETPACK TO THE ENEMY HELICOPTER';return null}
@@ -2475,7 +2484,10 @@ function heliVis(rx,cy,dir,yb,col,mx,mx2,fx,cab,team){const g=new THREE.Group();
  sph(1,2.4,1.6,Math.min(W3/2*.92,4.3),body,(rx+dir*45)*K,yb+1.8,Z);    // nose
  sph(1,1.5,.9,Math.min(W3/2*.7,3.2),glass,(rx+dir*95)*K,yb+2.5,Z);     // windscreen
  sph(1,1.4,.75,Math.min(W3/2*.6,2.6),body,(rx+dir*20)*K,yb+WH+.35,Z);  // cockpit roof hump
- for(const sz of[-1,1]){const w=bxm(Math.min(cl*.7,8.5),.5,.06,0x0f1b2a,cx,yb+2.3,Z+sz*(W3/2+.05),g);w.material=new THREE.MeshLambertMaterial({color:0x0f2a44,emissive:0x0a2038});
+ const hwin=new THREE.MeshLambertMaterial({color:0x9ad8ff,emissive:0x16384f,transparent:true,opacity:.75});
+ for(const sz of[-1,1]){bxm(cl,WH+.1,.06,0x5b6574,cx,yb+WH/2+.05,Z+sz*(W3/2+.03),g);                                   // hull skin like the battle royale helicopter
+  for(let i=0,n=Math.max(2,Math.floor((cl-1)/1.2));i<n;i++){const w=bxm(.9,.8,.1,0x9ad8ff,cx+(i-(n-1)/2)*1.2,yb+1.9,Z+sz*(W3/2+.08),g);w.material=hwin}
+  bxm(cl,.12,.14,0xffd84d,cx,yb+.14,Z+sz*(W3/2+.08),g,0x806000);
   bxm(Math.min(cl*.7,8.5),.22,.07,col,cx,yb+1.2,Z+sz*(W3/2+.06),g);                                   // team stripe
   bxm(cl*.55,.9,.7,0x3a414c,cx,yb-.45,Z+sz*(W3/2+.3),g);                                              // sponson
   for(const wx of[-.28,.28]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.35,14),dark);wh.rotation.x=Math.PI/2;wh.position.set(cx+wx*cl,yb-.85,Z+sz*(W3/2+.3));g.add(wh)}}
@@ -2775,7 +2787,7 @@ function ripText(g,pl){const L=rankOf(SV.xp).L,rk=L>=30?'Generale':rkName(L),y=g
  ctx.save();ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=10;ctx.fillStyle='#ff2a3d';ctx.font='bold '+Math.round(Math.min(46,W*.07))+'px Georgia,serif';ctx.fillText('REST IN PEACE',W/2,y);
  ctx.font='bold '+Math.round(Math.min(26,W*.045))+'px Georgia,serif';ctx.fillStyle='#ff5a68';ctx.fillText(rankOf(SV.xp).mx>0?(pl.name||SV.name)+' the Great':rk+' '+(pl.name||SV.name),W/2,y+36);ctx.restore()}
 function hud(){
- const g=G,pl=g.pl;ctx.textAlign='left';lapHud(g,pl);{const u=g.gogU,ga=g.gogA,gv=g.uav>0&&!(ga&&ga.k==='on'&&u>=0&&u<.55)||(ga&&ga.k==='off'&&u>=0&&u<.4);if(gv&&pl.dead<=0){ctx.fillStyle='rgba(55,230,255,.07)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(20,60,80,.55)';ctx.lineWidth=14;ctx.strokeRect(7,7,W-14,H-14);ctx.lineWidth=1}if(g.batT>0&&pl.dead<=0){ctx.save();ctx.textAlign='right';ctx.globalAlpha=Math.min(1,g.batT);ctx.font='bold 15px monospace';ctx.fillStyle='#ff4d6a';ctx.fillText('RAN OUT OF BATTERY',W-16,28);ctx.restore()}}const JM=g.jam[pl.team]>0,UAV=g.uav>0&&!JM;
+ const g=G,pl=g.pl;ctx.textAlign='left';trnHud(g);lapHud(g,pl);{const u=g.gogU,ga=g.gogA,gv=g.uav>0&&!(ga&&ga.k==='on'&&u>=0&&u<.55)||(ga&&ga.k==='off'&&u>=0&&u<.4);if(gv&&pl.dead<=0){ctx.fillStyle='rgba(55,230,255,.07)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(20,60,80,.55)';ctx.lineWidth=14;ctx.strokeRect(7,7,W-14,H-14);ctx.lineWidth=1}if(g.batT>0&&pl.dead<=0){ctx.save();ctx.textAlign='right';ctx.globalAlpha=Math.min(1,g.batT);ctx.font='bold 15px monospace';ctx.fillStyle='#ff4d6a';ctx.fillText('RAN OUT OF BATTERY',W-16,28);ctx.restore()}}const JM=g.jam[pl.team]>0,UAV=g.uav>0&&!JM;
  // grenade indicator: a grenade badge with triangles pointing at enemy grenades and fire patches close to you
  if(!pl.dead){const th=[];for(const q of g.gr){if(q.own===pl||q.own.team===pl.team&&q.own.team!==undefined&&g.mode!=='ffa'&&g.mode!=='gg')continue;const d=dist(q.x,q.y,pl.x,pl.y);if(d<560)th.push({x:q.x,y:q.y,d,al:q.t<.6&&Math.sin(g.t*30)>0?1:.55+.45*(1-d/560),c:{flash:'#ffffff',smoke:'#9db0c4',molo:'#ff8a2a'}[q.gt]||'#ff4d4d'})}
   for(const z of g.ez){const d=dist(z.x,z.y,pl.x,pl.y)-z.r;if(d<420)th.push({x:z.x,y:z.y,d:Math.max(0,d),al:.5+.5*(1-d/420),c:'#6fdcff'})}
