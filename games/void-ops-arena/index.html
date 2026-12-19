@@ -489,13 +489,45 @@ const CAMP=[
  {t:'LAST STAND',b:'Open ground, no walls. Guard the president through eight waves on HARD.',mode:'pp',map:'OPEN',tgt:0,dif:2,cr:2000,wv:8},
  {t:'VOID COMMANDER',b:'The final operation. Survive fifteen waves on HARD. Only a true commander walks away.',mode:'sv',map:'THE YARD',tgt:2,dif:2,cr:3000}];
 const campStars=(d,x)=>d===0?3:d<=3?2:1;
+
+// ---- campaign story + cutscenes ----
+const VALE='COMMANDER VALE',OPR='YOU',KAIN='WARLORD KAIN',RIO='RIO (SQUAD)';
+const STORY=[
+ {i:[[VALE,'Operator, welcome to Void Command. Three days ago the Hollow Syndicate took control of the old Crossing.'],[VALE,'They are led by a man called Kain. Before we can reach him, we need to break their forward squad.'],[OPR,'Understood. Point me at the enemy.']],o:[[VALE,'Clean work. Their forward squad is gone, and the Syndicate knows we are coming.'],[RIO,'That was the easy part. Kain will send more.']]},
+ {i:[[VALE,'The Syndicate is moving on the Reactor. If it falls, half the grid goes dark.'],[RIO,'Squad is with you. We hold five waves, no more, no less.'],[VALE,'Do not let them through.']],o:[[RIO,'Reactor is secure. The lights stay on.'],[VALE,'We intercepted a message: Kain is recruiting mercenaries in the Yard.']]},
+ {i:[[VALE,'The Yard is a free for all. Mercenaries fighting each other for Kain\'s contract.'],[VALE,'Nobody out there is on our side. Prove you are the best and the rest will fall in line.'],[OPR,'Everyone for themselves. Fine by me.']],o:[[VALE,'You just made a name for yourself. Kain has noticed.'],[KAIN,'Whoever you are, you will not reach me. Do not make me come for you.']]},
+ {i:[[VALE,'Intel says Kain keeps a cache of prototype weapons inside the Void Temple.'],[VALE,'Take the cache, one weapon at a time. The temple will not let you leave with more than you earn.'],[RIO,'Good luck on the climb. Finish with the knife.']],o:[[VALE,'The cache is ours. Kain is losing his edge.'],[VALE,'Now, a different job. The president of the Allied Council is arriving in the open desert. He needs guards.']]},
+ {i:[[VALE,'The president is crossing open ground. No walls, no cover. The Syndicate knows he is there.'],[RIO,'Four guards, one president, and you. We stay close and shoot everything that moves.'],[VALE,'If he falls, the Council falls. Five waves.']],o:[[VALE,'The president is safe, and the Council is in your debt.'],[VALE,'They have granted us access to the Air Force base. Kain has taken it.']]},
+ {i:[[VALE,'The Air Force base is the Syndicate\'s supply line. Cut it and Kain goes hungry.'],[RIO,'It is a long runway. Keep your head down.'],[OPR,'First to twenty five.']],o:[[VALE,'Supply line cut. Kain is panicking.'],[VALE,'He is retreating to the sea. A cargo ship in the harbour.']]},
+ {i:[[VALE,'The Syndicate flagship is the Navy cargo ship in the harbour. They will try to board us as soon as we land.'],[RIO,'Ten waves. I hate boats.'],[VALE,'Hold the deck.']],o:[[VALE,'Ship secured. Kain has no more places to run.'],[VALE,'But his veterans are on their way. We need to meet them head on.']]},
+ {i:[[KAIN,'You are good, Operator. But my veterans are better.'],[VALE,'Blackout. Kain is jamming our comms. You are on your own out there.'],[OPR,'Then let them come.']],o:[[KAIN,'No... this is not possible.'],[VALE,'His elite are down. One more job, and then we finish this.']]},
+ {i:[[VALE,'Kain has captured the president again. We must extract him before he reaches Kain\'s camp.'],[RIO,'Open ground again. Eight waves this time, and they are not holding back.'],[VALE,'This is the last escort. Do not fail.']],o:[[VALE,'The president is out. All that remains is Kain.'],[RIO,'He has nowhere left to hide.']]},
+ {i:[[KAIN,'You have taken everything from me. So I will take everything from you.'],[VALE,'This is it, Operator. Fifteen waves of everything Kain has left.'],[OPR,'I am ready.'],[VALE,'Then go. Void Command is with you.']],o:[[KAIN,'Enough... I yield.'],[VALE,'The Hollow Syndicate is finished. The grid is safe because of you.'],[RIO,'Operator, you are a legend.'],[VALE,'Welcome to the top. Void Command salutes you. Mission accomplished.']]}];
+let CS=null;
+function cutscene(lines,done,title){
+ const old=document.getElementById('csc');if(old)old.remove();try{document.exitPointerLock()}catch(e){}
+ const o=document.createElement('div');o.id='csc';o.style.cssText='position:fixed;inset:0;z-index:90;background:#04020a;font-family:monospace;color:#e8f0ff;display:flex;flex-direction:column;cursor:pointer;user-select:none;overflow:hidden';
+ const col={[VALE]:'#37e6ff',[OPR]:'#ffd84d',[KAIN]:'#ff4d6a',[RIO]:'#7dff9a'};
+ o.innerHTML='<canvas id="cscv" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div style="height:11vh;background:#000;z-index:1;display:flex;align-items:center;justify-content:center;color:#b36bff;letter-spacing:4px;font-size:13px">'+(title||'')+'</div><div style="flex:1"></div><div style="z-index:1;background:linear-gradient(transparent,rgba(0,0,0,.85) 30%);padding:30px 6vw 14px"><div style="display:flex;gap:14px;align-items:flex-start;max-width:900px;margin:0 auto"><div id="cspt" style="width:64px;height:64px;border-radius:10px;border:2px solid #fff;flex:none"></div><div><div id="csnm" style="font-weight:bold;letter-spacing:3px;margin-bottom:6px"></div><div id="cstx" style="font-size:16px;line-height:1.55;min-height:75px"></div></div></div><div style="text-align:center;font-size:11px;opacity:.6;margin-top:6px">CLICK / TAP / SPACE TO CONTINUE &nbsp;&middot;&nbsp; <span id="csk" style="text-decoration:underline">SKIP</span></div></div><div style="height:6vh;background:#000;z-index:1"></div>';
+ document.body.appendChild(o);const cv2=document.getElementById('cscv'),x=cv2.getContext('2d');let i=0,c=0,fin=0,raf=0,t0=performance.now(),pts=[];
+ for(let k=0;k<70;k++)pts.push([Math.random(),Math.random(),.2+Math.random()*.8]);
+ const draw=()=>{if(!o.isConnected)return;const w=cv2.width=innerWidth,h=cv2.height=innerHeight,t=(performance.now()-t0)/1000,L=lines[Math.min(i,lines.length-1)];x.fillStyle='#07030f';x.fillRect(0,0,w,h);const cc=col[L[0]]||'#b36bff';
+  const g=x.createRadialGradient(w/2,h*.4,10,w/2,h*.4,w*.6);g.addColorStop(0,cc+'33');g.addColorStop(1,'transparent');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.fillStyle=cc;for(const p of pts){const yy=((p[1]+t*.03*p[2])%1)*h;x.globalAlpha=.25+.5*p[2];x.fillRect(p[0]*w,yy,2*p[2],2*p[2])}x.globalAlpha=.12;x.strokeStyle=cc;for(let k=0;k<12;k++){const yy=h*.62+k*k*5+((t*20)%10);x.beginPath();x.moveTo(0,yy);x.lineTo(w,yy);x.stroke()}x.globalAlpha=1;
+  const ty=L[1];c=Math.min(ty.length,c+.9);document.getElementById('cstx').textContent=ty.slice(0,Math.floor(c));raf=requestAnimationFrame(draw)};
+ const show=()=>{const L=lines[i];c=0;const n=document.getElementById('csnm');n.textContent=L[0];n.style.color=col[L[0]]||'#b36bff';const p=document.getElementById('cspt');p.style.background='linear-gradient(135deg,'+(col[L[0]]||'#b36bff')+',#150a2e)';p.style.borderColor=col[L[0]]||'#b36bff'};
+ const end=()=>{if(fin)return;fin=1;cancelAnimationFrame(raf);document.removeEventListener('keydown',kd,true);o.remove();if(done)done()};
+ const adv=()=>{const L=lines[i];if(c<L[1].length){c=L[1].length;return}i++;if(i>=lines.length)end();else show()};
+ const kd=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();e.stopPropagation();adv()}else if(e.code==='Escape'){e.preventDefault();e.stopPropagation();end()}};
+ o.addEventListener('click',e=>{if(e.target.id==='csk')end();else adv()});document.addEventListener('keydown',kd,true);show();draw()}
 function campOpen(i){return i===0||!!SV.camp[i-1]}
 function startCamp(i){const o=CAMP[i];if(!o||!campOpen(i))return;const sv={mode:C.mode,map:C.map,tgt:C.tgt,dif:C.dif};
  C.mode=o.mode;C.map=Math.max(0,MAPS.findIndex(m=>m.name===o.map));C.tgt=o.tgt;C.dif=o.dif;
- try{start()}finally{Object.assign(C,sv)}
- if(G){G.camp=i+1;if(o.wv)G.target=o.wv;G.banner={t:4,txt:'OPERATION '+(i+1)+': '+o.t}}}
+ const go=()=>{try{start()}finally{Object.assign(C,sv)}
+  if(G){G.camp=i+1;if(o.wv)G.target=o.wv;G.banner={t:4,txt:'OPERATION '+(i+1)+': '+o.t}}};
+ if(!SV.camp[i]&&STORY[i])cutscene(STORY[i].i,go,'OPERATION '+(i+1)+' · '+o.t);else go()}
 function campEnd(win,pl){const i=G.camp-1,o=CAMP[i];if(!o)return;if(!win){quitToast('OPERATION FAILED',o.t+' — try again from the Campaign tab');return}
- const st=campStars(pl.deaths),old=SV.camp[i+1-1]||0;let cr=0;if(!old)cr=o.cr;else if(st>old)cr=Math.round(o.cr*.25);if(cr)SV.cr+=cr;if(st>old)SV.camp[i]=st;save();
+ const st=campStars(pl.deaths),old=SV.camp[i+1-1]||0;if(!old&&STORY[i])setTimeout(()=>cutscene(STORY[i].o,null,i+1>=CAMP.length?'OPERATION COMPLETE · THE END':'DEBRIEF · '+o.t),1800);let cr=0;if(!old)cr=o.cr;else if(st>old)cr=Math.round(o.cr*.25);if(cr)SV.cr+=cr;if(st>old)SV.camp[i]=st;save();
  quitToast('OPERATION COMPLETE: '+o.t,'★'.repeat(st)+' '+(cr?'+'+cr+' credits':'no new reward')+(i+1<CAMP.length&&!old?' · next operation unlocked':''))}
 function campHTML(){const dn=Object.keys(SV.camp).filter(k=>SV.camp[k]).length,stars=Object.values(SV.camp).reduce((a,b)=>a+b,0);
  let h='<div class="h2">CAMPAIGN</div><div class="help">Ten operations that get harder as you go. Win one to unlock the next and earn a one time credit reward. Stars: 3 for no deaths, 2 for up to 3 deaths, 1 for a win. Better stars on a replay pay 25% of the reward. Offline only, uses your loadout. Progress: '+dn+' / '+CAMP.length+' complete &middot; '+stars+' / '+CAMP.length*3+' stars.</div><div class="grid">';
