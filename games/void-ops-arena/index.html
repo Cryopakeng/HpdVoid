@@ -1401,34 +1401,86 @@ function rig(o){
  return{g,hips,legs,torso,head,arms,gun,gc:o.gun,knife:kn,shield,hp,hs,hk,lap,gogs:GOG}}
 function mkGunModel(k,gc){
  const W=WPN[k];const g=new THREE.Group();if(!W)return g;
- const cl=W.cls||'',Ln=clamp(.3+.45*(W.len||1),.4,1.15),bc=new THREE.Color(W.col).getHex(),dk=0x1c1c24,ac=new THREE.Color(gc||'#444').getHex();
- const A=(w,h,d,x,y,z,c,em)=>{const m=new THREE.Mesh(bx(w,h,d),mat(c,em,em?1:0));m.position.set(x,y,z);g.add(m);return m};
- const Cy=(r,l,x,y,z,c,em,r2)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r2||r,r,l,10),em?new THREE.MeshBasicMaterial({color:em}):mat(c));m.rotation.z=Math.PI/2;m.position.set(x,y,z);g.add(m);return m};
- const x0=-.2,x1=x0+Ln;
+ const cl=W.cls||'',Ln=clamp(.3+.45*(W.len||1),.4,1.15),bc=new THREE.Color(W.col).getHex(),ac=new THREE.Color(gc||'#444').getHex();
+ const dk=0x1c1c24,md=0x2e2e38,mt=0x8a8d9a,wd=0x5a3a22,gl=0x6fdcff;
+ const A=(w,h,d,x,y,z,c,em,rz)=>{const m=new THREE.Mesh(bx(w,h,d),em?new THREE.MeshBasicMaterial({color:em}):mat(c));m.position.set(x,y,z);if(rz)m.rotation.z=rz;g.add(m);return m};
+ const Cy=(r,l,x,y,z,c,em,r2,seg)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r2||r,r,l,seg||10),em?new THREE.MeshBasicMaterial({color:em}):mat(c));m.rotation.z=Math.PI/2;m.position.set(x,y,z);g.add(m);return m};
+ const rail=(x,l,y,z)=>{A(l,.012,.04,x,y,z||0,dk);for(let i=0;i<Math.floor(l/.03);i++)A(.012,.014,.042,x-l/2+.015+i*.03,y+.012,z||0,md)};
+ const sight=(x,y)=>{A(.012,.03,.012,x,y+.015,0,dk);A(.022,.012,.04,x,y+.003,0,dk)};
+ const mag=(x,y,w,h,rz,c)=>{const m=A(w,h,.05,x,y,0,c||dk,0,rz);A(w+.004,.012,.056,x,y-h/2,0,mt,0,rz);return m};
+ const x0=-.2;
  if(cl==='Pistol'||cl==='Revolver'||cl==='Machine pistol'||cl==='Energy pistol'){
-  const L=Ln*.75;A(L,.085,.065,x0+L/2+.05,0,0,bc);A(.07,.17,.06,x0+.1,-.12,0,dk).rotation.z=-.15;A(.1,.015,.05,x0+.2,-.055,0,dk);
-  if(cl==='Revolver')Cy(.04,.07,x0+.3,0,0,0x888a95);if(cl==='Machine pistol')A(.05,.16,.05,x0+.28,-.12,0,dk);
-  if(cl==='Energy pistol'){Cy(.02,.05,x0+L*.8,.0,0,0,0x6fdcff);A(.04,.04,.07,x0+.15,.05,0,0,0x6fdcff)}
-  Cy(.018,.14,x0+L+.1,.012,0,0x15151a)}
+  const L=Ln*.78;
+  A(L,.075,.062,x0+L/2+.05,.01,0,bc);A(L*.96,.02,.066,x0+L/2+.05,.052,0,md);        // slide + top strap
+  for(let i=0;i<4;i++)A(.008,.07,.066,x0+.08+i*.022,.012,0,dk);                      // rear serrations
+  A(L*.9,.04,.056,x0+L/2+.04,-.04,0,md);                                              // frame
+  A(.066,.15,.056,x0+.07,-.1,0,ac,0,-.16);A(.07,.02,.06,x0+.05,-.175,0,dk,0,-.16);     // grip + butt plate
+  A(.1,.012,.05,x0+.2,-.058,0,dk);A(.012,.05,.05,x0+.15,-.083,0,dk);A(.012,.05,.05,x0+.25,-.083,0,dk);A(.1,.012,.05,x0+.2,-.108,0,dk); // trigger guard
+  A(.01,.035,.012,x0+.19,-.075,0,mt);A(.014,.02,.014,x0+.03,.062,0,dk);sight(x0+L+.02,.048);
+  if(cl==='Revolver'){Cy(.04,.075,x0+.27,.01,0,mt,0,0,12);for(let i=0;i<6;i++){const a=i/6*6.283;Cy(.009,.077,x0+.27,.01+Math.sin(a)*.027,Math.cos(a)*.027,0x15151a)}Cy(.014,Ln*.4,x0+L+.06,.0,0,dk)}
+  else{Cy(.014,.1,x0+L+.07,.012,0,0x15151a);Cy(.019,.03,x0+L+.12,.012,0,dk)}
+  if(cl==='Machine pistol'){mag(x0+.27,-.14,.045,.14,.05);A(.12,.012,.05,x0+.28,.058,0,dk)}
+  if(cl==='Energy pistol'){A(L*.5,.02,.07,x0+L*.5,.012,0,0,gl);Cy(.03,.04,x0+L+.02,.012,0,0,gl);A(.04,.04,.07,x0+.14,.04,0,0,gl)}}
  else if(cl==='Shotgun'){
-  A(Ln*.35,.1,.075,x0+Ln*.17,0,0,bc);A(Ln*.28,.09,.07,x0-.12,-.02,0,0x5a3a22);Cy(.028,Ln*.75,x0+Ln*.62,.02,0,0x23232b);Cy(.032,Ln*.45,x0+Ln*.6,-.03,0,0x4a2e1a);A(.04,.12,.05,x0+.17,-.09,0,dk)}
+  const gr=k==='judge'||k==='scatter';
+  A(Ln*.34,.095,.07,x0+Ln*.17,0,0,bc);A(Ln*.34,.02,.075,x0+Ln*.17,.054,0,dk);A(.05,.055,.075,x0+.18,-.02,0,md);   // receiver
+  A(Ln*.38,.115,.062,x0-.14,-.03,0,wd,0,.06);A(.03,.12,.07,x0-.31,-.04,0,dk);A(Ln*.25,.02,.05,x0-.12,.03,0,0x3b2514);   // stock + butt pad + cheek
+  A(.05,.14,.055,x0+.16,-.1,0,wd,0,-.25);                                             // pistol grip
+  Cy(.027,Ln*.72,x0+Ln*.58,.025,0,0x23232b,0,0,12);Cy(.03,Ln*.4,x0+Ln*.55,-.03,0,0x4a2e1a,0,0,12);                  // barrel + pump tube
+  A(Ln*.2,.06,.07,x0+Ln*.4,-.03,0,wd);for(let i=0;i<4;i++)A(.006,.062,.074,x0+Ln*.34+i*.025,-.03,0,0x3b2514);       // forend grooves
+  Cy(.01,.02,x0+Ln*.93,.052,0,0xffd36a);                                              // bead sight
+  if(k==='autoshot'){mag(x0+.25,-.1,.05,.16,0,md);A(Ln*.3,.015,.05,x0+Ln*.25,.062,0,dk)}
+  if(gr){Cy(.027,Ln*.72,x0+Ln*.58,-.015,0,0x23232b,0,0,12)}
+  A(.02,.04,.05,x0+.22,-.08,0,mt)}
  else if(cl==='Sniper'||cl==='Marksman'||cl==='Crossbow'){
-  A(Ln*.4,.1,.07,x0+Ln*.2,0,0,bc);A(Ln*.25,.12,.07,x0-.1,-.015,0,0x24242c);A(.05,.14,.05,x0+.14,-.1,0,dk);Cy(.02,Ln*.62,x0+Ln*.7,.01,0,0x15151a);
-  if(cl==='Crossbow'){A(.03,.03,.7,x0+Ln*.75,.01,0,0x2a2a33)}
-  else{Cy(.035,Ln*.32,x0+Ln*.35,.09,0,0x101018);Cy(.05,.04,x0+Ln*.5,.09,0,0x101018);Cy(.045,.03,x0+Ln*.2,.09,0,0x101018);
-   if(k==='tesla'){for(let i=0;i<4;i++)Cy(.045,.015,x0+Ln*.5+i*.07,.01,0,0,0x6fdcff);A(.1,.08,.06,x0+Ln*.28,-.01,.06,0xdfe8f0,0x1b2a36)}}}
- else if(cl==='Launcher'){Cy(.07,Ln*1.05,x0+Ln*.5,.04,0,bc);Cy(.095,.14,x0+Ln,.04,0,0x2a2a32);A(.05,.14,.05,x0+.15,-.08,0,dk);A(.12,.06,.05,x0+.05,.12,0,dk)}
- else if(cl==='Flamer'){Cy(.06,Ln*.7,x0+Ln*.55,.02,0,bc);Cy(.1,.34,x0-.05,.0,.09,0xc43a28);Cy(.03,.12,x0+Ln*.95,.02,0,0x777788);A(.05,.14,.05,x0+.2,-.1,0,dk)}
- else if(cl==='Minigun'){for(let i=0;i<6;i++){const a=i/6*6.283;Cy(.013,Ln*.8,x0+Ln*.65,Math.sin(a)*.04,Math.cos(a)*.04,0x2a2a32)}Cy(.075,.22,x0+.1,0,0,bc);A(.12,.1,.12,x0-.02,.1,0,dk);A(.05,.14,.05,x0+.05,-.1,0,dk)}
+  if(cl==='Crossbow'){
+   A(Ln*.75,.07,.06,x0+Ln*.4,0,0,wd);A(Ln*.3,.1,.05,x0-.05,-.02,0,wd,0,.05);A(.05,.12,.05,x0+.1,-.09,0,dk,0,-.2);
+   A(.04,.04,.02,x0+Ln*.78,.045,0,mt);A(.02,.02,.9,x0+Ln*.78,.03,0,md);               // prod
+   for(let i=-1;i<=1;i+=2){const m=A(.02,.02,.42,x0+Ln*.78,.03,i*.38,md);m.rotation.y=i*.28}
+   A(Ln*.7,.012,.01,x0+Ln*.45,.045,0,0xdddddd);A(Ln*.35,.02,.03,x0+Ln*.5,.045,0,mt);// string + rail
+   Cy(.012,.3,x0+Ln*.45,.05,0,0xbbbbbb,0,0,6)}
+  else{
+   A(Ln*.38,.1,.07,x0+Ln*.19,0,0,bc);A(Ln*.38,.018,.074,x0+Ln*.19,.055,0,dk);A(.05,.06,.074,x0+.04,.02,0,md);
+   A(Ln*.34,.1,.064,x0-.17,-.02,0,0x26262e);A(Ln*.28,.04,.07,x0-.16,.05,0,dk);A(.03,.13,.07,x0-.34,-.03,0,dk); // stock, cheek riser, pad
+   A(.045,.14,.05,x0+.14,-.1,0,dk,0,-.22);                                              // grip
+   Cy(.021,Ln*.66,x0+Ln*.72,.012,0,0x15151a,0,0,12);Cy(.026,.06,x0+Ln*1.04,.012,0,dk);for(let i=0;i<3;i++)Cy(.028,.008,x0+Ln*1.04-.02+i*.02,.012,0,mt);  // barrel + muzzle brake
+   Cy(.034,Ln*.3,x0+Ln*.32,.095,0,0x101018,0,0,14);Cy(.046,.05,x0+Ln*.48,.095,0,0x101018,0,0,14);Cy(.042,.04,x0+Ln*.17,.095,0,0x101018,0,0,14);  // scope tube + bells
+   Cy(.036,.004,x0+Ln*.505,.095,0,0,0x6a8cff);Cy(.03,.004,x0+Ln*.148,.095,0,0,0x203050);  // lenses
+   A(.025,.04,.03,x0+Ln*.27,.058,0,md);A(.025,.04,.03,x0+Ln*.4,.058,0,md);A(.03,.03,.03,x0+Ln*.33,.13,0,dk);        // mounts + turret
+   A(.03,.02,.05,x0+.12,.045,.06,mt);Cy(.008,.07,x0+.12,.045,.085,mt,0,0,6);                                       // bolt handle
+   for(let i=0;i<2;i++)A(.012,.01,.012,x0+Ln*.6,-.04,i?.03:-.03,mt);                                                // bipod mounts
+   if(cl==='Marksman'){mag(x0+.17,-.07,.04,.1,0,md)}else A(.07,.03,.06,x0+.15,-.05,0,md);
+   if(k==='tesla'){for(let i=0;i<5;i++){Cy(.05-i*.002,.012,x0+Ln*.52+i*.06,.012,0,0,gl,0,14)}Cy(.014,Ln*.35,x0+Ln*.7,.012,0,0,gl,0,8);A(.1,.09,.07,x0+Ln*.28,-.015,.065,0xdfe8f0);A(.07,.06,.074,x0+Ln*.28,-.015,.065,0,gl)}}}
+ else if(cl==='Launcher'){
+  Cy(.075,Ln*1.05,x0+Ln*.5,.04,0,bc,0,0,14);Cy(.1,.16,x0+Ln*1.02,.04,0,md,0,0,14);Cy(.1,.1,x0-.02,.04,0,md,0,0,14);Cy(.082,.03,x0+Ln*.4,.04,0,dk,0,0,14);Cy(.082,.03,x0+Ln*.7,.04,0,dk,0,0,14);
+  A(.05,.15,.05,x0+.15,-.08,0,dk,0,-.2);A(.05,.12,.05,x0+Ln*.55,-.07,0,dk);A(.16,.05,.04,x0+.08,.14,0,dk);Cy(.022,.1,x0+.3,.13,0,0x101018);Cy(.026,.004,x0+.35,.13,0,0,0x6a8cff);A(.07,.05,.05,x0+Ln*.5,.1,0,md)}
+ else if(cl==='Flamer'){
+  Cy(.028,Ln*.75,x0+Ln*.58,.02,0,mt,0,0,10);Cy(.045,.06,x0+Ln*.95,.02,0,dk);Cy(.012,.04,x0+Ln*1.0,.02,0,0,0xffa23a);
+  Cy(.075,.36,x0-.02,.02,.1,0xc43a28,0,0,12);Cy(.075,.36,x0-.02,.02,-.1,0xc43a28,0,0,12);A(.1,.02,.3,x0-.02,.12,0,dk);        // twin fuel tanks
+  A(.06,.1,.06,x0+.2,.0,0,md);A(.05,.14,.05,x0+.15,-.1,0,dk,0,-.2);Cy(.01,.4,x0+.1,.04,0,0x222228,0,0,6)}
+ else if(cl==='Minigun'){
+  for(let i=0;i<6;i++){const a=i/6*6.283;Cy(.012,Ln*.78,x0+Ln*.68,Math.sin(a)*.045,Math.cos(a)*.045,0x2a2a32,0,0,6)}
+  Cy(.06,.025,x0+Ln*1.05,0,0,mt);Cy(.06,.025,x0+Ln*.65,0,0,mt);Cy(.065,.24,x0+.05,0,0,bc,0,0,12);Cy(.05,.025,x0+Ln*.3,0,0,mt);
+  A(.16,.12,.14,x0-.06,.0,0,dk);A(.12,.06,.1,x0-.06,.1,0,md);A(.05,.15,.05,x0+.04,-.11,0,dk);A(.2,.06,.05,x0-.05,.14,0,dk);A(.12,.15,.1,x0-.1,-.12,.08,0x4a4a2a)}
  else if(cl==='Melee'){A(.35,.08,.04,x0+.25,0,0,bc)}
- else{ // SMG, assault, burst rifle, LMG, energy rifles
-  const lmg=cl==='LMG',smg=cl==='SMG',en=/Energy/.test(cl);
-  A(Ln*.5,.1,.07,x0+Ln*.28,0,0,bc);A(Ln*.5,.045,.04,x0+Ln*.28,.07,0,dk);
-  if(!smg)A(Ln*.3,.11,.065,x0-.12,-.015,0,0x24242c);else A(.05,.05,.05,x0-.07,0,0,dk);
-  Cy(.02,Ln*.4,x0+Ln*.85,.012,0,0x15151a);A(.045,.15+(lmg?.07:0),.05,x0+Ln*.32,-.13,0,dk).rotation.z=smg?0:.2;A(.04,.1,.045,x0+Ln*.55,-.07,0,dk);
-  if(lmg){A(.2,.12,.1,x0+Ln*.3,-.17,0,0x4a4a2a);Cy(.012,.2,x0+Ln*.8,-.07,.07,0x222228)}
-  if(en){Cy(.03,.06,x0+Ln*.9,.012,0,0,0x6fdcff);A(Ln*.3,.025,.075,x0+Ln*.3,0,0,0,0x6fdcff)}}
- A(.05,.03,.05,x0+.1,.075,0,ac);
+ else{ // SMG, assault, burst, LMG, energy rifles
+  const lmg=cl==='LMG',smg=cl==='SMG',en=/Energy/.test(cl),burst=/Burst/.test(cl);
+  const bl=smg?Ln*.35:Ln*.5;
+  A(Ln*.46,.1,.068,x0+Ln*.25,0,0,bc);A(Ln*.46,.022,.07,x0+Ln*.25,.06,0,dk);rail(x0+Ln*.25,Ln*.4,.073);       // receiver + top rail
+  A(.05,.035,.072,x0+Ln*.16,.025,0,md);A(.04,.02,.01,x0+Ln*.3,.03,.036,mt);                                   // ejection port + charging handle
+  if(smg){A(.05,.045,.05,x0-.07,.0,0,dk);A(.1,.012,.012,x0-.14,.0,0,mt);A(.012,.07,.05,x0-.2,.0,0,dk);Cy(.005,.12,x0-.12,.0,0,mt,0,0,4)}   // wire stock
+  else{A(Ln*.3,.095,.062,x0-.1,-.012,0,0x26262e,0,.04);A(Ln*.3,.02,.066,x0-.1,.05,0,md);A(.03,.12,.066,x0-.27,-.015,0,dk)}              // buttstock
+  A(.045,.13,.052,x0+.12,-.1,0,ac,0,-.25);                                                                     // pistol grip
+  A(Ln*.34,.075,.075,x0+Ln*.64,.0,0,md);for(let i=0;i<5;i++)A(.012,.05,.078,x0+Ln*.5+i*.04,.0,0,dk);           // handguard + vents
+  Cy(.016,bl*.55,x0+Ln*.93,.012,0,0x15151a,0,0,8);Cy(.024,.05,x0+Ln*1.0,.012,0,dk,0,0,8);for(let i=0;i<2;i++)Cy(.026,.008,x0+Ln*1.0-.012+i*.024,.012,0,mt);  // barrel + flash hider
+  sight(x0+Ln*.5,.073);sight(x0+Ln*.08,.073);
+  if(smg){mag(x0+Ln*.38,-.12,.04,.17,.0)}
+  else if(lmg){A(.2,.13,.11,x0+Ln*.32,-.17,0,0x4a4a2a);A(.2,.012,.114,x0+Ln*.32,-.1,0,mt);Cy(.012,.22,x0+Ln*.66,-.07,.08,0x222228,0,0,6);Cy(.012,.22,x0+Ln*.66,-.07,-.08,0x222228,0,0,6);for(let i=0;i<4;i++)A(.012,.04,.05,x0+Ln*.28+i*.03,-.1,.06,0xc4a640)}  // box mag + bipod + belt
+  else{mag(x0+Ln*.36,-.12,.045,.16,.28);if(burst)A(.07,.02,.07,x0+Ln*.18,.085,0,gl,gl)}
+  A(.03,.05,.03,x0+Ln*.55,-.06,0,dk);
+  if(en){A(Ln*.34,.026,.076,x0+Ln*.32,.0,0,0,gl);Cy(.034,.05,x0+Ln*.96,.012,0,0,gl,0,10);A(.03,.05,.076,x0+Ln*.1,.0,0,0,gl)}
+  if(!smg&&!lmg&&!en&&W.len>1.1){Cy(.03,.08,x0+Ln*.43,.1,0,0x101018,0,0,10);Cy(.031,.004,x0+Ln*.475,.1,0,0,0x6a8cff)}}   // optic on longer rifles
+ A(.05,.012,.05,x0+.1,.078,0,ac);
  return g}
 function setGunModel(grp,k,gc,sc){while(grp.children.length)grp.remove(grp.children[0]);const m=mkGunModel(k,gc);if(sc)m.scale.setScalar(sc);grp.add(m);grp.userData.k=k}
 function animRig(r,a){
