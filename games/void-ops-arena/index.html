@@ -706,11 +706,15 @@ function dfxAdd(kind,x,y,h,R,d,col,geo){const g=G;if(!g.dfx)g.dfx=[];const m=new
 // ---- special death effects: electric (sparks + shake), water (red water + sink), explosion (blood burst) ----
 function deathKind(t,k,by){const g=G;t.dkT=g.t;const W=WPN[k];
  t.dk=((W&&W.blast)||k==='grenade'||k==='c4'||k==='frag')?'x':ENK.indexOf(k)>=0?'e':null;
+ t.dkf=(t.dk!=='x'&&(k==='molotov'||t.bv>0))?1:0;
  t.dkw=(t.sw&&g.M.nav&&t.dk!=='x')?1:0;
- if(t.dk==='x'){bloodFx(t,500,by,1);bloodFx(t,500,by,1);bloodFx(t,500,by,1);dfxAdd('gib',t.x,t.y,(t.z||0)+1,2.4,.7,0xc00018,new THREE.SphereGeometry(1,14,10));for(let i=0;i<24;i++)g.fx.push({k:'bit',x:t.x,y:t.y,vx:rnd(-260,260),vy:rnd(-260,260),t:.9,c:'#c00018'});snd(110,.35,'sawtooth',.1,-60)}
+ if(t.dk==='x'){bloodFx(t,500,by,1);bloodFx(t,500,by,1);bloodFx(t,500,by,1);dfxAdd('gib',t.x,t.y,(t.z||0)+1,2.4,.7,0xc00018,new THREE.SphereGeometry(1,14,10));for(let i=0;i<46;i++){const a=rnd(0,6.28),d=Math.pow(Math.random(),.7)*150;const sx=t.x+Math.cos(a)*d,sy=t.y+Math.sin(a)*d;if(!solidAt(sx,sy,3)&&los(t.x,t.y,sx,sy)){if(g.bs.length>=300)g.bs.shift();g.bs.push({x:sx,y:sy,r:rnd(.25,.85)*(1-d/220),t:0})}}for(let i=0;i<24;i++)g.fx.push({k:'bit',x:t.x,y:t.y,vx:rnd(-260,260),vy:rnd(-260,260),t:.9,c:'#c00018'});snd(110,.35,'sawtooth',.1,-60)}
  if(t.dkw){dfxAdd('red',t.x,t.y,.07,3.2,9,0xc00018,new THREE.CircleGeometry(1,24));bloodFx(t,160,by,1)}}
+const BLK=new THREE.MeshLambertMaterial({color:0x050505});
+function charModel(m,on){m.traverse(o=>{if(!o.isMesh)return;if(on){if(!o.userData.bkm&&o.material&&o.material.isMeshLambertMaterial){o.userData.bkm=o.material;o.material=BLK}}else if(o.userData.bkm){o.material=o.userData.bkm;o.userData.bkm=null}})}
 function deathModel(p,m,g){
- if(p.dead<=0||!p.dk&&!p.dkw){if(p.dk||p.dkw){p.dk=null;p.dkw=0;p.zapT=0}return}
+ if(p.dead<=0||!p.dk&&!p.dkw&&!p.dkf){if(p.dk||p.dkw||p.dkf){p.dk=null;p.dkw=0;p.dkf=0;p.zapT=0}if(m.userData.blk){m.userData.blk=0;charModel(m,false)}return}
+ if(p.dkf){if(!m.userData.blk){m.userData.blk=1;charModel(m,true)}if(Math.random()<.12)g.fx.push({k:'bit',x:p.x+rnd(-8,8),y:p.y+rnd(-8,8),vx:0,vy:0,t:.6,c:'#555'})}
  const a=g.t-(p.dkT||0);
  if(p.dk==='x'&&a>.12){m.visible=false;return}
  if(p.dk==='e'&&a<2.2){p.zapT=1;const j=.05*(1-a/2.2)+.015;m.position.x+=rnd(-j,j);m.position.z+=rnd(-j,j);m.rotation.z+=rnd(-.12,.12);m.rotation.x+=rnd(-.08,.08);if(Math.random()<.5)g.fx.push({k:'bit',x:p.x+rnd(-10,10),y:p.y+rnd(-10,10),vx:rnd(-80,80),vy:rnd(-80,80),t:.25,c:Math.random()<.5?'#bff4ff':'#4dc8ff'})}
@@ -1281,7 +1285,7 @@ function bloodFx(t,d,by,big){const g=G;if(!S.blood||!g||(t.dead&&!big))return;co
 function bloodStep(g,dt){
  for(let i=g.bd.length-1;i>=0;i--){const b=g.bd[i];b.vz-=17*dt;b.z+=b.vz*dt;const nx=b.x+b.vx*dt,ny=b.y+b.vy*dt;
   if(solidAt(nx,b.y,2)){b.vx*=-.15}else b.x=nx;if(solidAt(b.x,ny,2)){b.vy*=-.15}else b.y=ny;b.vx*=.99;b.vy*=.99;
-  if(b.z<=0){if(g.bs.length>=170)g.bs.shift();g.bs.push({x:b.x,y:b.y,r:b.s*rnd(2.2,4.5)+Math.random()*.06,t:0});g.bd.splice(i,1)}}
+  if(b.z<=0){if(g.bs.length>=300)g.bs.shift();g.bs.push({x:b.x,y:b.y,r:b.s*rnd(2.2,4.5)+Math.random()*.06,t:0});g.bd.splice(i,1)}}
  for(let i=g.bs.length-1;i>=0;i--){const q=g.bs[i];q.t+=dt;if(q.t>40)g.bs.splice(i,1)}}
 // ================= C4 =================
 function c4Throw(p){const w=p.w[p.cur];if(w.ammo<=0||p.cd>0)return false;w.ammo--;p.cd=.6;p.stabT=1;
