@@ -270,7 +270,7 @@ function kn(a){const c=KB[a]||'';return c==='Space'?'SPACE':c.startsWith('Key')?
 let rebind=null;
 function fixCfg(){if(C.gt==='elec'&&!SV.own.elec)C.gt='frag';if(!OPS[C.op]||(OPS[C.op].rk&&rankOf(SV.xp).L<OPS[C.op].rk))C.op=0;if(!GRENS[C.gt])C.gt='frag';SV.own.knife=1;if(!SV.own[C.mel]||MELS.indexOf(C.mel)<0)C.mel='knife';if(!SV.own[C.pri]||WPN[C.pri]===undefined||WPN[C.pri].sec)C.pri='rifle';if(!SV.own[C.sec]||!WPN[C.sec]||!WPN[C.sec].sec)C.sec='pistol';if(!MODES[C.mode])C.mode='tdm';C.tgt=clamp(C.tgt|0,0,MODES[C.mode].tg.length-1)}
 if(!SV.skin.pants)SV.skin.pants=SKINS[0].pants;
-fixCfg();save();
+
 const cleanName=v=>(String(v||'').replace(/[^A-Za-z0-9_ ]/g,'').trim().slice(0,12)||'OPERATOR').toUpperCase();
 
 /* ---------- audio ---------- */
@@ -300,13 +300,14 @@ const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['camp','CAMPAIG
 const wStat=k=>{const w=WPN[k];if(w.ebox)return 'Place a mystery box every 10 s · touch = random good or bad effect';if(w.zstaff)return 'Collect souls from dead bodies · aim + click raises zombies (1 per soul)';if(w.c4)return 'BLAST 170 · '+w.mag+' charges · sticks to walls and enemies';return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')+(w.pierce?' · PIERCES '+w.pierce+' ENEMIES'+(w.wall?' + WALLS':'')+(w.head>1?' · HEADSHOT x'+w.head:''):'')};
 function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'')+'" data-a="'+a+'" data-v="'+v+'">'+inner+'</div>'}
 const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale','Generale of the Army'],ROM=['','II','III'];
-const xpNeed=L=>100+L*60,xpAt=L=>{let t=0;for(let i=0;i<L;i++)t+=xpNeed(i);return t};
-const rkName=L=>RK[(L/3)|0]+(L%3?' '+ROM[L%3]:'');
+function xpNeed(L){return 100+L*60}function xpAt(L){let t=0;for(let i=0;i<L;i++)t+=xpNeed(i);return t}
+function rkName(L){return RK[(L/3)|0]+(L%3?' '+ROM[L%3]:'')}
 const badgeL=r=>{const b=SV.bd;return(b>=0&&b<=r.L)?b:r.L};
 function rankOf(xp){let L=0;while(L<32&&xp>=xpAt(L+1))L++;return{lv:L+1,L,g:(L/3)|0,t:L%3,n:rkName(L),p:L>=32?1:clamp((xp-xpAt(L))/xpNeed(L),0,1),next:L>=32?0:xpAt(L+1)-xp,mult:1+L*.03}}
 // what a rank does: Private to Caporal slow down when hurt, Master Sergeant hits 30% harder, Sergeant Major hits 35% harder and has 20% more HP, Generale has 30% more HP
 function rankFx(L){const g=(L/3)|0;return{slow:g<=3,dmg:g===7?1.3:g===8?1.35:g>=10?1.1:1,hp:g===8?1.2:g===9?1.3:g>=10?1.4+(L-30)*.05:1}}
 function rankPerk(g){return g<=3?'Slowed when hurt: -50% speed under 50% HP, -80% under 20% HP':g<=6?'No low-HP slowdown':g===7?'+30% damage':g===8?'+35% damage, +20% HP':g===9?'+30% HP':'+40% HP, +10% damage'}
+fixCfg();save();
 const RKIC={};
 function rankIcon(L){if(RKIC[L])return RKIC[L];const g=(L/3)|0,t=L%3,c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');
  const GOLD='#e0c94a',DK='#2d3a1c';
