@@ -282,14 +282,13 @@ function applySet(){resize();$('fps').classList.toggle('hide',!S.fps)}
 /* ---------- menu ---------- */
 let TAB='play',PV=null;
 const BUNDLES=[
- {id:'energy',n:'Energy Bundle',d:'Everything that runs on batteries and plasma.',i:['arcpistol','sparker','blaster','plasma','stormcaller','railgun'],off:.25},
+ {id:'energy',n:'Energy Bundle',d:'Everything electric: batteries, plasma, shock weapons and the electric bomb.',i:['arcpistol','sparker','blaster','plasma','stormcaller','railgun','tesla','eknife','elec'],off:.25},
  {id:'expl',n:'Explosive Bundle',d:'Blast radius for days: mortar, flamer, C4 and the electric bomb.',i:['launcher','flame','c4','elec'],off:.25},
  {id:'snipe',n:'Sniper Bundle',d:'Every long-range rifle, from the Longbow to the Void Sniper.',i:['sniper','lancer','tesla','voidsniper','crossbow'],off:.25},
  {id:'hd',n:'High Damage Bundle',d:'Big single hits: revolvers, magnum, anvil and the heavy snipers.',i:['magnum','revolver','handcannon','anvil','lancer','voidsniper'],off:.25},
  {id:'shot',n:'Shotgun Bundle',d:'Close range pain: five shotguns and the sawn-off.',i:['shotgun','scatter','judge','autoshot','sawnoff'],off:.2},
  {id:'rapid',n:'Rapid Fire Bundle',d:'High rate of fire SMGs, PDW and the burst rifle.',i:['vector','wasp','mpistol','pdw','burst'],off:.2},
  {id:'heavy',n:'Heavy Bundle',d:'Suppressing fire: LMGs, minigun and flamethrower.',i:['lmg','ripper','chainfire','flame'],off:.25},
- {id:'shock',n:'Shock Bundle',d:'Electric weapons that stun and electrocute.',i:['blaster','tesla','eknife','elec'],off:.25},
  {id:'starter',n:'Starter Bundle',d:'Cheap upgrade for new operators: five solid weapons.',i:['shotgun','sniper','magnum','duelist','revolver'],off:.15},
  {id:'all',n:'Arsenal Bundle',d:'Every weapon and grenade in the game at a big discount.',i:null,off:.4}];
 const bItems=b=>b.i||Object.keys(WPN).filter(k=>WPN[k].pr>0).concat(Object.keys(GRENS).filter(k=>GRENS[k].pr)),
