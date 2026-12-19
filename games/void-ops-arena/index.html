@@ -255,7 +255,7 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},
+function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
@@ -295,7 +295,7 @@ const BUNDLES=[
  {id:'all',n:'Arsenal Bundle',d:'Every weapon and grenade in the game at a big discount.',i:null,off:.4}];
 const bItems=b=>b.i||Object.keys(WPN).filter(k=>WPN[k].pr>0).concat(Object.keys(GRENS).filter(k=>GRENS[k].pr)),
  bCost=b=>Math.round(bItems(b).filter(k=>!SV.own[k]).reduce((a,k)=>a+((WPN[k]||GRENS[k]).pr||0),0)*(1-b.off));
-const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['miss','MISSIONS'],['online','ONLINE'],['load','LOADOUT'],['shop','SHOP'],['bundle','BUNDLES'],['cust','CUSTOMIZE'],['set','SETTINGS']];
+const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['camp','CAMPAIGN'],['miss','MISSIONS'],['online','ONLINE'],['load','LOADOUT'],['shop','SHOP'],['bundle','BUNDLES'],['cust','CUSTOMIZE'],['set','SETTINGS']];
 const wStat=k=>{const w=WPN[k];if(w.ebox)return 'Place a mystery box every 10 s · touch = random good or bad effect';if(w.zstaff)return 'Collect souls from dead bodies · aim + click raises zombies (1 per soul)';if(w.c4)return 'BLAST 170 · '+w.mag+' charges · sticks to walls and enemies';return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')+(w.pierce?' · PIERCES '+w.pierce+' ENEMIES'+(w.wall?' + WALLS':'')+(w.head>1?' · HEADSHOT x'+w.head:''):'')};
 function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'')+'" data-a="'+a+'" data-v="'+v+'">'+inner+'</div>'}
 const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale','Generale of the Army'],ROM=['','II','III'];
@@ -367,7 +367,7 @@ function mapImg(i){if(MAPIMG[i])return MAPIMG[i];const m=i==='br'?BRMAP:MAPS[i],
  if(m.sp2){x.fillStyle=m.nav?'#15508a':'#3f78c0';x.fillRect(0,0,c.width,c.height);for(const q of m.mm){x.fillStyle=q[1];x.fillRect(q[0][0]*k,q[0][1]*k,q[0][2]*k,q[0][3]*k)}}
  for(const b of m.r){if(b.dr!==undefined)continue;x.fillStyle='#6a3de0';x.fillRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k);x.strokeStyle='#b99bff';x.lineWidth=1.5;x.strokeRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k)}
  x.strokeStyle='#37e6ff';x.lineWidth=3;x.strokeRect(1.5,1.5,c.width-3,c.height-3);return MAPIMG[i]=c.toDataURL()}
-const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',pp:'🎖',tr:'🎯',br:'🌪'},TABIC={miss:'📋',ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',shop:'◈',bundle:'🎁',cust:'✦',set:'⚙'};
+const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',pp:'🎖',tr:'🎯',br:'🌪'},TABIC={camp:'🎖',miss:'📋',ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',shop:'◈',bundle:'🎁',cust:'✦',set:'⚙'};
 const TIPS=['Crouch to move silently: enemies cannot hear your footsteps.','Aim where your crosshair is: bullets follow it exactly, up and down too.','Riot Shield blocks bullets from the front, and from behind while on your back.','Bots hear you when you walk. Sneak past them with C.','A heavy stab (aim + click) from behind with the knife does 150 damage.','Look up to lob grenades farther and over walls.','Slide with C while running to cut round corners.','Earn credits by playing, then buy new weapons in the Shop.'];
 let TIPN=Math.floor(Math.random()*TIPS.length);
 function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
@@ -395,6 +395,7 @@ function paneHTML(){
 else if(TAB==='squad')h+=squadHTML();
  else if(TAB==='ranks')h+=ranksHTML();
  else if(TAB==='miss')h+=missHTML();
+ else if(TAB==='camp')h+=campHTML();
  else if(TAB==='online')h+=onlineHTML();
  else if(TAB==='load'){
   h+=loadBar()+'<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>(o.rk&&rankOf(SV.xp).L<o.rk?card('op',i,false,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i><i style="color:#ffd84d">&#128274; Requires rank Generale of the Army</i>','lock'):card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>'))).join('')+'</div>';
@@ -472,6 +473,33 @@ function missHTML(){const M=msGet(),done=M.l.filter(q=>q.c).length;
  let h='<div class="h2">DAILY MISSIONS</div><div class="help">3 new missions every day. Progress counts in every mode, offline and online. Claim each reward when it is complete, and claim all three for a +500 credit and +100 XP bonus.</div><div class="grid">';
  M.l.forEach((q,i)=>{const d=MPOOL.find(m=>m.id===q.id),ok=q.p>=d.n;h+='<div class="card'+(q.c?' on':'')+'" style="'+(q.c?'opacity:.6':'')+'"><b>'+d.t+'</b><i>'+q.p+' / '+d.n+' &middot; reward '+d.cr+' credits + '+d.xp+' XP</i><div class="xp" style="margin:6px 0"><i style="width:'+Math.round(100*q.p/d.n)+'%"></i></div>'+(q.c?'<div class="st">CLAIMED</div>':ok?'<button class="go" data-a="msclaim" data-v="'+i+'">CLAIM</button>':'<div class="st">IN PROGRESS</div>')+'</div>'});
  return h+'</div><div class="help">'+done+' / 3 claimed'+(M.all?' &middot; daily bonus collected':'')+'. New missions appear at midnight (UTC).</div>'}
+
+// ---- campaign: 10 operations played in order ----
+const CAMP=[
+ {t:'FIRST CONTACT',b:'Command wants a quick win. Push the Crossing and take out the opposing squad before they dig in.',mode:'tdm',map:'THE CROSSING',tgt:0,dif:0,cr:400},
+ {t:'HOLD THE LINE',b:'Hostiles are inbound on the Reactor. You and your squad must survive five waves.',mode:'sv',map:'REACTOR',tgt:0,dif:1,cr:600},
+ {t:'RAT RACE',b:'A rogue crew is fighting over the Yard. Everyone is an enemy. First to 10 kills.',mode:'ffa',map:'THE YARD',tgt:0,dif:1,cr:700},
+ {t:'THE LONG WALK',b:'The Void Temple holds a weapon cache. Work your way up the ladder with every kill, finishing with the knife.',mode:'gg',map:'VOID TEMPLE',tgt:0,dif:1,cr:800},
+ {t:'ESCORT DUTY',b:'A VIP is crossing open ground with no cover. You and four guards must keep the president alive for five waves.',mode:'pp',map:'OPEN',tgt:0,dif:1,cr:1000,wv:5},
+ {t:'AIR SUPERIORITY',b:'Take the Air Force base. First squad to 25 kills holds the runway.',mode:'tdm',map:'AIR FORCE',tgt:1,dif:1,cr:1100},
+ {t:'DEEP WATER',b:'Secure the Navy ship. Ten waves of hostiles will try to board it.',mode:'sv',map:'NAVY',tgt:1,dif:1,cr:1400},
+ {t:'BLACKOUT',b:'The enemy is hardened veterans. Win a Team Deathmatch to 25 on HARD bots.',mode:'tdm',map:'REACTOR',tgt:1,dif:2,cr:1600},
+ {t:'LAST STAND',b:'Open ground, no walls. Guard the president through eight waves on HARD.',mode:'pp',map:'OPEN',tgt:0,dif:2,cr:2000,wv:8},
+ {t:'VOID COMMANDER',b:'The final operation. Survive fifteen waves on HARD. Only a true commander walks away.',mode:'sv',map:'THE YARD',tgt:2,dif:2,cr:3000}];
+const campStars=(d,x)=>d===0?3:d<=3?2:1;
+function campOpen(i){return i===0||!!SV.camp[i-1]}
+function startCamp(i){const o=CAMP[i];if(!o||!campOpen(i))return;const sv={mode:C.mode,map:C.map,tgt:C.tgt,dif:C.dif};
+ C.mode=o.mode;C.map=Math.max(0,MAPS.findIndex(m=>m.name===o.map));C.tgt=o.tgt;C.dif=o.dif;
+ try{start()}finally{Object.assign(C,sv)}
+ if(G){G.camp=i+1;if(o.wv)G.target=o.wv;G.banner={t:4,txt:'OPERATION '+(i+1)+': '+o.t}}}
+function campEnd(win,pl){const i=G.camp-1,o=CAMP[i];if(!o)return;if(!win){quitToast('OPERATION FAILED',o.t+' — try again from the Campaign tab');return}
+ const st=campStars(pl.deaths),old=SV.camp[i+1-1]||0;let cr=0;if(!old)cr=o.cr;else if(st>old)cr=Math.round(o.cr*.25);if(cr)SV.cr+=cr;if(st>old)SV.camp[i]=st;save();
+ quitToast('OPERATION COMPLETE: '+o.t,'★'.repeat(st)+' '+(cr?'+'+cr+' credits':'no new reward')+(i+1<CAMP.length&&!old?' · next operation unlocked':''))}
+function campHTML(){const dn=Object.keys(SV.camp).filter(k=>SV.camp[k]).length,stars=Object.values(SV.camp).reduce((a,b)=>a+b,0);
+ let h='<div class="h2">CAMPAIGN</div><div class="help">Ten operations that get harder as you go. Win one to unlock the next and earn a one time credit reward. Stars: 3 for no deaths, 2 for up to 3 deaths, 1 for a win. Better stars on a replay pay 25% of the reward. Offline only, uses your loadout. Progress: '+dn+' / '+CAMP.length+' complete &middot; '+stars+' / '+CAMP.length*3+' stars.</div><div class="grid">';
+ CAMP.forEach((o,i)=>{const op=campOpen(i),st=SV.camp[i]||0,m=MODES[o.mode];
+  h+='<div class="card'+(op?'':' lock')+'" style="'+(op?'':'opacity:.55')+'"><b>'+(i+1)+'. '+o.t+'</b><i>'+(op?o.b:'&#128274; Complete operation '+i+' first')+'</i><i style="color:#ffd84d">'+m.n+' &middot; '+o.map+' &middot; '+DIFF[o.dif].n+(o.wv?' &middot; '+o.wv+' WAVES':m.tg[o.tgt]?' &middot; '+m.tg[o.tgt]+' '+m.unit:'')+'</i><div class="st">'+(st?'★'.repeat(st)+'☆'.repeat(3-st)+' &middot; ':'')+'Reward '+o.cr+' credits</div>'+(op?'<button class="go" data-a="campgo" data-v="'+i+'">'+(st?'REPLAY':'DEPLOY')+'</button>':'')+'</div>'});
+ return h+'</div>'}
 function ranksHTML(){const r=rankOf(SV.xp);
  let h='<div class="h2">YOUR RANK</div><div class="mem me"><img class="wi" style="width:64px;height:64px;background:none" src="'+rankIcon(r.L)+'" alt=""><div class="nm"><b>'+r.n+'</b><i>'+SV.xp+' XP'+(r.next?' · '+r.next+' XP to the next rank':' · max rank')+'</i></div><div class="help" style="margin:0;flex:1">'+rankPerk(r.g)+' · credits x'+r.mult.toFixed(2)+'</div></div>'
   +'<div class="help">Earn XP every match from your kills, your kill/death balance and winning. Each rank needs more XP than the last, and higher ranks earn more credits (+3% per level). Perks: Private to Caporal III are slowed when hurt (-50% speed under 50% HP, -80% under 20% HP), Sergeant to Sergeant First Class III have no penalty, Master Sergeant +30% damage, Sergeant Major +35% damage and +20% HP, Generale +30% HP, Generale of the Army (one level only, the top rank) +40% HP and +10% damage.</div><div class="h2">ALL RANKS</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">';
@@ -611,6 +639,7 @@ function renderMenu(){
  if(TAB==='cust')pvAttach();
 }
 function act1(a,v){
+ if(a==='campgo'){startCamp(+v);return}
  if(a==='msclaim'){msClaim(+v);return}
  if(a==='tab'){TAB=v;renderMenu();return}
  if(a==='goshop'){TAB='shop';renderMenu();return}
@@ -821,7 +850,7 @@ function hurt(t,d,by,k,fn){
  if(!sv&&!G.net&&G.target>0&&G.score[by.team]>=G.target){if(G.M.air&&G.mode==='tdm')airFin(by.team);else endGame(by.team===G.pl.team)}}
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
- const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),dm=G.online?1:(G.dcr||1),earn=G.pp?Math.max(10,Math.round((pl.kills*12+(G.wcl||0)*60-pl.deaths*5)*rk0.mult*dm)):Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult*dm);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{msEv('match');if(win){msEv('win');msEv('win_'+G.mode);if(pl.deaths===0)msEv('flaw')}if(G.mode==='sv'&&!G.pp)msEv('wave',G.wave);if(G.pp)msEv('ppw',G.wcl||0);if(G.mode==='br'&&(win||(pl.place||99)<=3))msEv('brtop')}catch(e){}try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
+ const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),dm=G.online?1:(G.dcr||1),earn=G.pp?Math.max(10,Math.round((pl.kills*12+(G.wcl||0)*60-pl.deaths*5)*rk0.mult*dm)):Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult*dm);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{if(G.camp)campEnd(win,pl);msEv('match');if(win){msEv('win');msEv('win_'+G.mode);if(pl.deaths===0)msEv('flaw')}if(G.mode==='sv'&&!G.pp)msEv('wave',G.wave);if(G.pp)msEv('ppw',G.wcl||0);if(G.mode==='br'&&(win||(pl.place||99)<=3))msEv('brtop')}catch(e){}try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
  $('resT').textContent=win?'VICTORY':'DEFEAT';$('resT').style.color=win?'#7dff9a':'#ff4d6a';
  let sub=G.mode==='br'?'PLACE #'+(win?1:(pl.place||G.ps.length))+' of '+G.ps.length+' &middot; '+pl.kills+' kills':G.pp?(G.wcl||0)+' WAVES SURVIVED &middot; '+pl.kills+' kills &middot; '+pl.deaths+' deaths':G.mode==='sv'?'WAVE '+(G.target>0?Math.min(G.wave,G.target)+' / '+G.target:G.wave):G.mode==='gg'?'LEVEL '+Math.min(pl.lad+1,LAD.length)+' / '+LAD.length:G.mode==='ffa'?'You scored '+G.score[0]+' kills':G.score[0]+' - '+G.score[1];
  let h='<div class="sub" style="opacity:.8;margin:4px 0">'+(G.pp?MODES.pp.n:MODES[G.mode].n)+' &middot; '+sub+' &middot; <b style="color:#ffd84d">+'+earn+' credits'+(dm!==1?' (difficulty x'+dm+')':'')+'</b> &middot; <b style="color:#37e6ff">+'+xpg+' XP</b></div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><img src="'+rankIcon(rk1.L)+'" style="height:44px" alt=""><div style="text-align:left"><b>'+rk1.n+'</b>'+(rk1.L>rk0.L?' <b style="color:#7dff9a">RANK UP!</b>':'')+'<div class="xp" style="width:160px"><i style="width:'+Math.round(rk1.p*100)+'%"></i></div></div></div><table><tr><th>PLAYER</th><th>K</th><th>D</th></tr>';
