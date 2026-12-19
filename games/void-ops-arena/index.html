@@ -286,7 +286,7 @@ const MODES={
  sv:{n:'SURVIVAL',d:'You and 3 allies against waves of hostiles. 3 lives.',tg:[5,10,15,0],unit:'WAVES'},
  ctf:{n:'CAPTURE THE FLAG',d:'Offline. 4 v 4. Grab the enemy flag, run it back to your base while your own flag is home. Dropped flags return after 15 s or when a teammate touches them. First team to the capture target wins.',tg:[3,5,10],unit:'CAPTURES'},
  pp:{n:'PROTECT THE PRESIDENT',d:'Offline. One of your 5 bot allies is the president (200 HP). You and 4 guards defend him against waves. If he dies it is over; rewards depend on kills, deaths and waves survived.',tg:[0],unit:'WAVES'},
- hero:{n:'SUPER HEROES',d:'Needs the Super Powers Pack. Offline 4 v 4 where everyone has super powers: speed, laser eyes, shields, time freeze and more. Equip 3 powers in the Super Powers tab.',tg:[15,25,40,0],unit:'KILLS'},
+ hero:{n:'SUPER HEROES',d:'Needs the Super Powers Pack. Offline 4 v 4 where everyone has super powers (you cannot use guns, only powers, melee and grenades): speed, laser eyes, shields, time freeze and more. Equip 3 powers in the Super Powers tab.',tg:[15,25,40,0],unit:'KILLS'},
  tr:{n:'TRAINING',d:'Offline practice range. One bot that stands still and never fights back. No score, no rewards.',tg:[0],unit:'KILLS'},
  br:{n:'BATTLE ROYALE',d:'16 fighters on a huge map, one winner. Ride the helicopter, jump and glide down, open chests for weapons, stay inside the shrinking storm. Last one alive wins.',tg:[0],unit:'ALIVE'}};
 const SKINS=[
@@ -1205,6 +1205,7 @@ function fire(p){
  const w=p.w[p.cur],S2=WPN[w.k];if(p.cd>0||p.rel>0||p.dead)return false;
  if(p.knifedBy&&p.isP){if(p.cd>0)return false;p.cd=.5;const a=p.knifedBy;snd(180,.08,'square',.06,-80);p.stabT=1;if(dist(p.x,p.y,a.x,a.y)<115){a.flinch=.3;hurt(a,8,p,'punch');if(G.pl===p)G.hitTxt={t:.6,txt:'PUNCH 8',z:'front'}}return true}
  if(p.lodge)return false;
+ if(G.hero&&p.isP&&p.cur<2){if(!(G.noGun>0)){G.noGun=1.5;G.banner={t:1.5,txt:'NO GUNS IN SUPER HEROES - USE YOUR POWERS OR MELEE'}}return false}
  if(S2.c4)return c4Throw(p);
  if(S2.zstaff)return zsFire(p);
  if(S2.swing)return swingHit(p);
@@ -1445,7 +1446,7 @@ function limb(arm,hand,sx,sy,sz,base){const hp=hand.position,dx=sx-hp.x,dy=sy-hp
 function spawnEnemy(){const g=G,p=mkBot(1,'HOSTILE '+(++g.hn||(g.hn=1)),g.hn,'sv');p.maxhp=p.hp=Math.round(p.maxhp*(1+g.wave*.07));g.ps.push(p);p.mesh=pmodel(p);MAPG.add(p.mesh);spawn(p)}
 
 function step(dt){
- const g=G,pl=g.pl;g.t+=dt;if(g.shT>0)g.shT-=dt;shieldStep(g);mdStep(g,dt);twStep(g,dt);dpStep(g,dt);if(g.smB>0)g.smB-=dt;fpStep(g,dt);if(g.hero)heroStep(g,dt);
+ const g=G,pl=g.pl;g.t+=dt;if(g.shT>0)g.shT-=dt;shieldStep(g);mdStep(g,dt);twStep(g,dt);dpStep(g,dt);if(g.smB>0)g.smB-=dt;fpStep(g,dt);if(g.hero){heroStep(g,dt);if(g.noGun>0)g.noGun-=dt}
  if(g.ctf&&!g.over)ctfStep(g,dt);
  g.rc-=dt;if(g.rc<=0){g.rc=.05;g.rec.push({e:g.ps.map(p=>({p,x:p.x,y:p.y,ang:p.ang,z:p.z,cr:p.cr,al:p.dead<=0?1:0,sh:p.w[2].k==='shield'&&p.cur===2,wk:p.w[p.cur].k,pk:p.w[0].k,sc:p.w[1].k,mk:p.w[2].k,cur:p.cur,stabT:p.stabT,fl:p.fl,flinch:p.flinch,rel:p.rel,sl:p.slide})),bl:g.bl.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,vz:b.vz,y3:b.y3,z:b.z,h:b.h,k:b.k,blast:b.blast,off:b.off,age:b.age})),gr:g.gr.map(q=>({x:q.x,y:q.y,z:q.z,vx:q.vx,vy:q.vy,vz:q.vz,t:q.t})),bm:g.fx.filter(f=>f.k==='boom').map(f=>({x:f.x,y:f.y,t:f.t,rr:f.rr}))});if(g.rec.length>60)g.rec.shift()}
  if(g.kc){g.kc.t+=dt;if(pl.dead<=0)g.kc=null}
@@ -1730,7 +1731,7 @@ const HPW={
  fire:{n:'Fireball',ic:'🔥',cd:7,pr:700,d:'Hurl a fireball that explodes on the first enemy or wall it meets.'}};
 function syncPacks(){try{const l=JSON.parse(localStorage.getItem('vg_packs')||'[]');if(Array.isArray(l))l.forEach(k=>{if(typeof k==='string'&&k==='supers')SV.packs[k]=1})}catch(e){}
  const a=acct();if(!a.t)return;fetch(APIB+'/packs/state',{headers:{Authorization:'Bearer '+a.t}}).then(r=>r.json()).then(j=>{if(!j||!j.ok)return;const o={};(j.owned||[]).forEach(k=>o[k]=1);SV.packs=o;fixCfg();save();if(!G&&typeof renderMenu==='function')try{renderMenu()}catch(e){}}).catch(()=>{})}
-function heroInit(){const g=G,ids=Object.keys(HPW);for(const p of g.ps){p.hcd={};if(p.isP){p.hpw=SV.spq.filter(id=>SV.sp[id]&&HPW[id]).slice(0,3)}else p.hpw=ids.slice().sort(()=>Math.random()-.5).slice(0,3)}
+function heroInit(){const g=G;g.pl.cur=2;const ids=Object.keys(HPW);for(const p of g.ps){p.hcd={};if(p.isP){p.hpw=SV.spq.filter(id=>SV.sp[id]&&HPW[id]).slice(0,3)}else p.hpw=ids.slice().sort(()=>Math.random()-.5).slice(0,3)}
  g.banner={t:3,txt:g.pl.hpw.length?'SUPER HEROES: USE '+kn('p1')+' '+kn('p2')+' '+kn('p3'):'NO POWERS EQUIPPED - OPEN SUPER POWERS TAB'}}
 function aoeH(p,x,y,rad,dm,k,stun){G.fx.push({k:'boom',x,y,t:.45,rr:rad/120*4.2});G.shake=Math.max(G.shake,p.isP?7:3);snd(90,.4,'sawtooth',.12,-50);
  for(const q of G.ps){if(q.dead>0||q.team===p.team||q.dep>1.2)continue;const d=dist(x,y,q.x,q.y);if(d<rad){hurt(q,(1-d/rad)*dm+10,p,k);if(stun&&!q.isP)q.stunT=Math.max(q.stunT||0,stun)}}}
