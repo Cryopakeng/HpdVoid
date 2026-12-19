@@ -255,7 +255,7 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,
+function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
@@ -295,7 +295,7 @@ const BUNDLES=[
  {id:'all',n:'Arsenal Bundle',d:'Every weapon and grenade in the game at a big discount.',i:null,off:.4}];
 const bItems=b=>b.i||Object.keys(WPN).filter(k=>WPN[k].pr>0).concat(Object.keys(GRENS).filter(k=>GRENS[k].pr)),
  bCost=b=>Math.round(bItems(b).filter(k=>!SV.own[k]).reduce((a,k)=>a+((WPN[k]||GRENS[k]).pr||0),0)*(1-b.off));
-const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['online','ONLINE'],['load','LOADOUT'],['shop','SHOP'],['bundle','BUNDLES'],['cust','CUSTOMIZE'],['set','SETTINGS']];
+const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['miss','MISSIONS'],['online','ONLINE'],['load','LOADOUT'],['shop','SHOP'],['bundle','BUNDLES'],['cust','CUSTOMIZE'],['set','SETTINGS']];
 const wStat=k=>{const w=WPN[k];if(w.ebox)return 'Place a mystery box every 10 s · touch = random good or bad effect';if(w.zstaff)return 'Collect souls from dead bodies · aim + click raises zombies (1 per soul)';if(w.c4)return 'BLAST 170 · '+w.mag+' charges · sticks to walls and enemies';return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')+(w.pierce?' · PIERCES '+w.pierce+' ENEMIES'+(w.wall?' + WALLS':'')+(w.head>1?' · HEADSHOT x'+w.head:''):'')};
 function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'')+'" data-a="'+a+'" data-v="'+v+'">'+inner+'</div>'}
 const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale','Generale of the Army'],ROM=['','II','III'];
@@ -367,7 +367,7 @@ function mapImg(i){if(MAPIMG[i])return MAPIMG[i];const m=i==='br'?BRMAP:MAPS[i],
  if(m.sp2){x.fillStyle=m.nav?'#15508a':'#3f78c0';x.fillRect(0,0,c.width,c.height);for(const q of m.mm){x.fillStyle=q[1];x.fillRect(q[0][0]*k,q[0][1]*k,q[0][2]*k,q[0][3]*k)}}
  for(const b of m.r){if(b.dr!==undefined)continue;x.fillStyle='#6a3de0';x.fillRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k);x.strokeStyle='#b99bff';x.lineWidth=1.5;x.strokeRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k)}
  x.strokeStyle='#37e6ff';x.lineWidth=3;x.strokeRect(1.5,1.5,c.width-3,c.height-3);return MAPIMG[i]=c.toDataURL()}
-const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',pp:'🎖',tr:'🎯',br:'🌪'},TABIC={ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',shop:'◈',bundle:'🎁',cust:'✦',set:'⚙'};
+const MODEIC={tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',pp:'🎖',tr:'🎯',br:'🌪'},TABIC={miss:'📋',ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',shop:'◈',bundle:'🎁',cust:'✦',set:'⚙'};
 const TIPS=['Crouch to move silently: enemies cannot hear your footsteps.','Aim where your crosshair is: bullets follow it exactly, up and down too.','Riot Shield blocks bullets from the front, and from behind while on your back.','Bots hear you when you walk. Sneak past them with C.','A heavy stab (aim + click) from behind with the knife does 150 damage.','Look up to lob grenades farther and over walls.','Slide with C while running to cut round corners.','Earn credits by playing, then buy new weapons in the Shop.'];
 let TIPN=Math.floor(Math.random()*TIPS.length);
 function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
@@ -394,6 +394,7 @@ function paneHTML(){
    +'<button class="go" data-a="deploy">DEPLOY</button><button class="go alt" data-a="tab" data-v="squad" style="margin-top:8px">SQUAD'+(SQ?' ('+SQ.c.peers.length+'/4)':'')+'</button><button class="go alt" data-a="tab" data-v="online" style="margin-top:8px">ONLINE SERVERS</button><div class="tip">TIP: '+TIPS[TIPN%TIPS.length]+'</div></div></div>'}
 else if(TAB==='squad')h+=squadHTML();
  else if(TAB==='ranks')h+=ranksHTML();
+ else if(TAB==='miss')h+=missHTML();
  else if(TAB==='online')h+=onlineHTML();
  else if(TAB==='load'){
   h+=loadBar()+'<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>(o.rk&&rankOf(SV.xp).L<o.rk?card('op',i,false,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i><i style="color:#ffd84d">&#128274; Requires rank Generale of the Army</i>','lock'):card('op',i,C.op===i,'<b>'+o.name+'</b><i>'+o.desc+' HP '+o.hp+'</i>'))).join('')+'</div>';
@@ -453,10 +454,28 @@ function statStrip(){const r=rankOf(SV.xp),st=SV.st,kd=st.d?(st.k/st.d).toFixed(
   +'<div class="stat"><small>K / D</small><b>'+kd+'</b></div><div class="stat"><small>WINS</small><b>'+st.w+'</b></div><div class="stat"><small>MATCHES</small><b>'+st.m+'</b></div><div class="stat"><small>WIN RATE</small><b>'+wr+'</b></div></div>'}
 function loadBar(){const wn=k=>WPN[k]?WPN[k].n:k,mk=(MELS.includes(C.mel)&&SV.own[C.mel])?C.mel:'knife',it=(l,k,n)=>'<div class="li"><img src="'+wIconURL(k)+'" alt=""><div><span>'+l+'</span><b>'+n+'</b></div></div>';
  return '<div class="lbar"><div class="li"><div><span>OPERATIVE</span><b>'+OPS[C.op].name+'</b></div></div>'+(C.mode==='gg'?'<div class="li"><div><span>WEAPONS</span><b>Gun Game ladder</b></div></div>':it('PRIMARY',C.pri,wn(C.pri))+it('SIDEARM',C.sec,wn(C.sec)))+it('MELEE',mk,mk==='shield'?'Riot Shield':mk==='c4'?'C4 Satchels':mk==='eknife'?'Electric Knife':'Combat Knife')+'<div class="li"><div><span>PERK</span><b>'+PERKS[C.perk][0]+'</b></div></div></div>'}
+
+// ---- daily missions ----
+const MPOOL=[
+ {id:'k20',e:'kill',n:20,t:'Get 20 kills',cr:300,xp:60},{id:'k50',e:'kill',n:50,t:'Get 50 kills',cr:700,xp:140},
+ {id:'kn3',e:'knife',n:3,t:'Get 3 knife kills',cr:350,xp:70},{id:'gr5',e:'nade',n:5,t:'Get 5 grenade kills',cr:350,xp:70},
+ {id:'st5',e:'streak',n:5,t:'Reach a 5 kill streak',cr:400,xp:80,mx:1},{id:'st7',e:'streak',n:7,t:'Reach a 7 kill streak',cr:650,xp:120,mx:1},
+ {id:'pl3',e:'match',n:3,t:'Play 3 matches',cr:250,xp:50},{id:'w2',e:'win',n:2,t:'Win 2 matches',cr:500,xp:100},
+ {id:'wt',e:'win_tdm',n:1,t:'Win a Team Deathmatch',cr:400,xp:80},{id:'wf',e:'win_ffa',n:1,t:'Win a Free For All',cr:400,xp:80},
+ {id:'sv5',e:'wave',n:5,t:'Reach wave 5 in Survival',cr:500,xp:100,mx:1},{id:'pp3',e:'ppw',n:3,t:'Survive 3 waves in Protect the President',cr:550,xp:110,mx:1},
+ {id:'br',e:'brtop',n:1,t:'Finish top 3 in Battle Royale',cr:600,xp:120},{id:'nd',e:'flaw',n:1,t:'Win a match without dying',cr:700,xp:130}];
+function msDay(){return new Date().toISOString().slice(0,10)}
+function msGet(){const M=SV.ms;if(!M.day||M.day!==msDay()||!M.l){const pool=MPOOL.slice(),l=[];while(l.length<3){const m=pool.splice((Math.random()*pool.length)|0,1)[0];if(l.some(q=>MPOOL.find(z=>z.id===q.id).e===m.e))continue;l.push({id:m.id,p:0,c:0})}M.day=msDay();M.l=l;M.all=0;save()}return M}
+function msEv(e,n){try{const M=msGet();let ch=0;for(const q of M.l){const d=MPOOL.find(m=>m.id===q.id);if(!d||d.e!==e||q.p>=d.n)continue;q.p=d.mx?Math.max(q.p,Math.min(d.n,n||1)):Math.min(d.n,q.p+(n||1));ch=1;if(q.p>=d.n&&G&&G.banner&&!G.net)G.banner={t:3,txt:'MISSION COMPLETE: '+d.t.toUpperCase()}}if(ch)save()}catch(x){}}
+function msClaim(i){const M=msGet(),q=M.l[i];if(!q||q.c)return;const d=MPOOL.find(m=>m.id===q.id);if(!d||q.p<d.n)return;q.c=1;SV.cr+=d.cr;SV.xp+=d.xp;if(M.l.every(z=>z.c)&&!M.all){M.all=1;SV.cr+=500;SV.xp+=100}save();renderMenu()}
+function missHTML(){const M=msGet(),done=M.l.filter(q=>q.c).length;
+ let h='<div class="h2">DAILY MISSIONS</div><div class="help">3 new missions every day. Progress counts in every mode, offline and online. Claim each reward when it is complete, and claim all three for a +500 credit and +100 XP bonus.</div><div class="grid">';
+ M.l.forEach((q,i)=>{const d=MPOOL.find(m=>m.id===q.id),ok=q.p>=d.n;h+='<div class="card'+(q.c?' on':'')+'" style="'+(q.c?'opacity:.6':'')+'"><b>'+d.t+'</b><i>'+q.p+' / '+d.n+' &middot; reward '+d.cr+' credits + '+d.xp+' XP</i><div class="xp" style="margin:6px 0"><i style="width:'+Math.round(100*q.p/d.n)+'%"></i></div>'+(q.c?'<div class="st">CLAIMED</div>':ok?'<button class="go" data-a="msclaim" data-v="'+i+'">CLAIM</button>':'<div class="st">IN PROGRESS</div>')+'</div>'});
+ return h+'</div><div class="help">'+done+' / 3 claimed'+(M.all?' &middot; daily bonus collected':'')+'. New missions appear at midnight (UTC).</div>'}
 function ranksHTML(){const r=rankOf(SV.xp);
  let h='<div class="h2">YOUR RANK</div><div class="mem me"><img class="wi" style="width:64px;height:64px;background:none" src="'+rankIcon(r.L)+'" alt=""><div class="nm"><b>'+r.n+'</b><i>'+SV.xp+' XP'+(r.next?' · '+r.next+' XP to the next rank':' · max rank')+'</i></div><div class="help" style="margin:0;flex:1">'+rankPerk(r.g)+' · credits x'+r.mult.toFixed(2)+'</div></div>'
   +'<div class="help">Earn XP every match from your kills, your kill/death balance and winning. Each rank needs more XP than the last, and higher ranks earn more credits (+3% per level). Perks: Private to Caporal III are slowed when hurt (-50% speed under 50% HP, -80% under 20% HP), Sergeant to Sergeant First Class III have no penalty, Master Sergeant +30% damage, Sergeant Major +35% damage and +20% HP, Generale +30% HP, Generale of the Army (one level only, the top rank) +40% HP and +10% damage.</div><div class="h2">ALL RANKS</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">';
- for(let L=0;L<31;L++)h+='<div class="card'+(L===r.L?' on':'')+'" style="'+(L>r.L?'opacity:.6':'')+'"><img class="wi" style="width:56px;height:56px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>'+xpAt(L)+' XP</i><div class="st">'+rankPerk((L/3)|0)+'</div></div>';
+ for(let L=0;L<33;L++)h+='<div class="card'+(L===r.L?' on':'')+'" style="'+(L>r.L?'opacity:.6':'')+'"><img class="wi" style="width:56px;height:56px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>'+xpAt(L)+' XP</i><div class="st">'+rankPerk((L/3)|0)+'</div></div>';
  return h+'</div>'}
 function squadHTML(){
  let h='<div class="h2">SQUAD (UP TO 4 PLAYERS)</div>';
@@ -592,6 +611,7 @@ function renderMenu(){
  if(TAB==='cust')pvAttach();
 }
 function act1(a,v){
+ if(a==='msclaim'){msClaim(+v);return}
  if(a==='tab'){TAB=v;renderMenu();return}
  if(a==='goshop'){TAB='shop';renderMenu();return}
  if(a==='mode'){C.mode=v;C.tgt=Math.min(C.tgt,MODES[v].tg.length-1)}
@@ -788,10 +808,10 @@ function hurt(t,d,by,k,fn){
  if(t.dead||t.inv>0)return;if(d>0)bloodFx(t,d,by);t.hp-=d;t.flinch=.3;if(by.isP&&S.hm)G.hm=.18;
  if(t.isP){G.dmg=.45;G.dmgA=Math.atan2(by.y-t.y,by.x-t.x);G.shake=Math.max(G.shake,5);snd(120,.12,'sawtooth',.06,-60)}
  if(t.hp>0)return;
- t.hp=0;t.dead=3;t.deaths++;by.kills++;if(by.isP&&by!==t){ACH('first_kill');if(k==='knife')ACH('knife');if(k==='grenade')ACH('nade')}if(t.isP&&k==='void')ACH('fall');dropGun(t);if(G.mode==='br')t.place=G.ps.filter(q=>q.dead<=0).length+1;if(G.net&&t.isP)G.net.c.send('e',{k:'k',by:by.net||null,w:k});G.tk++;lapCheck();
+ t.hp=0;t.dead=3;t.deaths++;by.kills++;if(by.isP&&by!==t){msEv('kill');if(k==='knife')msEv('knife');if(k==='grenade')msEv('nade');ACH('first_kill');if(k==='knife')ACH('knife');if(k==='grenade')ACH('nade')}if(t.isP&&k==='void')ACH('fall');dropGun(t);if(G.mode==='br')t.place=G.ps.filter(q=>q.dead<=0).length+1;if(G.net&&t.isP)G.net.c.send('e',{k:'k',by:by.net||null,w:k});G.tk++;lapCheck();
  if(t.isP&&S.kcam&&by!==t&&!by.isP&&G.rec.length>10&&!G.over)G.kc={by,k,t:0,fr:G.rec.slice(-50)};const sv=G.mode==='sv';
  if(by!==t&&by.team!==t.team||sv)G.score[by.team]++;
- if(by.isP){by.charge=Math.min(100,by.charge+34);snd(700,.12,'triangle',.07,300);if(by.team!==t.team){by.streak++;if(by.streak>=5)ACH('streak5');if(by.streak>=7)ACH('streak7');const ks=KS[by.streak];if(ks){by.ks.push(ks[0]);G.banner={t:3,txt:by.streak+' KILL STREAK: '+ks[0]+' ready (press '+kn('ks')+')'};snd(900,.25,'square',.06,300)}}}
+ if(by.isP){by.charge=Math.min(100,by.charge+34);snd(700,.12,'triangle',.07,300);if(by.team!==t.team){by.streak++;msEv('streak',by.streak);if(by.streak>=5)ACH('streak5');if(by.streak>=7)ACH('streak7');const ks=KS[by.streak];if(ks){by.ks.push(ks[0]);G.banner={t:3,txt:by.streak+' KILL STREAK: '+ks[0]+' ready (press '+kn('ks')+')'};snd(900,.25,'square',.06,300)}}}
  if(t.isP){t.streak=0;if(sv){G.lives--;if(G.lives<=0)endGame(false)}}
  if(by.perk===3){by.w.forEach(w=>{if(!WPN[w.k].sec&&!WPN[w.k].melee)w.res=Math.min(WPN[w.k].mag*4,w.res+WPN[w.k].mag)});by.gren=Math.min(3,by.gren+1)}
  if(G.mode==='gg'&&by.team!==t.team){by.lad++;G.score[by.team]=by.lad;if(by.lad<LAD.length){setWeapon(by,LAD[by.lad]);if(by.isP){G.banner={t:2,txt:'LEVEL '+(by.lad+1)+': '+WPN[LAD[by.lad]].n};snd(800,.15,'triangle',.06,300)}}}
@@ -801,7 +821,7 @@ function hurt(t,d,by,k,fn){
  if(!sv&&!G.net&&G.target>0&&G.score[by.team]>=G.target){if(G.M.air&&G.mode==='tdm')airFin(by.team);else endGame(by.team===G.pl.team)}}
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
- const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),dm=G.online?1:(G.dcr||1),earn=G.pp?Math.max(10,Math.round((pl.kills*12+(G.wcl||0)*60-pl.deaths*5)*rk0.mult*dm)):Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult*dm);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
+ const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),dm=G.online?1:(G.dcr||1),earn=G.pp?Math.max(10,Math.round((pl.kills*12+(G.wcl||0)*60-pl.deaths*5)*rk0.mult*dm)):Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult*dm);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{msEv('match');if(win){msEv('win');msEv('win_'+G.mode);if(pl.deaths===0)msEv('flaw')}if(G.mode==='sv'&&!G.pp)msEv('wave',G.wave);if(G.pp)msEv('ppw',G.wcl||0);if(G.mode==='br'&&(win||(pl.place||99)<=3))msEv('brtop')}catch(e){}try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
  $('resT').textContent=win?'VICTORY':'DEFEAT';$('resT').style.color=win?'#7dff9a':'#ff4d6a';
  let sub=G.mode==='br'?'PLACE #'+(win?1:(pl.place||G.ps.length))+' of '+G.ps.length+' &middot; '+pl.kills+' kills':G.pp?(G.wcl||0)+' WAVES SURVIVED &middot; '+pl.kills+' kills &middot; '+pl.deaths+' deaths':G.mode==='sv'?'WAVE '+(G.target>0?Math.min(G.wave,G.target)+' / '+G.target:G.wave):G.mode==='gg'?'LEVEL '+Math.min(pl.lad+1,LAD.length)+' / '+LAD.length:G.mode==='ffa'?'You scored '+G.score[0]+' kills':G.score[0]+' - '+G.score[1];
  let h='<div class="sub" style="opacity:.8;margin:4px 0">'+(G.pp?MODES.pp.n:MODES[G.mode].n)+' &middot; '+sub+' &middot; <b style="color:#ffd84d">+'+earn+' credits'+(dm!==1?' (difficulty x'+dm+')':'')+'</b> &middot; <b style="color:#37e6ff">+'+xpg+' XP</b></div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><img src="'+rankIcon(rk1.L)+'" style="height:44px" alt=""><div style="text-align:left"><b>'+rk1.n+'</b>'+(rk1.L>rk0.L?' <b style="color:#7dff9a">RANK UP!</b>':'')+'<div class="xp" style="width:160px"><i style="width:'+Math.round(rk1.p*100)+'%"></i></div></div></div><table><tr><th>PLAYER</th><th>K</th><th>D</th></tr>';
