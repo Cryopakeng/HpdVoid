@@ -256,7 +256,7 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},
+function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
@@ -375,11 +375,12 @@ let TIPN=Math.floor(Math.random()*TIPS.length);
 function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+'</i><div class="st">'+wStat(k)+'</div>'+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
 function setRows(){
  const r=(l,c)=>'<div class="srow"><span>'+l+'</span>'+c+'</div>',rg=(k,mn,mx,st)=>'<input type="range" data-k="'+k+'" min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+S[k]+'">',ck=k=>'<input type="checkbox" data-k="'+k+'"'+(S[k]?' checked':'')+'>';
- const kbRows='<div class="h2" style="margin-top:18px">KEY BINDINGS</div>'+KBL.map(x=>'<div class="srow"><span>'+x[1]+'</span><button class="sm" data-kb="'+x[0]+'" style="min-width:110px">'+(rebind===x[0]?'PRESS A KEY…':kn(x[0]))+'</button></div>').join('')+'<div style="margin-top:8px"><button class="sm" data-kbreset="1">RESET KEYS TO DEFAULT</button> <span style="opacity:.6;font-size:11px">Mouse: click fire · right-click aim · middle or wheel switch</span></div>';
+ const mobRows='<div class="h2" style="margin-top:18px">TOUCH CONTROLS</div><div class="help">Move the on-screen buttons, make them bigger or smaller, and save your own layout.</div><button class="go" data-a="chbtn" style="max-width:320px">CHANGE BUTTONS</button> <button class="sm" data-a="chreset">RESET LAYOUT</button>',
+ kbRows='<div class="h2" style="margin-top:18px">KEY BINDINGS</div>'+KBL.map(x=>'<div class="srow"><span>'+x[1]+'</span><button class="sm" data-kb="'+x[0]+'" style="min-width:110px">'+(rebind===x[0]?'PRESS A KEY…':kn(x[0]))+'</button></div>').join('')+'<div style="margin-top:8px"><button class="sm" data-kbreset="1">RESET KEYS TO DEFAULT</button> <span style="opacity:.6;font-size:11px">Mouse: click fire · right-click aim · middle or wheel switch</span></div>';
  return r('Mouse sensitivity',rg('sens',.3,2.5,.05))+r('Field of view',rg('fov',60,105,1))+r('Volume',rg('vol',0,100,1))+r('Render scale %',rg('scale',50,100,5))
   +r('Shaders','<select data-k="shd"><option value="0"'+(SHD()==0?' selected':'')+'>Off</option><option value="1"'+(SHD()==1?' selected':'')+'>Standard (colour grade, vignette, grain)</option><option value="2"'+(SHD()==2?' selected':'')+'>Cinematic (adds bloom + lens fringe)</option></select>')+r('Invert look Y',ck('invy'))+r('Head bob and weapon sway',ck('bob'))+r('Blood physics',ck('blood'))+r('Killcam (kill footage)',ck('kcam'))+r('Choose laptop action for ally bots',ck('allyLap'))+r('Auto slide (crouch key slides instantly)',ck('aslide'))+r('Hit markers',ck('hm'))+r('Damage flash',ck('dmg'))+r('Show FPS',ck('fps'))
   +r('Crosshair colour','<input type="color" data-k="xh" value="'+S.xh+'">')
-  +r('Crosshair style','<select data-k="xs"><option value="0"'+(S.xs==0?' selected':'')+'>Cross</option><option value="1"'+(S.xs==1?' selected':'')+'>Dot</option><option value="2"'+(S.xs==2?' selected':'')+'>Circle</option></select>')+kbRows}
+  +r('Crosshair style','<select data-k="xs"><option value="0"'+(S.xs==0?' selected':'')+'>Cross</option><option value="1"'+(S.xs==1?' selected':'')+'>Dot</option><option value="2"'+(S.xs==2?' selected':'')+'>Circle</option></select>')+(isTouch?mobRows:kbRows)}
 function paneHTML(){
  const mo=MODES[C.mode];let h='';
  if(TAB==='play'){
@@ -673,6 +674,8 @@ function renderMenu(){
  if(TAB==='cust')pvAttach();
 }
 function act1(a,v){
+ if(a==='chbtn'){btnEditor();return}
+ if(a==='chreset'){SV.tl={};save();refreshSet();return}
  if(a==='campgo'){startCamp(+v);return}
  if(a==='msclaim'){msClaim(+v);return}
  if(a==='tab'){TAB=v;renderMenu();return}
@@ -707,7 +710,7 @@ function onSet(e){const t=e.target,k=t.dataset.k;if(k){S[k]=t.type==='checkbox'?
 $('pane').addEventListener('input',onSet);$('pane').addEventListener('change',onSet);
 function refreshSet(){if(!$('pause').classList.contains('hide'))$('pset').innerHTML=setRows();else if(TAB==='set'){const p=$('pane'),y=p.scrollTop;renderMenu();$('pane').scrollTop=y}}
 function onKb(e){const b=e.target.closest('[data-kb],[data-kbreset]');if(!b)return;if(b.dataset.kbreset){Object.assign(KB,defSave().keys);rebind=null;save();refreshSet();return}rebind=b.dataset.kb;refreshSet()}
-$('pane').addEventListener('click',onKb);$('pset').addEventListener('click',onKb);
+$('pane').addEventListener('click',onKb);$('pset').addEventListener('click',onKb);$('pset').addEventListener('click',e=>{const t=e.target.closest('[data-a=chbtn],[data-a=chreset]');if(t)act1(t.dataset.a)});
 addEventListener('keydown',e=>{if(!rebind)return;e.preventDefault();e.stopPropagation();if(e.code==='Escape'||e.repeat){if(e.code==='Escape'){rebind=null;refreshSet()}return}const c=normCode(e.code),other=Object.keys(KB).find(a=>a!==rebind&&KB[a]===c);if(other)KB[other]=KB[rebind];KB[rebind]=c;rebind=null;save();refreshSet()},true);
 $('pset').addEventListener('input',onSet);$('pset').addEventListener('change',onSet);
 function show(id){['menu','pause','res'].forEach(x=>$(x).classList.toggle('hide',x!==id));if(id==='menu')renderMenu();if(id==='pause')$('pset').innerHTML=setRows()}
@@ -2276,6 +2279,21 @@ const tbtn=[
  {l:'II',x:()=>W-36,y:()=>44,r:22,f:()=>{if(!G||!G.run||G.over)return;G.paused=true;try{document.exitPointerLock()}catch(e){}show('pause')}},
  {l:'BOMB',x:()=>W/2-70,y:()=>H*.6,r:34,f:()=>lpCh('bomb'),show:lpShow},
  {l:'SABOTAGE',x:()=>W/2+70,y:()=>H*.6,r:34,f:()=>lpCh('sab'),show:lpShow}];
+const tlOf=b=>SV.tl[b.l]||{x:0,y:0,s:1};
+for(const b of tbtn){const x0=b.x,y0=b.y,r0=b.r||24;b.x=()=>x0()+(tlOf(b).x||0)*W;b.y=()=>y0()+(tlOf(b).y||0)*H;Object.defineProperty(b,'r',{get:()=>r0*(tlOf(b).s||1)})}
+function btnEditor(){
+ try{document.exitPointerLock()}catch(e){}
+ const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(5,2,15,.92);touch-action:none;user-select:none;font-family:monospace;color:#fff';
+ o.innerHTML='<div style="position:absolute;left:0;right:0;top:10px;text-align:center;font-size:13px;opacity:.8">Drag a button to move it. Tap a button to select it, then use SIZE + / SIZE -.</div><div style="position:absolute;left:0;right:0;bottom:12px;display:flex;gap:12px;justify-content:center;z-index:3"><button class="go" id="bdone">DONE</button><button class="go alt" id="bplus">SIZE +</button><button class="go alt" id="bminus">SIZE -</button></div>';
+ document.body.appendChild(o);let sel=null;const els=[];
+ const place=(b,e)=>{const d=2*b.r;e.style.width=e.style.height=d+'px';e.style.left=(b.x()-b.r)+'px';e.style.top=(b.y()-b.r)+'px';e.style.fontSize=(b.r>=34?13:11)+'px';e.style.borderColor=sel===b?'#ffd84d':'#7a2cff';e.style.boxShadow=sel===b?'0 0 12px #ffd84d':'none'};
+ for(const b of tbtn){const e=document.createElement('div');e.textContent=b.l;e.style.cssText='position:absolute;border-radius:50%;background:rgba(60,40,110,.8);border:3px solid #7a2cff;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none';o.appendChild(e);els.push([b,e]);place(b,e);
+  e.addEventListener('pointerdown',ev=>{ev.preventDefault();sel=b;e.setPointerCapture(ev.pointerId);let lx=ev.clientX,ly=ev.clientY;els.forEach(q=>place(q[0],q[1]));
+   const mv=m=>{const t=SV.tl[b.l]=SV.tl[b.l]||{x:0,y:0,s:1};t.x=(t.x||0)+(m.clientX-lx)/W;t.y=(t.y||0)+(m.clientY-ly)/H;lx=m.clientX;ly=m.clientY;place(b,e)},up=()=>{e.removeEventListener('pointermove',mv);e.removeEventListener('pointerup',up);e.removeEventListener('pointercancel',up);save()};
+   e.addEventListener('pointermove',mv);e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up)})}
+ const size=d=>{if(!sel)return;const t=SV.tl[sel.l]=SV.tl[sel.l]||{x:0,y:0,s:1};t.s=Math.max(.5,Math.min(2,Math.round(((t.s||1)+d)*100)/100));save();els.forEach(q=>place(q[0],q[1]))};
+ o.querySelector('#bplus').onclick=()=>size(.1);o.querySelector('#bminus').onclick=()=>size(-.1);
+ o.querySelector('#bdone').onclick=()=>{o.remove();save()}}
 addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;const c=normCode(e.code);keys[c]=true;if(G&&G.lp&&G.lp.ph==='choose'&&(c==='Digit1'||c==='Digit2')){lapChoose(c==='Digit1'?'bomb':'sab');e.preventDefault();return}if(G&&!G.lp&&(c==='Digit1'||c==='Digit2')&&allyBot()){allyChoose(c==='Digit1'?'bomb':'sab');e.preventDefault();return}if(G&&G.lp&&(G.lp.ph==='choose'||G.lp.ph==='type')&&c===KB.use&&!e.repeat){lapCancel();e.preventDefault();return}if(G&&G.kc&&G.pl.dead>0&&!e.repeat&&(c==='Space'||c==='Enter')){G.kc=null;return}
  const fixed=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];if((fixed.includes(c)||Object.values(KB).includes(c))&&G&&G.run)e.preventDefault();if(!G||!G.run)return;
  const a=Object.keys(KB).find(x=>KB[x]===c);if(!a)return;
