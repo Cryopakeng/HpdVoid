@@ -1448,12 +1448,15 @@ const BROLES=[
  {n:'heavy',w:2,pri:k=>/LMG|Minigun|Energy/.test(WPN[k].cls),sec:SECS,mel:'knife'},
  {n:'shield',w:1,pri:k=>WPN[k].rng<=800&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'shield'},
  {n:'necro',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'zstaff'},
+ {n:'pyro',w:2,pri:k=>k==='flame',sec:SECS,mel:'knife'},
+ {n:'doctor',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'dpack'},
+ {n:'trapper',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'tripwire'},
  {n:'trickster',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'ebox'}];
 function botLoadout(){let r=Math.random()*BROLES.reduce((a,b)=>a+b.w,0),ro=BROLES[0];for(const x of BROLES){if((r-=x.w)<0){ro=x;break}}
  const pl=PRIM.filter(ro.pri),pri=(pl.length?pl:PRIM)[(Math.random()*(pl.length||PRIM.length))|0],sl=ro.sec.filter(k=>WPN[k]&&WPN[k].sec),sec=(sl.length?sl:SECS)[(Math.random()*(sl.length||SECS.length))|0];
  return{role:ro.n,pri,sec,mel:ro.mel==='knife'&&Math.random()<.25?'eknife':ro.mel,perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}}
 function mkBot(team,name,idx,mode){const L=(mode==='gg'||mode==='br')?{role:'assault',pri:mode==='br'?'smg':LAD[0],sec:'pistol',mel:'knife',perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}:botLoadout();
- const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if((L.mel==='zstaff'||L.mel==='ebox')&&mode!=='gg'&&mode!=='br')p.w[2].k=L.mel;if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}{const rr=DRK[Math.min(C.dif,3)]||DRK[1],L2=rr[0]+Math.floor(Math.pow(Math.random(),1.2)*(rr[1]-rr[0]+1)),fx=rankFx(L2);p.bd=L2;p.dmgM=fx.dmg;p.maxhp=Math.round(p.maxhp*fx.hp);p.hp=p.maxhp}return p}
+ const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if((L.mel==='zstaff'||L.mel==='ebox'||L.mel==='dpack'||L.mel==='tripwire')&&mode!=='gg'&&mode!=='br')p.w[2].k=L.mel;if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}{const rr=DRK[Math.min(C.dif,3)]||DRK[1],L2=rr[0]+Math.floor(Math.pow(Math.random(),1.2)*(rr[1]-rr[0]+1)),fx=rankFx(L2);p.bd=L2;p.dmgM=fx.dmg;p.maxhp=Math.round(p.maxhp*fx.hp);p.hp=p.maxhp}return p}
 function botSwap(p,i){if(p.cur===i||p.dead>0)return;p.bsw=.8;p.cur=i;p.rel=0;p.bq=0;p.swapT=.3;p.cd=Math.max(p.cd,.35)}
 function presAI(p,dt){const g=G,pl=g.pl;let foe=null,fd=1e9;
  for(const q of g.ps){if(q.dead>0||q.team===p.team)continue;const d=dist(p.x,p.y,q.x,q.y);if(d<fd&&d<650&&los(p.x,p.y,q.x,q.y)){fd=d;foe=q}}
@@ -1468,7 +1471,13 @@ function presAI(p,dt){const g=G,pl=g.pl;let foe=null,fd=1e9;
  const l=Math.hypot(mx,my);if(l>.01){const sp=150*p.op.spd,ox=p.x,oy=p.y;move(p,mx/l*sp*dt,my/l*sp*dt);
   if(Math.hypot(p.x-ox,p.y-oy)<sp*dt*.25){p.pst=(p.pst||0)+dt;if(p.pst>.35){p.pst=0;const a=Math.random()*6.283;move(p,Math.cos(a)*30,Math.sin(a)*30)}}else p.pst=0}}
 function botUtil(p,best,bd,dt){
- const k=p.w[2].k;if(k!=='ebox'&&k!=='zstaff')return;const g=G;
+ const k=p.w[2].k,g=G;
+ if(k==='dpack'&&p.dead<=0&&p.dpCd<=0&&p.hp<p.maxhp*.55&&(!best||bd>240||p.hp<p.maxhp*.3)){p.hot={t:1.2,a:50};p.psn=null;p.dpCd=6;snd(500,.2,'triangle',.04,400);return}
+ if(k==='tripwire'){if(g.net||p.dead>0)return;p.utT=(p.utT||0)-dt;if(p.utT>0||best)return;p.utT=5+Math.random()*5;if(g.tw.filter(w=>w.own===p).length>=3)return;
+  for(let i=0;i<8;i++){const a=Math.random()*6.283,L=rnd(110,320),A={x:p.x+Math.cos(a)*30,y:p.y+Math.sin(a)*30},B={x:A.x+Math.cos(a+rnd(-.5,.5)+1.57)*L,y:A.y+Math.sin(a+rnd(-.5,.5)+1.57)*L};if(!twClear(A,B))continue;g.tw.push({a:A,b:B,own:p,team:p.team,t0:g.t,state:0});let n=0;for(let j=g.tw.length-1;j>=0;j--)if(g.tw[j].own===p&&++n>3){twFree(g.tw.splice(j,1)[0])}break}
+  return}
+ if(k==='dpack')return;
+ if(k!=='ebox'&&k!=='zstaff')return;
  if(p.cur===2){if(p.cd>0||p.rel>0)return;
   if(k==='ebox'){if(p.utMode==='box')fire(p)}
   else if(p.utMode==='sum'&&p.souls>0){const t=p.utTgt;if(t&&t.dead<=0)zsSummonAt(p,{x:t.x,y:t.y});else{p.cd=.2}}
@@ -1492,7 +1501,7 @@ function botWeapons(p,best,bd,dt){
   else if(p.cur===0&&S0.rng<=300&&bd>S0.rng*1.15&&S1.rng>S0.rng&&w1.ammo>0&&Math.random()<dt*2)botSwap(p,1);
   else if(p.cur===1&&S0.rng<=300&&bd<S0.rng*.9&&has(w0))botSwap(p,0);
   // very close and the knife is out of the question for guns: rarely pull the knife for a stab
-  else if(bd<48&&p.cur!==2&&Math.random()<dt*.6&&(p.w[2].k==='knife'||(p.w[2].k==='eknife'&&p.w[2].ammo>0)))botSwap(p,2);
+  else if(bd<48&&p.cur!==2&&Math.random()<dt*.6&&(p.w[2].k==='knife'||p.w[2].k==='dpack'||(p.w[2].k==='eknife'&&p.w[2].ammo>0)))botSwap(p,2);
   else if(p.cur===2&&p.w[2].k==='eknife'&&p.w[2].ammo<=0&&!p.lodge)botSwap(p,has(w0)?0:1);
   else if(p.cur===2&&bd>90)botSwap(p,has(w0)?0:1)}
  else if(p.cur!==0){if(has(w0)&&!(p.rel>0))botSwap(p,0)}
