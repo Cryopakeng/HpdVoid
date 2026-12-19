@@ -302,9 +302,9 @@ const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','St
 const xpNeed=L=>100+L*60,xpAt=L=>{let t=0;for(let i=0;i<L;i++)t+=xpNeed(i);return t};
 const rkName=L=>RK[(L/3)|0]+(L%3?' '+ROM[L%3]:'');
 const badgeL=r=>{const b=SV.bd;return(b>=0&&b<=r.L)?b:r.L};
-function rankOf(xp){let L=0;while(L<30&&xp>=xpAt(L+1))L++;return{lv:L+1,L,g:(L/3)|0,t:L%3,n:rkName(L),p:L>=30?1:clamp((xp-xpAt(L))/xpNeed(L),0,1),next:L>=30?0:xpAt(L+1)-xp,mult:1+L*.03}}
+function rankOf(xp){let L=0;while(L<32&&xp>=xpAt(L+1))L++;return{lv:L+1,L,g:(L/3)|0,t:L%3,n:rkName(L),p:L>=32?1:clamp((xp-xpAt(L))/xpNeed(L),0,1),next:L>=32?0:xpAt(L+1)-xp,mult:1+L*.03}}
 // what a rank does: Private to Caporal slow down when hurt, Master Sergeant hits 30% harder, Sergeant Major hits 35% harder and has 20% more HP, Generale has 30% more HP
-function rankFx(L){const g=(L/3)|0;return{slow:g<=3,dmg:g===7?1.3:g===8?1.35:g>=10?1.1:1,hp:g===8?1.2:g===9?1.3:g>=10?1.4:1}}
+function rankFx(L){const g=(L/3)|0;return{slow:g<=3,dmg:g===7?1.3:g===8?1.35:g>=10?1.1:1,hp:g===8?1.2:g===9?1.3:g>=10?1.4+(L-30)*.05:1}}
 function rankPerk(g){return g<=3?'Slowed when hurt: -50% speed under 50% HP, -80% under 20% HP':g<=6?'No low-HP slowdown':g===7?'+30% damage':g===8?'+35% damage, +20% HP':g===9?'+30% HP':'+40% HP, +10% damage'}
 const RKIC={};
 function rankIcon(L){if(RKIC[L])return RKIC[L];const g=(L/3)|0,t=L%3,c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');
@@ -316,7 +316,7 @@ function rankIcon(L){if(RKIC[L])return RKIC[L];const g=(L/3)|0,t=L%3,c=document.
  const nc=[0,1,1,2,3,3,3,3,3][g]||0,nr=[0,0,1,0,0,1,2,3,2][g]||0,so=g===8?10:0;
  if(g>=1&&g<=8){const total=nc*9+so+(nr?nr*9+4:0),y0=Math.max(8,36-total/2-2);for(let i=0;i<nc;i++)chev(y0+i*9);for(let i=0;i<nr;i++)rock(y0+nc*9+6+so+i*9);if(g===8){x.fillStyle='#fff6a8';star(36,y0+nc*9+6,6.5)}}
  else if(g===0){x.strokeStyle='rgba(224,201,74,.35)';x.lineWidth=2;x.setLineDash([4,4]);x.beginPath();x.arc(36,34,16,0,6.283);x.stroke();x.setLineDash([])}
- else if(g>=10){x.fillStyle='#fff6a8';star(36,18,9);star(18,30,9);star(54,30,9);star(24,52,9);star(48,52,9);x.strokeStyle='rgba(255,216,77,.5)';x.lineWidth=2;x.beginPath();x.arc(36,36,28,0,6.283);x.stroke()}
+ else if(g>=10){x.fillStyle='#fff6a8';star(36,18,9);star(18,30,9);star(54,30,9);star(24,52,9);star(48,52,9);x.strokeStyle='rgba(255,216,77,.5)';x.lineWidth=2;x.beginPath();x.arc(36,36,28,0,6.283);x.stroke();if(t){x.strokeStyle='#fff6a8';x.lineWidth=2;x.beginPath();x.arc(36,36,33,0,6.283);x.stroke()}if(t>1){x.beginPath();x.arc(36,36,23,0,6.283);x.stroke()}}
  else{star(36,22,11);star(20,44,11);star(52,44,11)}
  if(t){x.fillStyle='#fff';x.strokeStyle='#07030f';x.lineWidth=3;x.font='bold 15px monospace';x.textAlign='right';x.strokeText(ROM[t],66,66);x.fillText(ROM[t],66,66)}
  return RKIC[L]=c.toDataURL()}
@@ -414,7 +414,7 @@ else if(TAB==='squad')h+=squadHTML();
   h+='<div class="cust"><div class="pv" id="pvBox"></div><div class="opt"><div class="h2">CALLSIGN</div><div class="srow"><span>Username</span><input type="text" id="nameIn" maxlength="12" value="'+SV.name+'" autocomplete="off" spellcheck="false"></div>'
    +'<div class="h2">PRESETS</div><div class="sw">'+SKINS.map((s,i)=>'<span data-a="skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.pants+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
    
-   +'<div class="h2">RANK BADGE</div><div class="help">Pick which rank badge you show. You can use any badge from a rank you have reached.</div><div class="grid">'+(()=>{const r=rankOf(SV.xp),cur=badgeL(r),o=[card('badge',-1,!(SV.bd>=0&&SV.bd<=r.L),'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(r.L)+'" alt=""><b>Current rank</b><i>Always your newest badge</i>')];for(let L=0;L<31;L++)o.push(L>r.L?card('badge',L,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>Locked</i>','lock'):card('badge',L,SV.bd===L,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b>'));return o.join('')})()+'</div>'
+   +'<div class="h2">RANK BADGE</div><div class="help">Pick which rank badge you show. You can use any badge from a rank you have reached.</div><div class="grid">'+(()=>{const r=rankOf(SV.xp),cur=badgeL(r),o=[card('badge',-1,!(SV.bd>=0&&SV.bd<=r.L),'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(r.L)+'" alt=""><b>Current rank</b><i>Always your newest badge</i>')];for(let L=0;L<33;L++)o.push(L>r.L?card('badge',L,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>Locked</i>','lock'):card('badge',L,SV.bd===L,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b>'));return o.join('')})()+'</div>'
    +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('pants','Pants')+cp('gun','Weapon camo')+cp('pack','Backpack')+cp('boots','Boots')+cp('gloves','Gloves')+cp('goggles','Forehead band')+cp('gear','Pouches, belt &amp; pads')+cp('maskc','Head colour')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
  else h+='<div class="h2">SETTINGS</div>'+setRows()+'<div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
  return h}
