@@ -227,6 +227,11 @@ const NAVYMAP=(()=>{const w=3000,h=1600,M={name:'NAVY',w,h,nav:1,sp2:1,ow:2600,r
  M.r.push([2600,0,40,1600,-20,8]);
  M.mm=M.hd.map(r=>[r,'#8a93a3']).concat(M.bt.map(r=>[r,'#c9a16a']),M.sb.map(r=>[r,'#3a6aa8']),M.rm.map(r=>[r,'#2a4a70']));return M})();
 MAPS.push(AIRMAP,NAVYMAP);
+MAPS.push((()=>{const r=[];for(const y of [200,420,640,860])for(const [x,w] of [[400,300],[820,360],[1300,300]])r.push([x,y,w,50]);for(const [x,y] of [[300,100],[1610,100],[300,1010],[1610,1010],[950,60],[950,1090],[1000,560]])r.push([x,y,90,90]);return{name:'WAREHOUSE',w:2000,h:1200,r}})(),
+(()=>{const r=[],G=[300,1100,700,1100,300];[380,640,900,1160,1420].forEach((x,i)=>{r.push([x,0,50,G[i]-90],[x,G[i]+90,50,1400-G[i]-90])});r.push([500,650,140,50],[1150,650,140,50],[760,300,50,120],[1040,980,50,120]);return{name:'THE MAZE',w:1800,h:1400,r}})(),
+{name:'CANYON',w:2400,h:1000,r:[[650,300,1100,70],[650,630,1100,70],[1100,450,200,100],[500,120,80,200],[1820,120,80,200],[500,680,80,200],[1820,680,80,200],[900,120,60,120],[1440,760,60,120],[1440,120,60,120],[900,760,60,120]]},
+(()=>{const r=[[350,350,350,60],[1100,350,350,60],[350,1390,350,60],[1100,1390,350,60],[350,350,60,350],[350,1100,60,350],[1390,350,60,350],[1390,1100,60,350],[800,800,200,200],[470,470,120,120],[1210,470,120,120],[470,1210,120,120],[1210,1210,120,120],[880,560,40,100],[880,1140,40,100]];return{name:'CITADEL',w:1800,h:1800,r}})(),
+(()=>{const r=[],c=800;for(let i=0;i<12;i++){const a=i*Math.PI/6;r.push([Math.round(c+Math.cos(a)*470-30),Math.round(c+Math.sin(a)*470-30),60,60])}for(let i=0;i<6;i++){const a=i*Math.PI/3+.3;r.push([Math.round(c+Math.cos(a)*250-25),Math.round(c+Math.sin(a)*250-25),50,50])}r.push([c-50,c-50,100,100]);return{name:'THE RING',w:1600,h:1600,r}})());
 const inR=(x,y,r,e)=>{e=e||0;return x>r[0]-e&&x<r[0]+r[2]+e&&y>r[1]-e&&y<r[1]+r[3]+e};
 function onFloor(x,y){const M=G.M;for(const r of M.fl)if(inR(x,y,r))return true;return false}
 function floorAt(x,y){const M=G.M;if(!M.nav)return 0;for(const r of M.rm)if(inR(x,y,r))return -9;for(const r of M.hd)if(inR(x,y,r))return 14;for(const r of M.bt)if(inR(x,y,r))return 1.4;return 0}
