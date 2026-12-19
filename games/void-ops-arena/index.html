@@ -1060,7 +1060,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v323';
+const BUILD='v324';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2495,6 +2495,14 @@ function heliVis(rx,cy,dir,yb,col,mx,mx2,fx,cab,team){const g=new THREE.Group();
   bxm(Math.min(cl*.7,8.5),.22,.07,col,cx,yb+1.2,Z+sz*(W3/2+.06),g);                                   // team stripe
   bxm(cl*.55,.9,.7,0x3a414c,cx,yb-.45,Z+sz*(W3/2+.3),g);                                              // sponson
   for(const wx of[-.28,.28]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.35,14),dark);wh.rotation.x=Math.PI/2;wh.position.set(cx+wx*cl,yb-.85,Z+sz*(W3/2+.3));g.add(wh)}}
+ // interior like the battle royale helicopter: grey-blue inner hull, windows, benches, cockpit glass
+ {const th=24*K,zi=W3/2-th-.03,xn=(rx+(-dir)*24)*K,len=cl-th;
+  for(const sz of[-1,1]){bxm(len,WH,.05,0x5b6574,cx,yb+WH/2,Z+sz*zi,g);
+   for(let i=0,n=Math.max(2,Math.floor((len-1)/1.3));i<n;i++){const w=bxm(.9,.8,.08,0x9ad8ff,cx+(i-(n-1)/2)*1.3,yb+1.9,Z+sz*(zi-.04),g);w.material=hwin}
+   bxm(len,.1,.12,0xffd84d,cx,yb+.1,Z+sz*(zi-.06),g,0x806000);
+   for(let i=0,n=Math.max(2,Math.floor(len/2.8));i<n;i++)bxm(1.4,.15,.5,0x59606e,cx+(i-(n-1)/2)*2.8,yb+.5,Z+sz*(zi-.35),g)}
+  bxm(.05,WH,W3-th*2-.1,0x5b6574,xn,yb+WH/2,Z,g);
+  const cg=bxm(.08,1.0,Math.max(1,W3-th*2-1.6),0x9ad8ff,xn-dir*-.04*0+(-dir)*.04,yb+1.9,Z,g);cg.material=new THREE.MeshLambertMaterial({color:0x0f2a44,emissive:0x0a2038,transparent:true,opacity:.85})}
  // rear pylon + engines
  bxm(.9,WH*.9,1.1,0x4a5361,mx2*K,yb+WH+WH*.45,Z,g);bxm(1.2,.9,1.2,0x2c323c,mx2*K,yb+WH+WH*.95,Z,g);
  for(const sz of[-1,1])bxm(1.6,.8,.7,0x3a414c,mx2*K,yb+WH+WH*.6,Z+sz*.85,g);
