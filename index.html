@@ -218,7 +218,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   <main id="home" data-view="home" class="on">
     <section class="hero">
       <div class="yt"><h2>Links</h2><a class="btn" href="https://www.youtube.com/@HPD_void" target="_blank" rel="noopener">YouTube</a><a class="btn" href="/contact.html">Contact</a></div>
-      <div><a class="btn ghost" href="#games">Browse games &darr;</a> <button class="btn ghost" id="pwaInstall" type="button" hidden>Install app</button> <button class="btn ghost" id="pwaOff" type="button" hidden>Save games for offline</button></div>
+      <div><a class="btn ghost" href="#games">Browse games &darr;</a> <button class="btn ghost" id="pwaInstall" type="button" hidden>Install app</button> <button class="btn ghost" id="pwaOff" type="button" hidden>Save games for offline</button> <button class="btn ghost" id="pwaUpd" type="button" hidden>Update app</button></div>
       <p id="pwaMsg" aria-live="polite" style="min-height:1.4em;margin:6px 0 0;font-size:14px;opacity:.85"></p>
     </section>
     <div id="recentBox" hidden><div class="sec"><h2>Recently played</h2><small><a href="#home" id="clrRecent" style="text-decoration:underline">Clear</a></small></div><div class="grid" id="gridRecent"></div></div>
@@ -837,6 +837,15 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   if(ios&&!standalone){inst.hidden=false}
   inst.onclick=function(){if(ev){ev.prompt();ev=null;inst.hidden=true}else if(ios){msg.textContent='On iPhone/iPad: tap the Share button, then "Add to Home Screen".'}};
+  var upd=document.getElementById('pwaUpd');
+  navigator.serviceWorker.ready.then(function(){upd.hidden=false}).catch(function(){});
+  upd.onclick=function(){upd.disabled=true;msg.textContent='Checking for updates...';
+    navigator.serviceWorker.getRegistration().then(function(r){if(!r)throw 0;return r.update().then(function(){return r})}).then(function(r){
+      var w=r.installing||r.waiting;
+      if(!w){msg.textContent='You already have the latest version.';upd.disabled=false;return}
+      msg.textContent='Updating...';var done=false,go=function(){if(done)return;done=true;msg.textContent='Updated. Reloading...';setTimeout(function(){location.reload()},400)};
+      w.addEventListener('statechange',function(){if(w.state==='activated')go()});if(w.state==='activated')go();
+      setTimeout(function(){if(!done){upd.disabled=false;go()}},8000)}).catch(function(){msg.textContent='Could not check for updates. Check your connection.';upd.disabled=false})};
   off.onclick=function(){navigator.serviceWorker.ready.then(function(r){off.disabled=true;msg.textContent='Saving games for offline play...';(r.active||navigator.serviceWorker.controller).postMessage({type:'cache-all'})})};
   navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};
     if(d.type==='cache-progress')msg.textContent='Saving games for offline play... '+Math.round(d.done/d.total*100)+'%';
