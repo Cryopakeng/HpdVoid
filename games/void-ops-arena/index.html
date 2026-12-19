@@ -316,9 +316,9 @@ const BRMAP=(()=>{let r=1234567;const rd=()=>{r=(r*9301+49297)%233280;return r/2
 const ONMAPS=MAPS.length;
 MAPS.push({name:"NO MAN'S LAND",w:2400,h:1200,r:[[260,60,40,330,0,1.2],[2100,60,40,330,0,1.2],[260,490,40,220,0,1.2],[2100,490,40,220,0,1.2],[260,810,40,330,0,1.2],[2100,810,40,330,0,1.2],[120,260,100,40],[2180,260,100,40],[120,900,100,40],[2180,900,100,40],[420,200,60,40],[1920,200,60,40],[420,960,60,40],[1920,960,60,40],[440,560,50,80],[1910,560,50,80],[620,330,40,200,0,1.2],[1740,330,40,200,0,1.2],[620,670,40,200,0,1.2],[1740,670,40,200,0,1.2],[820,120,140,30],[1440,120,140,30],[820,1050,140,30],[1440,1050,140,30],[870,560,90,80],[1440,560,90,80],[1050,540,300,120],[1150,180,100,30],[1150,990,100,30],[1000,300,30,120],[1370,300,30,120],[1000,780,30,120],[1370,780,30,120]]}); // offline only: appended after ONMAPS so online votes keep their list
 const AIRMAP=(()=>{const w=2400,h=1000,mir=r=>[w-r[0]-r[2],r[1],r[2],r[3]],M={name:'AIR FORCE',w,h,air:1,sp2:1,fl:[],r:[],dl:[],pad:[],lad:[],sp:[],mm:[]};
- const FL=[160,350,480,300],WL=[[136,326,372,24],[136,650,372,24],[136,350,24,300],[484,350,24,100],[484,550,24,100],[250,415,46,46],[250,540,46,46],[585,414,36,36],[585,552,36,36]],DR=[484,450,24,100],SPW=[200,380,240,240];
- for(let s=0;s<2;s++){const f=s?mir:(r=>r.slice());M.fl.push(f(FL));WL.forEach((b,i)=>{const q=f(b);if(i<5)q.hv=1;M.r.push(q)});M.dl.push(f(DR));M.pad.push([s?w-590:590,500]);M.lad.push([s?w-528:528,380]);M.sp.push(f(SPW))}
- M.fl.push([1100,420,200,160]);M.r.push([1170,480,60,40]);M.mm=M.fl.map(r=>[r,'#59627a']);return M})();
+ const FL=[136,457,294,86],PF=[430,350,210,300],WL=[[136,449,294,8],[136,543,294,8],[136,449,8,102],[585,414,36,36],[585,552,36,36]],DR=[422,457,8,86],SPW=[160,470,240,60],PFS=[];
+ for(let s=0;s<2;s++){const f=s?mir:(r=>r.slice());M.fl.push(f(FL));PFS.push(f(PF));WL.forEach((b,i)=>{const q=f(b);if(i<3)q.hv=1;M.r.push(q)});M.dl.push(f(DR));M.pad.push([s?w-590:590,500]);M.lad.push([s?w-528:528,380]);M.sp.push(f(SPW))}
+ M.fl.push([1100,420,200,160]);PFS.forEach(p=>M.fl.push(p));M.r.push([1170,480,60,40]);M.mm=M.fl.map(r=>[r,'#59627a']);return M})();
 const NAVYMAP=(()=>{const w=3000,h=1600,M={name:'NAVY',w,h,nav:1,sp2:1,ow:2600,r:[],hd:[],bt:[[1120,180,340,100],[1140,1320,340,100],[1210,720,380,110]],sb:[[760,420,300,80],[1700,1100,300,80]],rm:[[2700,160,240,200],[2700,620,240,200]],sp:[],mm:[]};
  for(let s=0;s<2;s++){const X=(x,ww)=>s?2600-x-ww:x;M.hd.push([X(120,294),749,294,102]);[[120,749,8,102],[120,749,294,8],[120,843,294,8]].forEach(b=>{const q=[X(b[0],b[2]),b[1],b[2],b[3],14,16.75];q.hv=1;M.r.push(q)});M.sp.push([X(150,240),772,240,56])}
  for(const b of M.bt){M.r.push([b[0]+b[2]*.35,b[1]+8,b[2]*.3,14,1.4,4.8],[b[0]+b[2]*.35,b[1]+b[3]-22,b[2]*.3,14,1.4,4.8],[b[0]+b[2]*.35,b[1]+8,14,b[3]-16,1.4,4.8])}
@@ -1060,7 +1060,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v328';
+const BUILD='v329';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2512,8 +2512,8 @@ function busModel(L,Wd,Hh,bus){const g=new THREE.Group();g.userData.wl=[[],[]];c
  return g}
 function buildBus(){const g=busModel(10,3,2.75,1);MAPG.add(g);G.busM=g}
 function buildAir(M){SC.background=new THREE.Color(0x6fb6ff);SC.fog=new THREE.Fog(0x6fb6ff,50,420);
- M.fl.forEach((r,i)=>slab(r,0,i<2?0x3a414c:0x6a604e,.5));
- heliVis(136,500,-1,0,0x4da6ff,235,440,400,[136,326,372,348],0);heliVis(M.w-136,500,1,0,0xff4d6a,M.w-235,M.w-440,M.w-400,[M.w-508,326,372,348],1);
+ M.fl.forEach((r,i)=>slab(r,0,i===2?0x6a604e:0x3a414c,.5));
+ heliVis(136,500,-1,0,0x4da6ff,235,440,400,[136,449,294,102],0,1);heliVis(M.w-136,500,1,0,0xff4d6a,M.w-235,M.w-440,M.w-400,[M.w-430,449,294,102],1,1);
  const cone=new THREE.Mesh(new THREE.ConeGeometry(3.6,6,10),mat(0x6b5a48));cone.rotation.x=Math.PI;cone.position.set(1200*K,-3.3,500*K);MAPG.add(cone);
  for(let s=0;s<2;s++){const p=M.pad[s],x=p[0]*K,z=p[1]*K;const d=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,.06,20),new THREE.MeshBasicMaterial({color:0x37e6ff}));d.position.set(x,.04,z);MAPG.add(d);
   const bm=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,5,16,1,true),new THREE.MeshBasicMaterial({color:0x37e6ff,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));bm.position.set(x,2.5,z);MAPG.add(bm);
