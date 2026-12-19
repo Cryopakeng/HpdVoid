@@ -728,7 +728,7 @@ function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({mask:SV
 function pvLoop(t){requestAnimationFrame(pvLoop);if(TAB!=='cust'||$('menu').classList.contains('hide')||!pvRig)return;pvT+=.016;if(!pvDrag){pvIdle+=.016;if(pvIdle>2.5)pvA+=.016*.7}pvRig.g.rotation.y=pvA;animRig(pvRig,{pk:C.pri,sc:C.sec,mk:(C.mel==='shield'&&SV.own.shield)?'shield':'knife',cur:1,ph:pvT*5,sp:2.2+Math.sin(pvT*.5)*2.2,t:pvT,rec:Math.max(0,Math.sin(pvT*2.6)-.9)*8,fall:0,rel:0,fl:0});pvRig.gun.visible=false;pvRig.knife.visible=false;if(pvRig.hp)pvRig.hp.visible=pvRig.hs.visible=pvRig.hk.visible=false;if(pvRig.shield)pvRig.shield.visible=false;pvRig.arms.forEach((m,i)=>{m.up.rotation.set(0,0,.12+Math.sin(pvT*1.6+i*3)*.03);m.el.rotation.z=.18});pvR.render(pvS,pvC)}
 /* ---------- game ---------- */
 const keys={},mouse={x:0,y:0,down:false,right:false},touch={crouch:false,fire:null,mv:null,aim:null,mvO:{x:0,y:0},aimO:{x:0,y:0}};
-let isTouch=false;
+let isTouch=(()=>{try{return !!(('ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches)}catch(e){return false}})();
 const teamHue=t=>t===0?'#4da6ff':t===1?'#ff4d6a':'hsl('+((t*47)%360)+',80%,60%)';
 function newPlayer(team,isP,op,pri,sec,name,idx){
  const o=OPS[op],pk=isP?C.perk:-1,fx=isP?rankFx(rankOf(SV.xp).L):null,mh=Math.round((o.hp+(pk===1?30:0))*(fx?fx.hp:1));
@@ -2243,7 +2243,7 @@ if(pl.w[pl.cur].k==='zstaff'&&pl.dead<=0&&!g.kc){const n=pl.souls|0,tb=zsPick();
  if(g.hm>0){ctx.strokeStyle='#ff4d4d';ctx.lineWidth=2;ctx.beginPath();for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ctx.moveTo(cx+a*6,cy+b*6);ctx.lineTo(cx+a*14,cy+b*14)}ctx.stroke();ctx.lineWidth=1}
  if(!isTouch&&!locked&&!noLock&&pl.dead<=0&&!g.paused){ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(W/2-150,H/2+60,300,28);ctx.fillStyle='#ffd84d';ctx.font='13px monospace';ctx.fillText('CLICK TO CAPTURE THE MOUSE',W/2,H/2+79)}
  if(isTouch){for(const [o,s,c] of [[touch.mvO,touch.mv,'#37e6ff'],[touch.aimO,touch.aim,'#ff4d6a']]){if(!s)continue;ctx.strokeStyle=c;ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(o.x,o.y,50,0,TAU);ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(o.x+s.dx*50,o.y+s.dy*50,20,0,TAU);ctx.fill();ctx.globalAlpha=1}
-  for(const b of tbtn){if(b.show&&!b.show())continue;ctx.fillStyle=b.l==='ZAP'?'rgba(20,120,170,.85)':'rgba(60,40,110,.7)';ctx.beginPath();ctx.arc(b.x(),b.y(),24,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.font='11px monospace';ctx.textAlign='center';ctx.fillText(b.l,b.x(),b.y()+4)}}
+  for(const b of tbtn){if(b.show&&!b.show())continue;ctx.fillStyle=b.l==='ZAP'?'rgba(20,120,170,.85)':'rgba(60,40,110,.7)';ctx.beginPath();ctx.arc(b.x(),b.y(),b.r||24,0,TAU);ctx.fill();if(b.on&&b.on()){ctx.strokeStyle='#ffd84d';ctx.lineWidth=3;ctx.stroke()}ctx.fillStyle='#fff';ctx.font=(b.r>=34?'bold 13px':'11px')+' monospace';ctx.textAlign='center';ctx.fillText(b.l,b.x(),b.y()+4)}}
 }
 
 /* ---------- input ---------- */
@@ -2257,7 +2257,25 @@ const act={swap(d){if(!G||!G.run)return;const p=G.pl;p.bq=0;p.cur=(p.cur+(d||1)+
   if(k==='UAV'){G.uav=12;G.gogA={k:'on',t0:G.t};G.batT=0;G.banner={t:2,txt:'UAV ONLINE'}}
   else if(k==='STRIKE'){const a=aimPoint();for(let i=0;i<7;i++)G.strikes.push({x:clamp(a.x+rnd(-110,110),20,G.M.w-20),y:clamp(a.y+rnd(-110,110),20,G.M.h-20),t:1.6+i*.22});G.banner={t:2,txt:'MISSILES INBOUND'};snd(700,.6,'sawtooth',.06,-500)}
   else{G.sent.push({x:p.x,y:p.y,t:20,cd:0,a:p.ang});G.banner={t:2,txt:'SENTRY DEPLOYED'};snd(250,.2,'square',.06,200)}}};
-const tbtn=[{l:'RLD',x:()=>W-60,y:()=>H-150,f:()=>act.reload()},{l:'SWAP',x:()=>W-60,y:()=>H-210,f:()=>act.swap()},{l:'GRN',x:()=>W-120,y:()=>H-120,f:()=>act.gren()},{l:'TAKE',x:()=>60,y:()=>H-170,f:()=>act.use()},{l:'SURGE',x:()=>120,y:()=>H-230,f:()=>act.surge()},{l:'KS',x:()=>W-120,y:()=>H-190,f:()=>act.ks()},{l:'ADS',x:()=>W-60,y:()=>H-270,f:()=>{mouse.right=!mouse.right}},{l:'JUMP',x:()=>60,y:()=>H-110,f:()=>act.jump()},{l:'CROUCH',x:()=>130,y:()=>H-150,f:()=>{if(!startSlide(G.pl,G.pl.mvx||0,G.pl.mvy||0))touch.crouch=!touch.crouch}},{l:'ZAP',x:()=>W-120,y:()=>H-250,f:()=>{if(G&&G.run&&G.pl)tryShock(G.pl)},show:()=>!!(G&&G.pl&&G.pl.lodge)},{l:'FIRE',x:()=>W-70,y:()=>H-60,hold:1}];
+const lpCh=m=>{if(!G||!G.run)return;if(G.lp&&G.lp.ph==='choose')lapChoose(m);else if(!G.lp&&allyBot())allyChoose(m)},lpShow=()=>!!(G&&G.run&&((G.lp&&G.lp.ph==='choose')||(!G.lp&&allyBot())));
+const tbtn=[
+ {l:'FIRE',x:()=>W-85,y:()=>H-85,r:40,hold:1},
+ {l:'ADS',x:()=>W-85,y:()=>H-180,r:28,f:()=>{mouse.right=!mouse.right},on:()=>mouse.right},
+ {l:'RLD',x:()=>W-180,y:()=>H-70,r:28,f:()=>act.reload()},
+ {l:'GRN',x:()=>W-175,y:()=>H-150,r:28,f:()=>act.gren()},
+ {l:'SWAP',x:()=>W-255,y:()=>H-105,r:26,f:()=>act.swap()},
+ {l:'KS',x:()=>W-165,y:()=>H-230,r:24,f:()=>act.ks()},
+ {l:'ZAP',x:()=>W-250,y:()=>H-185,r:26,f:()=>{if(G&&G.run&&G.pl)tryShock(G.pl)},show:()=>!!(G&&G.pl&&G.pl.lodge)},
+ {l:'JUMP',x:()=>50,y:()=>H-62,r:30,f:()=>act.jump()},
+ {l:'CROUCH',x:()=>122,y:()=>H-62,r:30,f:()=>{if(!startSlide(G.pl,G.pl.mvx||0,G.pl.mvy||0))touch.crouch=!touch.crouch},on:()=>touch.crouch},
+ {l:'USE',x:()=>50,y:()=>H-135,r:28,f:()=>act.use()},
+ {l:'SURGE',x:()=>122,y:()=>H-135,r:28,f:()=>act.surge()},
+ {l:'1',x:()=>W-92,y:()=>44,r:22,f:()=>act.sel(0),on:()=>G&&G.pl&&G.pl.cur===0},
+ {l:'2',x:()=>W-142,y:()=>44,r:22,f:()=>act.sel(1),on:()=>G&&G.pl&&G.pl.cur===1},
+ {l:'3',x:()=>W-192,y:()=>44,r:22,f:()=>act.sel(2),on:()=>G&&G.pl&&G.pl.cur===2},
+ {l:'II',x:()=>W-36,y:()=>44,r:22,f:()=>{if(!G||!G.run||G.over)return;G.paused=true;try{document.exitPointerLock()}catch(e){}show('pause')}},
+ {l:'BOMB',x:()=>W/2-70,y:()=>H*.6,r:34,f:()=>lpCh('bomb'),show:lpShow},
+ {l:'SABOTAGE',x:()=>W/2+70,y:()=>H*.6,r:34,f:()=>lpCh('sab'),show:lpShow}];
 addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'))return;const c=normCode(e.code);keys[c]=true;if(G&&G.lp&&G.lp.ph==='choose'&&(c==='Digit1'||c==='Digit2')){lapChoose(c==='Digit1'?'bomb':'sab');e.preventDefault();return}if(G&&!G.lp&&(c==='Digit1'||c==='Digit2')&&allyBot()){allyChoose(c==='Digit1'?'bomb':'sab');e.preventDefault();return}if(G&&G.lp&&(G.lp.ph==='choose'||G.lp.ph==='type')&&c===KB.use&&!e.repeat){lapCancel();e.preventDefault();return}if(G&&G.kc&&G.pl.dead>0&&!e.repeat&&(c==='Space'||c==='Enter')){G.kc=null;return}
  const fixed=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];if((fixed.includes(c)||Object.values(KB).includes(c))&&G&&G.run)e.preventDefault();if(!G||!G.run)return;
  const a=Object.keys(KB).find(x=>KB[x]===c);if(!a)return;
@@ -2274,7 +2292,7 @@ cv.addEventListener('wheel',e=>{if(G&&G.run&&!G.paused){e.preventDefault();act.s
 cv.addEventListener('auxclick',e=>e.preventDefault());
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 function tpos(t){return{x:t.clientX,y:t.clientY}}
-cv.addEventListener('touchstart',e=>{isTouch=true;e.preventDefault();if(G&&G.kc&&G.pl.dead>0){G.kc=null;return}for(const t of e.changedTouches){const p=tpos(t);let hit=false;for(const b of tbtn)if((!b.show||b.show())&&dist(p.x,p.y,b.x(),b.y())<30){if(b.hold){touch.fire=t.identifier}else b.f();hit=true}if(hit)continue;
+cv.addEventListener('touchstart',e=>{isTouch=true;e.preventDefault();if(G&&G.kc&&G.pl.dead>0){G.kc=null;return}for(const t of e.changedTouches){const p=tpos(t);let hit=false;for(const b of tbtn)if((!b.show||b.show())&&dist(p.x,p.y,b.x(),b.y())<(b.r||24)+8){if(b.hold){touch.fire=t.identifier}else b.f();hit=true}if(hit)continue;
  if(p.x<W/2&&!touch.mv){touch.mvO={x:p.x,y:p.y};touch.mv={id:t.identifier,dx:0,dy:0}}else if(p.x>=W/2&&!touch.aim){touch.aimO={x:p.x,y:p.y};touch.aim={id:t.identifier,dx:0,dy:0}}}},{passive:false});
 cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){const p=tpos(t);for(const [s,o] of [[touch.mv,touch.mvO],[touch.aim,touch.aimO]]){if(s&&s.id===t.identifier){let dx=(p.x-o.x)/50,dy=(p.y-o.y)/50;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}s.dx=dx;s.dy=dy}}}},{passive:false});
 const tend=e=>{for(const t of e.changedTouches){if(touch.fire===t.identifier)touch.fire=null;if(touch.mv&&touch.mv.id===t.identifier)touch.mv=null;if(touch.aim&&touch.aim.id===t.identifier)touch.aim=null}};
