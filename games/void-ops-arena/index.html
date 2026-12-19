@@ -1060,7 +1060,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v325';
+const BUILD='v326';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1220,7 +1220,7 @@ function ldScreen(){if(!G)return;const g=G,old=document.getElementById('ldscr');
  requestAnimationFrame(tick)}
 function start(on){start0(on);ldScreen()}
 function start0(on){
- on=on&&on.srv?on:null;fixCfg();const pp=!on&&C.mode==='pp',ctf=!on&&C.mode==='ctf',hero=!on&&C.mode==='hero',mode=on?(on.mode||'ffa'):(pp?'sv':ctf||hero?'tdm':C.mode);let M=mode==='br'?BRMAP:MAPS[on?on.map:C.map];const dr=[];if(M.air){M=Object.assign({},M,{r:M.r.map(b=>b.slice())});M.dl.forEach((b,i)=>{const c=b.slice();c.dr=i;if(!on)M.r.push(c);dr.push({b:c,b0:b,open:on?1:0})})}
+ on=on&&on.srv?on:null;fixCfg();const pp=!on&&C.mode==='pp',ctf=!on&&C.mode==='ctf',hero=!on&&C.mode==='hero',mode=on?(on.mode||'ffa'):(pp?'sv':ctf||hero?'tdm':C.mode);let M=mode==='br'?BRMAP:MAPS[on?on.map:C.map];const dr=[];if(M.air){M=Object.assign({},M,{r:M.r.map(b=>Object.assign(b.slice(),{hv:b.hv}))});M.dl.forEach((b,i)=>{const c=b.slice();c.dr=i;if(!on)M.r.push(c);dr.push({b:c,b0:b,open:on?1:0})})}
  const pri=mode==='gg'?LAD[0]:mode==='br'?'smg':C.pri,sec=mode==='gg'||mode==='br'?'pistol':C.sec;
  G={md:[],tw:[],tsp:[],fp:[],dcr:DIFF[C.dif]?DIFF[C.dif].cr:1,M,mode,dr,fin:null,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],rec:[],rc:0,kc:null,fx:[],pk:[],wd:[],feed:[],score:new Array(16).fill(0),bd:[],bs:[],c4:[],c4id:0,eb:[],ebid:0,bodies:[],zb:[],zid:0,sfly:[],tk:0,lapN:0,lap:null,lp:null,rb:null,jam:{},sab:{},sm:[],fz:[],ez:[],cs:[],ml:null,flashT:0,bq:[],online:on?{srv:on.srv}:null,net:on?{c:on.c,rem:{},t:0}:null,
   target:ctf?[3,5,10][Math.min(C.tgt,2)]:pp?0:on?(mode==='tdm'?40:mode==='ffa'?20:0):mode==='gg'?LAD.length:MODES[mode].tg[Math.min(C.tgt,MODES[mode].tg.length-1)],shake:0,cam:{x:0,y:0},hm:0,dmg:0,kick:0,flash:0,wave:0,queue:0,wt:null,spT:0,lives:pp?999:3,dmgA:0,pp:pp?1:0,ctf:ctf?1:0,hero:hero?1:0,wcl:0};
@@ -2480,41 +2480,11 @@ function pool(name,mk){const Pl=pools[name]||(pools[name]={a:[],n:0,mk});Pl.n=0;
 function bxm(w,h,d,c,x,y,z,par,em){const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,em,em?1:0));q.position.set(x,y,z);(par||MAPG).add(q);return q}
 function slab(r,yb,col,th){th=th||.4;const gg=new THREE.BoxGeometry(r[2]*K,th,r[3]*K),m=new THREE.Mesh(gg,mat(col));m.position.set((r[0]+r[2]/2)*K,yb-th/2,(r[1]+r[3]/2)*K);MAPG.add(m);const e=new THREE.LineSegments(new THREE.EdgesGeometry(gg),new THREE.LineBasicMaterial({color:0xcfe0ff}));e.position.copy(m.position);MAPG.add(e);return m}
 function addJp(m){const g=new THREE.Group();g.visible=false;const b=new THREE.Mesh(new THREE.BoxGeometry(.24,.5,.4),mat(0x59606e));b.position.set(-.3,1.15,0);g.add(b);const fl=new THREE.Mesh(new THREE.ConeGeometry(.13,.8,8),new THREE.MeshBasicMaterial({color:0xffb030}));fl.rotation.z=Math.PI;fl.position.set(-.3,.55,0);g.add(fl);m.userData.jp=g;m.add(g)}
-function heliVis(rx,cy,dir,yb,col,mx,mx2,fx,cab,team){const g=new THREE.Group();MAPG.add(g);if(team!==undefined)G.hel[team]=g;const Z=cy*K,W3=cab[3]*K,body=mat(0x5b6574),dark=mat(0x1b1f27),glass=new THREE.MeshLambertMaterial({color:0x9ad8ff,emissive:0x16384f,transparent:true,opacity:.7});
- const sph=(r,sx,sy,sz,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);q.scale.set(sx,sy,sz);q.position.set(x,y,z);g.add(q);return q};
- // tandem-rotor transport: nose and cockpit at the outer end, cargo ramp (the platform) at the other end
- const cx=(cab[0]+cab[2]/2)*K,cl=cab[2]*K;
- bxm(cl+.4,.22,W3+.5,0x59606e,cx,yb+WH+.1,Z,g);                       // roof
- sph(1,2.4,1.6,Math.min(W3/2*.92,4.3),body,(rx+dir*45)*K,yb+1.8,Z);    // nose
- sph(1,1.5,.9,Math.min(W3/2*.7,3.2),glass,(rx+dir*95)*K,yb+2.5,Z);     // windscreen
- sph(1,1.4,.75,Math.min(W3/2*.6,2.6),body,(rx+dir*20)*K,yb+WH+.35,Z);  // cockpit roof hump
- const hwin=new THREE.MeshLambertMaterial({color:0x9ad8ff,emissive:0x16384f,transparent:true,opacity:.75});
- for(const sz of[-1,1]){bxm(cl,WH,24*K,0x5b6574,cx,yb+WH/2,Z+sz*(W3/2-12*K),g);                                   // hull skin like the battle royale helicopter
-  for(let i=0,n=Math.max(2,Math.floor((cl-1)/1.2));i<n;i++){const w=bxm(.9,.8,.1,0x9ad8ff,cx+(i-(n-1)/2)*1.2,yb+1.9,Z+sz*(W3/2+.08),g);w.material=hwin}
-  bxm(cl,.12,.14,0xffd84d,cx,yb+.14,Z+sz*(W3/2+.08),g,0x806000);
-  bxm(Math.min(cl*.7,8.5),.22,.07,col,cx,yb+1.2,Z+sz*(W3/2+.06),g);                                   // team stripe
-  bxm(cl*.55,.9,.7,0x3a414c,cx,yb-.45,Z+sz*(W3/2+.3),g);                                              // sponson
-  for(const wx of[-.28,.28]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.35,14),dark);wh.rotation.x=Math.PI/2;wh.position.set(cx+wx*cl,yb-.85,Z+sz*(W3/2+.3));g.add(wh)}}
- // interior like the battle royale helicopter: grey-blue inner hull, windows, benches, cockpit glass
- {const th=24*K,zi=W3/2-th-.03,xn=(rx+(-dir)*24)*K,len=cl-th;
-  bxm(24*K,WH,W3,0x5b6574,(rx+(-dir)*12)*K,yb+WH/2,Z,g);
-  if(G.M.air)for(const sy of[-1,1])bxm(24*K,WH,100*K,0x5b6574,(rx+(-dir)*(cab[2]-12))*K,yb+WH/2,Z+sy*(W3/2-24*K-50*K),g);
-  for(const sz of[-1,1]){
-   for(let i=0,n=Math.max(2,Math.floor((len-1)/1.3));i<n;i++){const w=bxm(.9,.8,.08,0x9ad8ff,cx+(i-(n-1)/2)*1.3,yb+1.9,Z+sz*zi,g);w.material=hwin}
-   bxm(len,.1,.12,0xffd84d,cx,yb+.1,Z+sz*zi,g,0x806000);
-   for(let i=0,n=Math.max(2,Math.floor(len/2.8));i<n;i++)bxm(1.4,.15,.5,0x59606e,cx+(i-(n-1)/2)*2.8,yb+.5,Z+sz*(zi-.35),g)}
-  const cg=bxm(.08,1.0,Math.max(1,W3-th*2-1.6),0x9ad8ff,xn-dir*-.04*0+(-dir)*.04,yb+1.9,Z,g);cg.material=new THREE.MeshLambertMaterial({color:0x0f2a44,emissive:0x0a2038,transparent:true,opacity:.85})}
- // rear pylon + engines
- bxm(.9,WH*.9,1.1,0x4a5361,mx2*K,yb+WH+WH*.45,Z,g);bxm(1.2,.9,1.2,0x2c323c,mx2*K,yb+WH+WH*.95,Z,g);
- for(const sz of[-1,1])bxm(1.6,.8,.7,0x3a414c,mx2*K,yb+WH+WH*.6,Z+sz*.85,g);
- // front mast
- bxm(.45,1.4,.45,0x2c323c,mx*K,yb+WH+.8,Z,g);
- const rotor=(x,y,ph,sp)=>{const rt=new THREE.Group();rt.position.set(x,y,Z);rt.rotation.y=ph;g.add(rt);for(let i=0;i<3;i++){const arm=new THREE.Group();arm.rotation.y=i*Math.PI*2/3;rt.add(arm);bxm(6.2,.07,.42,0x15181e,3.4,0,0,arm)}bxm(.55,.25,.55,0x2c323c,0,0,0,rt);G.spin.push({m:rt,ax:'y',sp:sp})};
- rotor(mx*K,yb+WH+1.55,0,13);rotor(mx2*K,yb+WH+WH*.95+.7,.5,-13);
- // exhaust glow and ramp hazard edge
- for(const sz of[-1,1])bxm(.35,.35,.35,0xffb030,(mx2+dir*-30)*K,yb+WH+WH*.6,Z+sz*.85,g,0xff8010);
- bxm(.7,.05,W3*.92,0xffd84d,(fx+(-dir)*230)*K,yb+.03,Z,g)}
-
+function heliVis(rx,cy,dir,yb,col,mx,mx2,fx,cab,team){const g=new THREE.Group();MAPG.add(g);if(team!==undefined)G.hel[team]=g;
+ // the very same helicopter model as the battle royale one, fitted to this cabin
+ const th=24*K,L=(cab[2]-24)*K,Wd=cab[3]*K-th*2,Z=cy*K,cxI=(rx+(-dir)*(24+cab[2])/2)*K;
+ const m=busModel(L,Wd,WH,0);m.position.set(cxI,yb,Z);m.rotation.y=dir<0?Math.PI:0;g.add(m);
+ for(const sz of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(L,.22,.07),mat(col));st.position.set(0,1.2,sz*(Wd/2+.06));m.add(st)}}
 function mkChest(t){const T=CHT[t],g=new THREE.Group(),m=mat(T.c,t>=2?T.c:0,t>=2?.35:0);
  const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,.5,.7),m);body.position.y=.25;g.add(body);
  const lid=new THREE.Group();lid.position.set(-.55,.5,0);const lm=new THREE.Mesh(new THREE.BoxGeometry(1.1,.22,.7),m);lm.position.set(.55,.11,0);lid.add(lm);g.add(lid);
@@ -2522,22 +2492,25 @@ function mkChest(t){const T=CHT[t],g=new THREE.Group(),m=mat(T.c,t>=2?T.c:0,t>=2
  const cl=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.18),mat(0xffd84d,0xffd84d,.5));cl.position.set(.56,.46,0);g.add(cl);
  const bm=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,3+t*3.5,10,1,true),new THREE.MeshBasicMaterial({color:T.c,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,fog:false}));bm.position.y=(3+t*3.5)/2;bm.visible=t>0;g.add(bm);
  g.userData={lid,bm,t};return g}
-function buildBus(){const g=new THREE.Group();g.userData.wl=[[],[]];const m=new THREE.MeshLambertMaterial({color:0x5b6574,emissive:0x10141a,side:THREE.DoubleSide}),dk=new THREE.MeshLambertMaterial({color:0x3a414c,side:THREE.DoubleSide});
- const bx=(w,h,d,c,x,y,z,em)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),c.isMaterial?c:mat(c,em,em?1:0));q.position.set(x,y,z);g.add(q);if(Math.abs(z)>1.4&&Math.abs(z)<1.6)g.userData.wl[z>0?1:0].push(q);return q};
+function busModel(L,Wd,Hh,bus){const g=new THREE.Group();g.userData.wl=[[],[]];const m=new THREE.MeshLambertMaterial({color:0x5b6574,emissive:0x10141a,side:THREE.DoubleSide}),dk=new THREE.MeshLambertMaterial({color:0x3a414c,side:THREE.DoubleSide});
+ const hw=Wd/2,dy=Hh-2.75,hf=Hh/2.75,nf=clamp(Wd/3,1,2),rs=1+(nf-1)*.35;
+ const bx=(w,h,d,c,x,y,z,em)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),c.isMaterial?c:mat(c,em,em?1:0));q.position.set(x,y,z);g.add(q);if(Math.abs(Math.abs(z)-hw)<.1)g.userData.wl[z>0?1:0].push(q);return q};
  const sph=(r,sx,sy,sz,mm,x,y,z)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mm);q.scale.set(sx,sy,sz);q.position.set(x,y,z);g.add(q);return q};
- bx(10,.2,3,dk,0,0,0);bx(10,.2,3.1,dk,0,2.75,0);bx(10,2.7,.1,m,0,1.4,1.5);bx(10,2.7,.1,m,0,1.4,-1.5);
- const win=new THREE.MeshLambertMaterial({color:0x9ad8ff,emissive:0x16384f,transparent:true,opacity:.75});
- for(const sz of[-1,1])for(let i=-3;i<=3;i++)bx(.9,.8,.14,win,i*1.2,1.9,sz*1.52);
- bx(.1,2.7,3,m,5,1.4,0);sph(1,2.2,1.5,1.45,m,5.4,1.5,0);sph(1,1.3,.8,1.2,win,6.1,1.9,0);
- for(const sz of[-1,1])for(const sx of[-2.5,0,2.5])bx(1.4,.15,.5,0x59606e,sx,.5,sz*1.1);
- bx(10.2,.12,.2,0xffd84d,0,.12,1.55,0x806000);bx(10.2,.12,.2,0xffd84d,0,.12,-1.55,0x806000);
- for(const sz of[-1,1]){bx(5,.9,.7,0x3a414c,.5,-.35,sz*1.7);for(const wx of[-1.6,2.4]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.35,14),mat(0x15181e));wh.rotation.x=Math.PI/2;wh.position.set(wx,-.8,sz*1.7);g.add(wh)}}
- bx(.9,2.6,1.1,0x4a5361,-3.6,4.2,0);bx(1.4,.8,1.4,0x2c323c,-3.6,5.5,0);for(const sz of[-1,1])bx(1.5,.8,.7,0x3a414c,-3.6,4.4,sz*.9);
- bx(.45,1.2,.45,0x2c323c,2.6,3.4,0);
- const rotor=(x,y,sp)=>{const rt=new THREE.Group();rt.position.set(x,y,0);g.add(rt);for(let i=0;i<3;i++){const arm=new THREE.Group();arm.rotation.y=i*Math.PI*2/3;rt.add(arm);const bl=new THREE.Mesh(new THREE.BoxGeometry(6.2,.07,.42),mat(0x15181e));bl.position.x=3.4;arm.add(bl)}const hub=new THREE.Mesh(new THREE.BoxGeometry(.55,.25,.55),mat(0x2c323c));rt.add(hub);G.spin.push({m:rt,ax:'y',sp:sp})};
- rotor(2.6,4.05,13);rotor(-3.6,6.0,-13);
- const dh=new THREE.Group();dh.position.set(-5,0,0);g.add(dh);const dr=new THREE.Mesh(new THREE.BoxGeometry(.12,2.6,2.9),new THREE.MeshLambertMaterial({color:0x4a5361,side:THREE.DoubleSide}));dr.position.y=1.3;dh.add(dr);
- g.userData.door=dh;MAPG.add(g);G.busM=g}
+ if(bus)bx(L,.2,Wd,dk,0,0,0);
+ bx(L,.2,Wd+.1,dk,0,Hh,0);bx(L,Hh-.05,.1,m,0,Hh/2,hw);bx(L,Hh-.05,.1,m,0,Hh/2,-hw);
+ const win=new THREE.MeshLambertMaterial({color:0x9ad8ff,emissive:0x16384f,transparent:true,opacity:.75}),nw=Math.floor((L-1.2)/2.4);
+ for(const sz of[-1,1])for(let i=-nw;i<=nw;i++)bx(.9,.8,.14,win,i*1.2,Hh*.69,sz*(hw+.02));
+ bx(.1,Hh,Wd,m,L/2,Hh/2,0);sph(1,2.2*nf,1.5*hf,hw*.967,m,L/2+.4,Hh*.545,0);sph(1,1.3*nf,.8*hf,hw*.8,win,L/2+1.1*nf,Hh*.69,0);
+ for(const sz of[-1,1])for(const sx of[-L/4,0,L/4])bx(1.4,.15,.5,0x59606e,sx,.5,sz*(hw-.4));
+ bx(L+.2,.12,.2,0xffd84d,0,.12,hw+.05,0x806000);bx(L+.2,.12,.2,0xffd84d,0,.12,-(hw+.05),0x806000);
+ for(const sz of[-1,1]){bx(L*.5,.9,.7,0x3a414c,L*.05,-.35,sz*(hw+.2));for(const wx of[-.16*L,.24*L]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.35,14),mat(0x15181e));wh.rotation.x=Math.PI/2;wh.position.set(wx,-.8,sz*(hw+.2));g.add(wh)}}
+ bx(.9,2.6,1.1,0x4a5361,-.36*L,4.2+dy,0);bx(1.4,.8,1.4,0x2c323c,-.36*L,5.5+dy,0);for(const sz of[-1,1])bx(1.5,.8,.7,0x3a414c,-.36*L,4.4+dy,sz*.9);
+ bx(.45,1.2,.45,0x2c323c,.26*L,3.4+dy,0);
+ const rotor=(x,y,sp)=>{const rt=new THREE.Group();rt.position.set(x,y,0);g.add(rt);for(let i=0;i<3;i++){const arm=new THREE.Group();arm.rotation.y=i*Math.PI*2/3;rt.add(arm);const bl=new THREE.Mesh(new THREE.BoxGeometry(6.2*rs,.07,.42),mat(0x15181e));bl.position.x=3.4*rs;arm.add(bl)}const hub=new THREE.Mesh(new THREE.BoxGeometry(.55,.25,.55),mat(0x2c323c));rt.add(hub);G.spin.push({m:rt,ax:'y',sp:sp})};
+ rotor(.26*L,4.05+dy,13);rotor(-.36*L,6.0+dy,-13);
+ if(bus){const dh=new THREE.Group();dh.position.set(-L/2,0,0);g.add(dh);const dr=new THREE.Mesh(new THREE.BoxGeometry(.12,2.6,2.9),new THREE.MeshLambertMaterial({color:0x4a5361,side:THREE.DoubleSide}));dr.position.y=1.3;dh.add(dr);g.userData.door=dh}
+ return g}
+function buildBus(){const g=busModel(10,3,2.75,1);MAPG.add(g);G.busM=g}
 function buildAir(M){SC.background=new THREE.Color(0x6fb6ff);SC.fog=new THREE.Fog(0x6fb6ff,50,420);
  M.fl.forEach((r,i)=>slab(r,0,i<2?0x3a414c:0x6a604e,.5));
  heliVis(136,500,-1,0,0x4da6ff,235,440,400,[136,326,372,348],0);heliVis(M.w-136,500,1,0,0xff4d6a,M.w-235,M.w-440,M.w-400,[M.w-508,326,372,348],1);
