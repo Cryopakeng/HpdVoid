@@ -262,7 +262,7 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,ek:0,sk:0,
+function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,ek:0,sk:0,bd:-1,
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
@@ -309,16 +309,16 @@ function card(a,v,on,inner,cls){return '<div class="card '+(cls||'')+(on?' on':'
 const RK=['Private','Private E-2','Private First Class','Caporal','Sergeant','Staff Sergeant','Sergeant First Class','Master Sergeant','Sergeant Major','Generale','Generale of the Army'],ROM=['','II','III'];
 function xpNeed(L){return 100+L*60}function xpAt(L){let t=0;for(let i=0;i<L;i++)t+=xpNeed(i);return t}
 function rkName(L){return RK[(L/3)|0]+(L%3?' '+ROM[L%3]:'')}
-const badgeL=r=>{const b=SV.bd;return(b>=0&&b<=r.L)?b:r.L};
+const badgeL=r=>{const b=SV.bd;if(b===33&&r.mx>0)return 33;if(b>=0&&b<=r.L)return b;return r.mx>0?33:r.L};
 const mxAt=k=>xpAt(32)+k*500+25*k*(k-1);
 function rankOf(xp){let L=0;while(L<32&&xp>=xpAt(L+1))L++;let mx=0,p,next;if(L>=32){while(xp>=mxAt(mx+1))mx++;p=clamp((xp-mxAt(mx))/(mxAt(mx+1)-mxAt(mx)),0,1);next=mxAt(mx+1)-xp}else{p=clamp((xp-xpAt(L))/xpNeed(L),0,1);next=xpAt(L+1)-xp}return{lv:L+1,L,g:(L/3)|0,t:L%3,mx,n:mx?'MAX '+mx:rkName(L),p,next,mult:1+L*.03}}
-const rIc=r=>r.mx&&!(SV.bd>=0&&SV.bd<=r.L)?rankIcon(33,r.mx):rankIcon(badgeL(r));
+const rIc=r=>badgeL(r)===33?rankIcon(33,r.mx):rankIcon(badgeL(r));
 // what a rank does: Private to Caporal slow down when hurt, Master Sergeant hits 30% harder, Sergeant Major hits 35% harder and has 20% more HP, Generale has 30% more HP
 function rankFx(L){const g=(L/3)|0;return{slow:g<=3,dmg:g===7?1.3:g===8?1.35:g>=10?1.1:1,hp:g===8?1.2:g===9?1.3:g>=10?1.4+(L-30)*.05:1}}
 function rankPerk(g){return g<=3?'Slowed when hurt: -50% speed under 50% HP, -80% under 20% HP':g<=6?'No low-HP slowdown':g===7?'+30% damage':g===8?'+35% damage, +20% HP':g===9?'+30% HP':'+40% HP, +10% damage'}
 fixCfg();save();
 const RKIC={};
-function rankIcon(L,mx){if(mx){const key='m'+mx;if(RKIC[key])return RKIC[key];const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');const st=(cx,cy,r)=>{x.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.42:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.fill()};x.fillStyle='#2e0f5e';x.strokeStyle='#7a2cff';x.lineWidth=3;x.beginPath();x.roundRect(3,3,66,66,12);x.fill();x.stroke();x.strokeStyle='rgba(122,44,255,.75)';x.lineWidth=2;x.beginPath();x.arc(36,36,28,0,6.283);x.stroke();x.fillStyle='#c58bff';st(36,18,9);st(18,30,9);st(54,30,9);st(24,52,9);st(48,52,9);st(36,37,10);x.textAlign='right';x.fillStyle='#fff';x.strokeStyle='#1a0838';x.lineWidth=3;x.font='bold 14px monospace';x.strokeText(String(mx),67,67);x.fillText(String(mx),67,67);return RKIC[key]=c.toDataURL()}if(RKIC[L])return RKIC[L];const g=(L/3)|0,t=L%3,c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');
+function rankIcon(L,mx){if(L===33&&!mx)mx=-1;if(mx){const key='m'+mx;if(RKIC[key])return RKIC[key];const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');const st=(cx,cy,r)=>{x.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.42:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}x.closePath();x.fill()};x.fillStyle='#2e0f5e';x.strokeStyle='#7a2cff';x.lineWidth=3;x.beginPath();x.roundRect(3,3,66,66,12);x.fill();x.stroke();x.strokeStyle='rgba(122,44,255,.75)';x.lineWidth=2;x.beginPath();x.arc(36,36,28,0,6.283);x.stroke();x.fillStyle='#c58bff';st(36,18,9);st(18,30,9);st(54,30,9);st(24,52,9);st(48,52,9);st(36,37,10);x.textAlign='right';x.fillStyle='#fff';x.strokeStyle='#1a0838';x.lineWidth=3;x.font='bold 14px monospace';if(mx>0){x.strokeText(String(mx),67,67);x.fillText(String(mx),67,67)}return RKIC[key]=c.toDataURL()}if(RKIC[L])return RKIC[L];const g=(L/3)|0,t=L%3,c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');
  const GOLD='#e0c94a',DK='#2d3a1c';
  x.fillStyle=g>=10?'#2a1a05':g===9?'#3a1620':DK;x.strokeStyle=g>=10?'#ffd84d':g===9?'#ff4d6a':'#6f8a3a';x.lineWidth=3;x.beginPath();x.roundRect(3,3,66,66,12);x.fill();x.stroke();
  x.strokeStyle=GOLD;x.fillStyle=GOLD;x.lineCap='round';x.lineJoin='round';
@@ -677,7 +677,7 @@ const SKX={pack:'#1d1d27',boots:'#0d0d14',gloves:'#15151d',goggles:'#a64ca6',gea
 function cleanSk(k,d){const o={};for(const x in SKX)o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:undefined;for(const x of ['body','vest','helm','tone','gun','pants'])o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:d[x];o.mask=k&&k.mask>=1&&k.mask<=3?k.mask|0:0;return o}
 function netAdd(pr){
  const g=G,i=pr.info||{},op=clamp(i.op|0,0,OPS.length-1),pri=WPN[i.pri]&&!WPN[i.pri].sec&&!WPN[i.pri].melee?i.pri:'rifle',sec=WPN[i.sec]&&WPN[i.sec].sec?i.sec:'pistol';
- const p=newPlayer(pr.team,false,op,pri,sec,String(pr.name||'PLAYER').slice(0,14),g.ps.length);p.net=pr.id;p.bd=clamp((i.bd|0)-1,-1,30);p.gt=GRENS[i.gt]?i.gt:'frag';p.sk=cleanSk(i.sk,p.sk);p.w[2].k=MELS.includes(i.mel)?i.mel:'knife';p.w[2].ammo=WPN[p.w[2].k].mag||0;p.dead=0;p.inv=0;p._ik=JSON.stringify(pr.info||null);p.x=p.y=-5000;p.nx=null;
+ const p=newPlayer(pr.team,false,op,pri,sec,String(pr.name||'PLAYER').slice(0,14),g.ps.length);p.net=pr.id;p.bd=clamp((i.bd|0)-1,-1,33);p.gt=GRENS[i.gt]?i.gt:'frag';p.sk=cleanSk(i.sk,p.sk);p.w[2].k=MELS.includes(i.mel)?i.mel:'knife';p.w[2].ammo=WPN[p.w[2].k].mag||0;p.dead=0;p.inv=0;p._ik=JSON.stringify(pr.info||null);p.x=p.y=-5000;p.nx=null;
  if(g.mode==='gg'){p.lad=(g.net.lad&&g.net.lad[pr.id])|0;setWeapon(p,LAD[Math.min(p.lad,LAD.length-1)])}
  g.ps.push(p);p.mesh=pmodel(p);MAPG.add(p.mesh);g.net.rem[pr.id]=p;return p}
 function netDel(p){if(G.mode==='gg'){(G.net.lad=G.net.lad||{})[p.net]=p.lad}if(p.mesh)MAPG.remove(p.mesh);G.ps=G.ps.filter(q=>q!==p);delete G.net.rem[p.net]}
