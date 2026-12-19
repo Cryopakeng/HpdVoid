@@ -38,6 +38,7 @@ button.sm{font:inherit;font-size:12px;padding:6px 12px;background:#241346;color:
 button.buy{font:inherit;font-size:12px;margin-top:6px;padding:6px 10px;background:#ffd84d;color:#1a1033;border:0;border-radius:6px;cursor:pointer;font-weight:700}
 button.buy[disabled]{background:#3a2a6b;color:#9a90c0;cursor:not-allowed}
 #back{position:fixed;top:8px;left:8px;z-index:7}
+.rnk .rowl{display:flex;justify-content:space-between;gap:14px;max-width:520px;padding:3px 0}
 .help{font-size:11px;opacity:.65;margin-top:12px;line-height:1.6}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #2a1c4d;font-size:13px}
 .srow input[type=range]{width:200px;max-width:50vw}
@@ -512,7 +513,7 @@ function paneHTML(){
    +'<div class="rowl"><span>Map</span><b>'+(C.mode==='br'?BRMAP.name:MAPS[C.map].name)+'</b></div><div class="rowl"><span>Bots</span><b>'+DIFF[C.dif].n+'</b></div><div class="rowl"><span>Target</span><b>'+(tg?tg+' '+mo.unit:'UNLIMITED')+'</b></div>'
    +'<div class="ttl">LOADOUT</div><div class="rowl"><span>Operative</span><b>'+OPS[C.op].name+'</b></div>'+(C.mode==='gg'||C.mode==='br'?'<div class="rowl"><span>Weapons</span><b>'+(C.mode==='br'?'Loot them':'Gun Game ladder')+'</b></div>':'<div class="rowl"><span>Primary</span><b>'+wn(C.pri)+'</b></div><div class="rowl"><span>Sidearm</span><b>'+wn(C.sec)+'</b></div>')+'<div class="rowl"><span>Melee</span><b>'+melN+'</b></div>'
    +'<button class="go" data-a="deploy">DEPLOY</button><button class="go alt" data-a="tab" data-v="squad" style="margin-top:8px">SQUAD'+(SQ?' ('+SQ.c.peers.length+'/4)':'')+'</button><button class="go alt" data-a="tab" data-v="online" style="margin-top:8px">ONLINE SERVERS</button><button class="go alt" data-a="tut" style="margin-top:8px">TUTORIAL'+(SV.tut?'':' (NEW)')+'</button><div class="tip">TIP: '+TIPS[TIPN%TIPS.length]+'</div></div></div>'}
-else if(TAB==='squad')h+=squadHTML();
+else if(TAB==='squad'){h+=squadHTML()+rkHTML();rkLoad()}
  else if(TAB==='ranks')h+=ranksHTML();
  else if(TAB==='miss')h+=missHTML();
  else if(TAB==='camp')h+=campHTML();
@@ -1086,6 +1087,9 @@ function act1(a,v){
  else if(a==='reset'){if(confirm('Reset credits, unlocks, skins and settings on this device?')){const d=defSave();for(const k in d){if(typeof d[k]==='object'&&!Array.isArray(d[k])){for(const x in SV[k])delete SV[k][x];Object.assign(SV[k],d[k])}else SV[k]=d[k]}applySet();pvSkin()}}
  else if(a==='go'){save();start();return}
  else if(a==='deploy'){deployChoice();return}
+ else if(a==='rkplay'){rkPlay();return}
+ else if(a==='clcreate'||a==='cljoin'){clDo(a==='clcreate'?'/clan/create':'/clan/join',($('clIn')||{}).value||'');return}
+ else if(a==='clleave'){if(confirm('Leave your clan?'))clDo('/clan/leave','');return}
  else if(a==='sqnew'){sqJoin(newCode());SQADD=true;return}
  else if(a==='sqjoin'){sqJoin($('sqIn')?$('sqIn').value:'');return}
  else if(a==='sqleave'){sqLeave();SQMSG='You left the squad.'}
@@ -1331,6 +1335,7 @@ function hurt(t,d,by,k,fn){
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
  const rk0=rankOf(SV.xp),xpg=matchXp(pl,win),dm=G.online?1:(G.dcr||1),earn=G.pp?Math.max(10,Math.round((pl.kills*12+(G.wcl||0)*60-pl.deaths*5)*rk0.mult*dm)):Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult*dm);SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{if(G.camp)campEnd(win,pl);msEv('match');if(win){msEv('win');msEv('win_'+G.mode);if(pl.deaths===0)msEv('flaw')}if(G.mode==='sv'&&!G.pp)msEv('wave',G.wave);if(G.pp)msEv('ppw',G.wcl||0);if(G.mode==='br'&&(win||(pl.place||99)<=3))msEv('brtop')}catch(e){}try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
+ if(G.ranked&&!G.online&&acct().t){apiPost('/ranked/report',{win:!!win,dif:G.rkDif|0}).then(j=>{if(j&&j.ok){RNK.me=j;quitToast('RANKED '+(j.delta>=0?'+':'')+j.delta,tierOf(j.rating)[0]+' '+j.rating);rkLoad(true)}else quitToast('RANKED NOT SAVED',(j&&j.error)||'Try again later.')}).catch(()=>{})}
  $('resT').textContent=win?'VICTORY':'DEFEAT';$('resT').style.color=win?'#7dff9a':'#ff4d6a';
  let sub=G.mode==='br'?'PLACE #'+(win?1:(pl.place||G.ps.length))+' of '+G.ps.length+' &middot; '+pl.kills+' kills':G.pp?(G.wcl||0)+' WAVES SURVIVED &middot; '+pl.kills+' kills &middot; '+pl.deaths+' deaths':G.mode==='sv'?'WAVE '+(G.target>0?Math.min(G.wave,G.target)+' / '+G.target:G.wave):G.mode==='gg'?'LEVEL '+Math.min(pl.lad+1,LAD.length)+' / '+LAD.length:G.mode==='ffa'?'You scored '+G.score[0]+' kills':G.score[0]+' - '+G.score[1];
  let h='<div class="sub" style="opacity:.8;margin:4px 0">'+(G.pp?MODES.pp.n:MODES[G.mode].n)+' &middot; '+sub+' &middot; <b style="color:#ffd84d">+'+earn+' credits'+(dm!==1?' (difficulty x'+dm+')':'')+'</b> &middot; <b style="color:#37e6ff">+'+xpg+' XP</b></div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><img src="'+rIc(rk1)+'" style="height:44px" alt=""><div style="text-align:left"><b>'+rk1.n+'</b>'+(rk1.L>rk0.L?' <b style="color:#7dff9a">RANK UP!</b>':'')+'<div class="xp" style="width:160px"><i style="width:'+Math.round(rk1.p*100)+'%"></i></div></div></div><table><tr><th>PLAYER</th><th>K</th><th>D</th></tr>';
@@ -1830,6 +1835,33 @@ function armoryHTML(k){if(!WPN[k]||WPN[k].melee)return '';const n=SV.wk[k]||0,g=
  return '<div class="card"><b>'+WPN[k].n+'</b><i>'+n+' kills</i><div class="st">Camo</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+CAMOS.map((c,i)=>{const ok=n>=c[1];return '<button class="buy" style="width:auto;padding:5px 9px;'+(a.camo===i?'outline:2px solid #fff;':'')+(ok?'':'opacity:.4;')+'" '+(ok?'data-a="camo" data-v="'+k+'|'+i+'"':'disabled')+'>'+(c[2]?'<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+c[2]+';margin-right:4px"></span>':'')+c[0]+(ok?'':' ('+c[1]+')')+'</button>'}).join('')+'</div><div class="st" style="margin-top:8px">Attachments</div>'+Object.keys(ATTS).map(t=>{const ok=n>=ATTS[t][1];return '<div style="margin:4px 0"><button class="buy" style="width:auto;padding:5px 9px;'+(a[t]?'outline:2px solid #7dff9a;':'')+(ok?'':'opacity:.4;')+'" '+(ok?'data-a="att" data-v="'+k+'|'+t+'"':'disabled')+'>'+ATTS[t][0]+(ok?(a[t]?' ON':' OFF'):' ('+ATTS[t][1]+' kills)')+'</button> <small style="opacity:.75">'+ATTS[t][2]+'</small></div>'}).join('')+'</div>'}
 const PACKDEF={supers:{n:'Super Powers Pack',ic:'⚡',pr:500,d:'Unlocks the SUPER HEROES game mode and 9 super powers (Super Powers tab).'},ww1:{n:'WWI Guns Pack',ic:'🪖',pr:400,d:'9 First World War guns.'},ww2:{n:'WWII Guns Pack',ic:'🎖',pr:400,d:'10 Second World War guns.'},cold:{n:'Cold War Guns Pack',ic:'☭',pr:400,d:'12 Cold War guns.'},gren:{n:'Extra Grenades Pack',ic:'💣',pr:400,d:'Cluster Bomb, Impact, Gas and Concussion grenades.'},ops:{n:'Extra Operatives Pack',ic:'🧑‍🚀',pr:400,d:'Scout, Tank, Gunsmith, Vampire and Grenadier.'},perks:{n:'Extra Perks Pack',ic:'✨',pr:400,d:'Bloodlust, Thick Skin, Field Medic and Bandolier.'}};
 const apiPost=(path,body)=>{const a=acct();if(!a.t)return Promise.reject('Sign in on the Void Games home page (hpdvoid.com) first.');return fetch(APIB+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.t},body:JSON.stringify(body)}).then(r=>r.json())};
+const RNK={me:null,top:null,clan:null,ctop:null,msg:'',t:0};
+const TIERS=[['BRONZE',0,'#c98a5a'],['SILVER',1000,'#cfd8e3'],['GOLD',1200,'#ffd84d'],['PLATINUM',1400,'#5eead4'],['DIAMOND',1600,'#6ab7ff'],['VOID',1800,'#b36bff']];
+const tierOf=r=>{let t=TIERS[0];for(const x of TIERS)if(r>=x[1])t=x;return t};
+const apiGet=(path,auth)=>{const a=acct(),h={};if(auth){if(!a.t)return Promise.resolve(null);h.Authorization='Bearer '+a.t}return fetch(APIB+path,{headers:h}).then(r=>r.json()).catch(()=>null)};
+function rkLoad(force){if(!force&&Date.now()-RNK.t<30000)return;RNK.t=Date.now();
+ Promise.all([apiGet('/ranked/me',1),apiGet('/ranked/top'),apiGet('/clan/me',1),apiGet('/clan/top')]).then(r=>{RNK.me=r[0]&&r[0].ok?r[0]:null;RNK.top=r[1]&&r[1].ok?r[1]:null;RNK.clan=r[2]&&r[2].ok?r[2]:null;RNK.ctop=r[3]&&r[3].ok?r[3]:null;if(TAB==='squad'&&!(G&&G.run))renderMenu()})}
+function rkHTML(){return '<div class="rnk">'+rkHTML0()+'</div>'}
+function rkHTML0(){
+ const a=acct(),me=RNK.me,tr=me?tierOf(me.rating):TIERS[0];
+ let h='<div class="h2" style="margin-top:22px">RANKED SEASON'+(me?' '+String(me.season).slice(0,4)+'-'+String(me.season).slice(4):'')+'</div>';
+ if(!a.t)h+='<div class="help">Sign in on the Void Games home page (hpdvoid.com) to play ranked and join a clan.</div>';
+ else{
+  h+='<div class="rowl"><span>Your tier</span><b style="color:'+tr[2]+'">'+tr[0]+' &nbsp; '+(me?me.rating:'...')+'</b></div><div class="rowl"><span>Season record</span><b>'+(me?me.w+' W / '+me.l+' L':'...')+'</b></div>'
+   +'<div style="margin:10px 0"><button class="go" data-a="rkplay">PLAY RANKED</button></div><div class="help">Ranked is a Team Deathmatch vs Hard or Elite bots (Elite above 1300). Win: +10 to +34 rating by difficulty, loss: -14. The ladder resets every month.</div>'}
+ if(RNK.msg)h+='<div class="help" style="color:#ffd84d;opacity:1">'+escH(RNK.msg)+'</div>';
+ h+='<div class="h2" style="margin-top:16px">TOP PLAYERS</div>';
+ h+=(RNK.top&&RNK.top.top.length?RNK.top.top.slice(0,10).map((p,i)=>'<div class="rowl"><span>'+(i+1)+'. '+escH(p.name)+'</span><b style="color:'+tierOf(p.rating)[2]+'">'+p.rating+'</b></div>').join(''):'<div class="help">No ranked games played this season yet.</div>');
+ h+='<div class="h2" style="margin-top:22px">CLAN</div>';
+ if(a.t){
+  if(RNK.clan&&RNK.clan.clan){const c=RNK.clan.clan;h+='<div class="rowl"><span>Your clan</span><b>'+escH(c.name)+(c.owner?' (leader)':'')+'</b></div>'+c.members.slice(0,12).map(m=>'<div class="rowl"><span>&nbsp;&nbsp;'+escH(m.name)+'</span><b>'+m.rating+'</b></div>').join('')+'<div style="margin:10px 0"><button class="go alt" data-a="clleave">LEAVE CLAN</button></div>'}
+  else h+='<div class="help">Clans share a season ranking: a clan scores the combined rating gain of its members. Up to 30 members.</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><input class="sqin" id="clIn" maxlength="20" placeholder="CLAN NAME" autocomplete="off" spellcheck="false" style="width:180px"><button class="go" data-a="clcreate">CREATE</button><button class="go alt" data-a="cljoin">JOIN</button></div>'}
+ h+='<div class="h2" style="margin-top:16px">TOP CLANS</div>';
+ h+=(RNK.ctop&&RNK.ctop.top.length?RNK.ctop.top.slice(0,10).map((c,i)=>'<div class="rowl"><span>'+(i+1)+'. '+escH(c.name)+' <small style="opacity:.6">'+c.members+' members, '+c.wins+' wins</small></span><b>'+(c.pts>=0?'+':'')+c.pts+'</b></div>').join(''):'<div class="help">No clans yet. Create the first one.</div>');
+ return h}
+function clDo(path,name){apiPost(path,{name}).then(j=>{RNK.msg=j&&j.ok?'Done.':((j&&j.error)||'Failed.');rkLoad(true);renderMenu()}).catch(e=>{RNK.msg=String(e);renderMenu()})}
+function rkPlay(){if(!acct().t){quitToast('SIGN IN','Sign in on hpdvoid.com first.');return}
+ const r=RNK.me?RNK.me.rating:1000;C.mode='tdm';C.dif=r>=1300?3:2;C.map=Math.floor(Math.random()*ONMAPS);C.tgt=1;start();G.ranked=1;G.rkDif=C.dif}
 function openCredits(){if(G&&G.run)return;const old=document.getElementById('crmod');if(old)old.parentNode.removeChild(old);const o=document.createElement('div');o.id='crmod';o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(5,2,15,.8);display:flex;align-items:center;justify-content:center;padding:16px';const shut=()=>{if(o.parentNode)o.parentNode.removeChild(o)};
  o.innerHTML='<div style="background:#150a2e;border:2px solid #7a2cff;border-radius:14px;padding:20px;width:min(420px,94vw);color:#cfe;font-family:monospace"><div style="font-size:18px;font-weight:900;color:#ffd84d;letter-spacing:2px">'+svgIc('credit','#ffd84d')+' BUY CREDITS</div><div style="margin:8px 0;font-size:13px">Trade your hub <b>V Coins</b> for credits: <b>10 V Coins = 50 credits</b>.</div><div style="font-size:14px">V Coins: <b id="crvc">...</b> &nbsp; Credits: <b id="crcr">'+SV.cr.toLocaleString()+'</b></div><div id="crbtns" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"></div><div style="display:flex;gap:8px;align-items:center"><input id="cramt" type="number" min="10" step="10" value="10" style="flex:1;padding:8px;background:#0b0618;color:#fff;border:1px solid #7a2cff;border-radius:8px;font:14px monospace"><span id="crprev" style="font-size:13px"></span></div><div id="crmsg" style="min-height:18px;margin:8px 0;font-size:13px;color:#ffb0b0"></div><div style="display:flex;gap:8px"><button class="go" id="crgo" style="flex:1">BUY</button><button class="go alt" id="crx" style="flex:1">CLOSE</button></div></div>';
  document.body.appendChild(o);const $$=i=>o.querySelector('#'+i),prev=()=>{const v=parseInt($$('cramt').value,10)||0;$$('crprev').textContent='= '+(v*5).toLocaleString()+' credits'};

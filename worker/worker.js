@@ -413,6 +413,77 @@ export default {
       return json({ ok: true, got: 50, coins: bal });
     }
 
+    // ---- seasonal ranked ladder + clans ----
+    if (u.pathname.startsWith('/ranked/') || u.pathname.startsWith('/clan/')) {
+      const season = (() => { const d = new Date(); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; })();
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS ranked (user_id INTEGER NOT NULL, season INTEGER NOT NULL, rating INTEGER NOT NULL DEFAULT 1000, w INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, season))').run();
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS clans (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, owner INTEGER NOT NULL, created INTEGER NOT NULL)').run();
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS clan_members (user_id INTEGER PRIMARY KEY, clan_id INTEGER NOT NULL, joined INTEGER NOT NULL)').run();
+      const rowOf = async (id) => (await env.DB.prepare('SELECT rating, w, l FROM ranked WHERE user_id = ? AND season = ?').bind(id, season).first()) || { rating: 1000, w: 0, l: 0 };
+      if (u.pathname === '/ranked/top' && req.method === 'GET') {
+        const r = await env.DB.prepare('SELECT u.username AS name, r.rating, r.w, r.l FROM ranked r JOIN users u ON u.id = r.user_id WHERE r.season = ? ORDER BY r.rating DESC LIMIT 25').bind(season).all();
+        return json({ ok: true, season, top: r.results || [] });
+      }
+      if (u.pathname === '/clan/top' && req.method === 'GET') {
+        const r = await env.DB.prepare('SELECT c.name AS name, COUNT(m.user_id) AS members, COALESCE(SUM(rk.w), 0) AS wins, COALESCE(SUM(rk.rating - 1000), 0) AS pts FROM clans c JOIN clan_members m ON m.clan_id = c.id LEFT JOIN ranked rk ON rk.user_id = m.user_id AND rk.season = ? GROUP BY c.id ORDER BY pts DESC, wins DESC LIMIT 25').bind(season).all();
+        return json({ ok: true, season, top: r.results || [] });
+      }
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      const myClan = async () => await env.DB.prepare('SELECT c.id, c.name, c.owner FROM clan_members m JOIN clans c ON c.id = m.clan_id WHERE m.user_id = ?').bind(t.id).first();
+      if (u.pathname === '/ranked/me' && req.method === 'GET') return json({ ok: true, season, ...(await rowOf(t.id)) });
+      if (u.pathname === '/ranked/report' && req.method === 'POST') {
+        { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        if (await tooMany(env, 'rk:' + t.id, 40, 36e5)) return json({ error: 'Too many ranked games this hour.' }, 429);
+        await note(env, 'rk:' + t.id);
+        const dif = Math.max(0, Math.min(3, Number(b.dif) | 0)), win = !!b.win;
+        const cur = await rowOf(t.id);
+        const delta = win ? 10 + 8 * dif : -14;
+        const nr = Math.max(0, Math.min(4000, cur.rating + delta));
+        await env.DB.prepare('INSERT INTO ranked (user_id, season, rating, w, l) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET rating = ?, w = w + ?, l = l + ?').bind(t.id, season, nr, win ? 1 : 0, win ? 0 : 1, nr, win ? 1 : 0, win ? 0 : 1).run();
+        return json({ ok: true, season, delta: nr - cur.rating, ...(await rowOf(t.id)) });
+      }
+      if (u.pathname === '/clan/me' && req.method === 'GET') {
+        const c = await myClan();
+        if (!c) return json({ ok: true, clan: null });
+        const m = await env.DB.prepare('SELECT u.username AS name, COALESCE(rk.rating, 1000) AS rating FROM clan_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN ranked rk ON rk.user_id = cm.user_id AND rk.season = ? WHERE cm.clan_id = ? ORDER BY rating DESC LIMIT 50').bind(season, c.id).all();
+        return json({ ok: true, clan: { name: c.name, owner: c.owner === t.id, members: m.results || [] } });
+      }
+      if (req.method !== 'POST') return json({ error: 'Not found.' }, 404);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      if (await tooMany(env, 'cl:' + t.id, 30, 36e5)) return json({ error: 'Too many tries. Try again later.' }, 429);
+      await note(env, 'cl:' + t.id);
+      if (u.pathname === '/clan/create') {
+        const name = String(b.name || '').trim();
+        if (!/^[A-Za-z0-9 _-]{3,20}$/.test(name)) return json({ error: 'Clan names are 3-20 letters, numbers, spaces, - or _.' }, 400);
+        if (await myClan()) return json({ error: 'Leave your current clan first.' }, 409);
+        const ins = await env.DB.prepare('INSERT OR IGNORE INTO clans (name, owner, created) VALUES (?, ?, ?)').bind(name, t.id, Date.now()).run();
+        if (!ins.meta.changes) return json({ error: 'That clan name is taken.' }, 409);
+        const c = await env.DB.prepare('SELECT id FROM clans WHERE name = ?').bind(name).first();
+        await env.DB.prepare('INSERT OR REPLACE INTO clan_members (user_id, clan_id, joined) VALUES (?, ?, ?)').bind(t.id, c.id, Date.now()).run();
+        return json({ ok: true });
+      }
+      if (u.pathname === '/clan/join') {
+        const c = await env.DB.prepare('SELECT id FROM clans WHERE name = ?').bind(String(b.name || '').trim()).first();
+        if (!c) return json({ error: 'No clan with that name.' }, 404);
+        if (await myClan()) return json({ error: 'Leave your current clan first.' }, 409);
+        const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM clan_members WHERE clan_id = ?').bind(c.id).first()).n;
+        if (n >= 30) return json({ error: 'That clan is full (30 members).' }, 400);
+        await env.DB.prepare('INSERT OR REPLACE INTO clan_members (user_id, clan_id, joined) VALUES (?, ?, ?)').bind(t.id, c.id, Date.now()).run();
+        return json({ ok: true });
+      }
+      if (u.pathname === '/clan/leave') {
+        const c = await myClan();
+        if (!c) return json({ ok: true });
+        await env.DB.prepare('DELETE FROM clan_members WHERE user_id = ?').bind(t.id).run();
+        const left = (await env.DB.prepare('SELECT user_id FROM clan_members WHERE clan_id = ? ORDER BY joined LIMIT 1').bind(c.id).first());
+        if (!left) await env.DB.prepare('DELETE FROM clans WHERE id = ?').bind(c.id).run();
+        else if (c.owner === t.id) await env.DB.prepare('UPDATE clans SET owner = ? WHERE id = ?').bind(left.user_id, c.id).run();
+        return json({ ok: true });
+      }
+      return json({ error: 'Not found.' }, 404);
+    }
+
     // ---- content packs: buy with V Coins, unlock game content ----
     if (u.pathname === '/packs/state' || u.pathname === '/packs/buy') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
