@@ -974,8 +974,11 @@ function reload(p){const w=p.w[p.cur],S2=WPN[w.k];if((S2.melee&&!S2.eknife)||p.l
 const ACH=id=>{try{VGAch.unlock(id)}catch(e){}};
 const ENK=['arcpistol','sparker','blaster','plasma','stormcaller','railgun','tesla','eknife','elec'];
 function achEnd(win,pl){if(rankOf(SV.xp).L>=32)ACH('salute');if(SV.st.k>=100)ACH('kills100');if(SV.st.k>=1000)ACH('kills1000');if(!win)return;const m=G.mode;if(m==='tdm')ACH('win_tdm');if(m==='ffa')ACH('win_ffa');if(m==='gg')ACH('win_gg');if(m==='sv')ACH('win_sv');if(m==='br')ACH('win_br');if(pl.deaths===0)ACH('flawless');if(G.online)ACH('online_win');if(G.M.air)ACH('air_win');if(G.M.nav)ACH('navy_win')}
+function bombShield(t){return !!(t&&(t.isP?(G.lp&&G.lp.ph==='bomb'):(t.bl&&t.bl.ph==='bomb')))}
+function shieldStep(g){const on=g.lp&&g.lp.ph==='bomb'&&g.pl.dead<=0;if(!g.shm&&on){g.shm=new THREE.Mesh(new THREE.SphereGeometry(1.5,20,14),new THREE.MeshBasicMaterial({color:0x37e6ff,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));MAPG.add(g.shm)}if(g.shm){g.shm.visible=!!on;if(on){g.shm.position.set(g.pl.x*K,1.0+(g.pl.z||0),g.pl.y*K);g.shm.scale.setScalar(1+Math.sin(g.t*6)*.04)}}}
 function hurt(t,d,by,k,fn){
  if(G.vote)return;
+ if(d>0&&bombShield(t)){if(t.isP&&!(G.shT>0)){G.shT=.5;snd(900,.06,'triangle',.05,-200)}return}
  if(by&&by.dmgM)d*=by.dmgM;
  if(by&&by.isP&&t&&t.team!==by.team&&d>0&&WPN[k]&&!WPN[k].wall&&!WPN[k].blast&&!WPN[k].melee&&!G.online&&!los(by.x,by.y,t.x,t.y))ACH('wallshot');
  if(t.bl&&t.bl.ally&&d>0)d*=.25;
@@ -1145,7 +1148,7 @@ function lapHud(g,pl){
   ctx.fillStyle='#ff8a9a';ctx.font='bold 16px monospace';ctx.fillText('[1] SEND A BOMB',W/2-bw/2-2,H*.34+62);ctx.font='11px monospace';ctx.fillStyle='#fff';ctx.fillText('steer it onto the enemy',W/2-bw/2-2,H*.34+82);
   ctx.fillStyle=cd?'#888':'#37e6ff';ctx.font='bold 16px monospace';ctx.fillText('[2] SABOTAGE',W/2+bw/2+2,H*.34+62);ctx.font='11px monospace';ctx.fillStyle=cd?'#ff8a9a':'#fff';ctx.fillText(cd?'ready in '+Math.floor(g.sab[pl.team]/60)+':'+String(Math.ceil(g.sab[pl.team])%60).padStart(2,'0'):'enemy minimap + UAV off 2:00',W/2+bw/2+2,H*.34+82)}
  else if(L&&L.ph==='type'){const u=clamp((L.t-.8)/3,0,1);ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(W/2-130,H*.72,260,40);ctx.fillStyle='#37e6ff';ctx.font='bold 13px monospace';ctx.fillText(L.t<.8?'GRABBING LAPTOP...':(L.mode==='sab'?'HACKING ENEMY NETWORK ':'UPLOADING COORDINATES ')+Math.round(u*100)+'%',W/2,H*.72+16);ctx.fillStyle='#16283a';ctx.fillRect(W/2-110,H*.72+24,220,8);ctx.fillStyle='#37e6ff';ctx.fillRect(W/2-110,H*.72+24,220*u,8)}
- else if(L&&L.ph==='bomb'){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W/2-170,H-70,340,44);ctx.fillStyle='#ffd84d';ctx.font='bold 14px monospace';ctx.fillText('BOMB: steer with '+kn('fwd')+' '+kn('left')+' '+kn('back')+' '+kn('right')+' / arrows',W/2,H-50);ctx.fillStyle='#ff8a9a';ctx.fillText('ALTITUDE '+Math.max(0,Math.round(L.b.z*3))+' m',W/2,H-32);
+ else if(L&&L.ph==='bomb'){ctx.fillStyle='rgba(55,230,255,.13)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(55,230,255,.6)';ctx.lineWidth=6;ctx.strokeRect(3,3,W-6,H-6);ctx.fillStyle='#37e6ff';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('SHIELD ACTIVE: you cannot be hurt until the bomb explodes',W/2,H-82);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W/2-170,H-70,340,44);ctx.fillStyle='#ffd84d';ctx.font='bold 14px monospace';ctx.fillText('BOMB: steer with '+kn('fwd')+' '+kn('left')+' '+kn('back')+' '+kn('right')+' / arrows',W/2,H-50);ctx.fillStyle='#ff8a9a';ctx.fillText('ALTITUDE '+Math.max(0,Math.round(L.b.z*3))+' m',W/2,H-32);
   ctx.strokeStyle='rgba(255,77,106,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(W/2,H/2,26,0,6.283);ctx.moveTo(W/2-36,H/2);ctx.lineTo(W/2+36,H/2);ctx.moveTo(W/2,H/2-36);ctx.lineTo(W/2,H/2+36);ctx.stroke()}
  else if(g.lap&&!pl.dead){const dx=g.lap.x-pl.x,dy=g.lap.y-pl.y,d=Math.hypot(dx,dy),fw=(dx*Math.cos(yaw)+dy*Math.sin(yaw))/(d||1),rt=(-dx*Math.sin(yaw)+dy*Math.cos(yaw))/(d||1),a=Math.atan2(rt,fw);
   ctx.save();ctx.translate(W/2,H*.13+46);ctx.rotate(a);ctx.fillStyle='#37e6ff';ctx.beginPath();ctx.moveTo(0,-26);ctx.lineTo(-9,-12);ctx.lineTo(9,-12);ctx.closePath();ctx.fill();ctx.restore();ctx.fillStyle='#37e6ff';ctx.font='11px monospace';ctx.fillText('LAPTOP '+Math.round(d*K)+'m',W/2,H*.13+66)}
@@ -1193,7 +1196,7 @@ function limb(arm,hand,sx,sy,sz,base){const hp=hand.position,dx=sx-hp.x,dy=sy-hp
 function spawnEnemy(){const g=G,p=mkBot(1,'HOSTILE '+(++g.hn||(g.hn=1)),g.hn,'sv');p.maxhp=p.hp=Math.round(p.maxhp*(1+g.wave*.07));g.ps.push(p);p.mesh=pmodel(p);MAPG.add(p.mesh);spawn(p)}
 
 function step(dt){
- const g=G,pl=g.pl;g.t+=dt;
+ const g=G,pl=g.pl;g.t+=dt;if(g.shT>0)g.shT-=dt;shieldStep(g);
  if(g.ctf&&!g.over)ctfStep(g,dt);
  g.rc-=dt;if(g.rc<=0){g.rc=.05;g.rec.push({e:g.ps.map(p=>({p,x:p.x,y:p.y,ang:p.ang,z:p.z,cr:p.cr,al:p.dead<=0?1:0,sh:p.w[2].k==='shield'&&p.cur===2,wk:p.w[p.cur].k,pk:p.w[0].k,sc:p.w[1].k,mk:p.w[2].k,cur:p.cur,stabT:p.stabT,fl:p.fl,flinch:p.flinch,rel:p.rel,sl:p.slide})),bl:g.bl.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,vz:b.vz,y3:b.y3,z:b.z,h:b.h,k:b.k,blast:b.blast,off:b.off,age:b.age})),gr:g.gr.map(q=>({x:q.x,y:q.y,z:q.z,vx:q.vx,vy:q.vy,vz:q.vz,t:q.t})),bm:g.fx.filter(f=>f.k==='boom').map(f=>({x:f.x,y:f.y,t:f.t,rr:f.rr}))});if(g.rec.length>60)g.rec.shift()}
  if(g.kc){g.kc.t+=dt;if(pl.dead<=0)g.kc=null}
