@@ -240,7 +240,7 @@ function nearBoat(p){const M=G.M;if(!M.nav||!p.sw||p.dep>2)return -1;for(let i=0
 function nearSub(p){const M=G.M;if(!M.nav||!p.sw||p.dep<2.2)return -1;for(let i=0;i<M.sb.length;i++)if(inR(p.x,p.y,M.sb[i],50))return i;return -1}
 function hatchOf(i){const r=G.M.rm[i];return[r[0]+r[2]-35,r[1]+r[3]/2]}
 const ZPH=[{w:55,s:55,r:1760,d:2},{w:40,s:42,r:1150,d:4},{w:34,s:36,r:700,d:6},{w:28,s:30,r:370,d:9},{w:22,s:24,r:145,d:14},{w:12,s:16,r:0,d:22}];
-const DIFF=[{n:'EASY',aim:.35,react:.55,spd:.85,cr:.75},{n:'NORMAL',aim:.2,react:.3,spd:1,cr:1},{n:'HARD',aim:.09,react:.15,spd:1.1,cr:1.5}];
+const DIFF=[{n:'EASY',aim:.35,react:.55,spd:.85,cr:.75},{n:'NORMAL',aim:.2,react:.3,spd:1,cr:1},{n:'HARD',aim:.09,react:.15,spd:1.1,cr:1.5},{n:'INSANE',aim:.025,react:.07,spd:1.2,cr:2.25}],DRK=[[0,9],[6,18],[14,27],[24,32]];
 const MODES={
  tdm:{n:'TEAM DEATHMATCH',d:'4 v 4. First team to the kill target wins.',tg:[15,25,40,0],unit:'KILLS'},
  ffa:{n:'FREE FOR ALL',d:'Everyone for themselves. 8 players, first to the target.',tg:[10,15,25,0],unit:'KILLS'},
@@ -397,7 +397,7 @@ function paneHTML(){
   h+=statStrip()+'<div class="play"><div>';
   h+='<div class="h2">GAME MODE</div><div class="grid">'+Object.keys(MODES).map(k=>card('mode',k,C.mode===k,'<div class="mc"><span class="mi">'+MODEIC[k]+'</span><div><b>'+MODES[k].n+'</b><i>'+MODES[k].d+'</i></div></div>','mode')).join('')+'</div>';
   h+='<div class="h2">MAP</div><div class="grid">'+MAPS.map((m,i)=>card('map',i,C.map===i,'<img src="'+mapImg(i)+'" alt=""><b>'+m.name+'</b>','mapc')).join('')+'</div>';
-  h+='<div class="h2">BOT DIFFICULTY</div><div class="grid">'+DIFF.map((d,i)=>card('dif',i,C.dif===i,'<b>'+d.n+'</b><i>Credits x'+d.cr+'</i>')).join('')+'</div>';
+  h+='<div class="h2">BOT DIFFICULTY</div><div class="grid">'+DIFF.map((d,i)=>card('dif',i,C.dif===i,'<b>'+d.n+'</b><i>Credits x'+d.cr+' · bot ranks '+rkName(DRK[i][0])+' to '+rkName(DRK[i][1])+'</i>')).join('')+'</div>';
   if(mo.tg.length>1)h+='<div class="h2">TARGET ('+mo.unit+')</div><div class="grid tgg">'+mo.tg.map((t,i)=>card('tgt',i,C.tgt===i,'<b>'+(t?t+' '+mo.unit:'UNLIMITED')+'</b>'+(t?'':'<i>No limit</i>'))).join('')+'</div>';
   h+='<details class="ctl"><summary>CONTROLS</summary><div class="help">WASD move (rebind in Settings) · mouse look · click fire · right-click aim (heavy stab with the knife) · R reload · 1/2/3 (3 = melee: knife or riot shield), Q, wheel or middle mouse to switch weapon · Space jump · Shift crouch (press while moving to slide) · G grenade · C Void Surge · E pick up a dropped weapon · F killstreak · V camera view · P pause</div></details></div>';
   h+='<div class="sum"><img src="'+mapImg(C.mode==='br'?'br':C.map)+'" alt=""><div class="ttl">MATCH</div><div class="big">'+mo.n+'</div>'
@@ -1290,7 +1290,7 @@ function botLoadout(){let r=Math.random()*BROLES.reduce((a,b)=>a+b.w,0),ro=BROLE
  const pl=PRIM.filter(ro.pri),pri=(pl.length?pl:PRIM)[(Math.random()*(pl.length||PRIM.length))|0],sl=ro.sec.filter(k=>WPN[k]&&WPN[k].sec),sec=(sl.length?sl:SECS)[(Math.random()*(sl.length||SECS.length))|0];
  return{role:ro.n,pri,sec,mel:ro.mel==='knife'&&Math.random()<.25?'eknife':ro.mel,perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}}
 function mkBot(team,name,idx,mode){const L=(mode==='gg'||mode==='br')?{role:'assault',pri:mode==='br'?'smg':LAD[0],sec:'pistol',mel:'knife',perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}:botLoadout();
- const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if((L.mel==='zstaff'||L.mel==='ebox')&&mode!=='gg'&&mode!=='br')p.w[2].k=L.mel;if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}p.bd=Math.floor(Math.pow(Math.random(),1.4)*31);return p}
+ const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if((L.mel==='zstaff'||L.mel==='ebox')&&mode!=='gg'&&mode!=='br')p.w[2].k=L.mel;if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}{const rr=DRK[Math.min(C.dif,3)]||DRK[1],L2=rr[0]+Math.floor(Math.pow(Math.random(),1.2)*(rr[1]-rr[0]+1)),fx=rankFx(L2);p.bd=L2;p.dmgM=fx.dmg;p.maxhp=Math.round(p.maxhp*fx.hp);p.hp=p.maxhp}return p}
 function botSwap(p,i){if(p.cur===i||p.dead>0)return;p.bsw=.8;p.cur=i;p.rel=0;p.bq=0;p.swapT=.3;p.cd=Math.max(p.cd,.35)}
 function presAI(p,dt){const g=G,pl=g.pl;let foe=null,fd=1e9;
  for(const q of g.ps){if(q.dead>0||q.team===p.team)continue;const d=dist(p.x,p.y,q.x,q.y);if(d<fd&&d<650&&los(p.x,p.y,q.x,q.y)){fd=d;foe=q}}
