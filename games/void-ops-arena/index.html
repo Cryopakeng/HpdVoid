@@ -1638,7 +1638,7 @@ function botLoadout(){let r=Math.random()*BROLES.reduce((a,b)=>a+b.w,0),ro=BROLE
  const pl=PRIM.filter(ro.pri),pri=(pl.length?pl:PRIM)[(Math.random()*(pl.length||PRIM.length))|0],sl=ro.sec.filter(k=>WPN[k]&&WPN[k].sec),sec=(sl.length?sl:SECS)[(Math.random()*(sl.length||SECS.length))|0];
  return{role:ro.n,pri,sec,mel:ro.mel==='knife'&&Math.random()<.25?'eknife':ro.mel,perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}}
 function mkBot(team,name,idx,mode){const L=(mode==='gg'||mode==='br')?{role:'assault',pri:mode==='br'?'smg':LAD[0],sec:'pistol',mel:'knife',perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}:botLoadout();
- const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if((L.mel==='zstaff'||L.mel==='ebox'||L.mel==='dpack'||L.mel==='tripwire'||L.mel==='sledge'||L.mel==='axe')&&mode!=='gg'&&mode!=='br')p.w[2].k=L.mel;if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}{const rr=DRK[Math.min(C.dif,3)]||DRK[1],L2=rr[0]+Math.floor(Math.pow(Math.random(),1.2)*(rr[1]-rr[0]+1)),fx=rankFx(L2);p.bd=L2;p.dmgM=fx.dmg;p.maxhp=Math.round(p.maxhp*fx.hp);p.hp=p.maxhp}return p}
+ const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if((L.mel==='zstaff'||L.mel==='ebox'||L.mel==='dpack'||L.mel==='tripwire'||L.mel==='sledge'||L.mel==='axe')&&mode!=='gg'&&mode!=='br')p.w[2].k=L.mel;if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}{const rr=DRK[Math.min(C.dif,3)]||DRK[1],L2=rr[0]+Math.floor(Math.pow(Math.random(),1.2)*(rr[1]-rr[0]+1)),fx=rankFx(L2);p.bd=L2;p.dmgM=fx.dmg;p.maxhp=Math.round(p.maxhp*fx.hp);p.hp=p.maxhp}{const r=Math.random();p.ai.pers=(mode==='gg'||mode==='br')?(r<.5?'rusher':'flanker'):r<.28?'rusher':r<.5?'camper':r<.68?'sniper':r<.86?'flanker':'normal'}return p}
 function botSwap(p,i){if(p.cur===i||p.dead>0)return;p.bsw=.8;p.cur=i;p.rel=0;p.bq=0;p.swapT=.3;p.cd=Math.max(p.cd,.35)}
 function presAI(p,dt){const g=G,pl=g.pl;let foe=null,fd=1e9;
  for(const q of g.ps){if(q.dead>0||q.team===p.team)continue;const d=dist(p.x,p.y,q.x,q.y);if(d<fd&&d<650&&los(p.x,p.y,q.x,q.y)){fd=d;foe=q}}
@@ -1894,13 +1894,18 @@ function bot(p,dt){
    if(G.M.sp2){const gg=spGoal(p,tx,ty);tx=gg[0];ty=gg[1]}
    a.tx=tx;a.ty=ty}
   if(a.sT<=0){a.strafe=Math.random()<.5?1:-1;a.sT=rnd(.6,1.6)}
-  if(best&&p.hp<p.maxhp*.25&&Math.random()<.5)a.flee=1.2;
+  if(!a.fl||Math.random()<dt*.08)a.fl=Math.random()<.5?1:-1;if(best&&p.hp<p.maxhp*.25&&Math.random()<.5&&a.pers!=='rusher')a.flee=1.2;
   if(best&&bd>60&&bd<260&&p.gren>0&&Math.random()<.04)throwG(p,best.x,best.y)}
  let mx=0,my=0;const sp=p.slide>0?0:170*p.op.spd*D.spd*(p.crT?.6:1)*(p.fly>0?1.7:1)*(p.hsp>0?2:1);
  if(a.tgt&&a.tgt.dead<=0&&!(p.fly>0)){if(p.z<=0&&p.vz<=0&&!p.sw&&Math.random()<dt*.3)p.vz=6.5;const q=a.tgt,d=dist(p.x,p.y,q.x,q.y),ta=Math.atan2(q.y-p.y,q.x-p.x);
   p.ang+=Math.atan2(Math.sin(ta-p.ang),Math.cos(ta-p.ang))*Math.min(1,dt*(12-D.aim*10));
-  const R=WPN[p.w[p.cur].k].rng*.55;
-  const fwd=d>R?1:d<R*.5?-1:0;if(a.cT>0)a.cT-=dt;else if(Math.random()<dt*.25)a.cT=rnd(.8,2.2);p.crT=(fwd===0||a.cT>0)&&p.slide<=0?1:p.slide>0?1:0;if(d>200&&Math.random()<dt*.12)startSlide(p,Math.cos(ta),Math.sin(ta));mx=Math.cos(ta)*fwd+Math.cos(ta+Math.PI/2)*a.strafe*.8;my=Math.sin(ta)*fwd+Math.sin(ta+Math.PI/2)*a.strafe*.8;
+  const pe=a.pers||'normal';const R=WPN[p.w[p.cur].k].rng*(pe==='sniper'?.85:pe==='rusher'?.25:.55);
+  const fwd=pe==='camper'?(d<R*.4?-1:0):d>R?1:d<R*.5?-1:0;if(a.cT>0)a.cT-=dt;else if(Math.random()<dt*.25)a.cT=rnd(.8,2.2);p.crT=(fwd===0||a.cT>0)&&p.slide<=0?1:p.slide>0?1:0;if(d>200&&Math.random()<dt*.12)startSlide(p,Math.cos(ta),Math.sin(ta));mx=Math.cos(ta)*fwd+Math.cos(ta+Math.PI/2)*a.strafe*.8;my=Math.sin(ta)*fwd+Math.sin(ta+Math.PI/2)*a.strafe*.8;
+  if(pe==='flanker'&&d>170&&!(a.flee>0)){mx=Math.cos(ta)*.55+Math.cos(ta+Math.PI/2)*(a.fl||1)*.95;my=Math.sin(ta)*.55+Math.sin(ta+Math.PI/2)*(a.fl||1)*.95}
+  if(pe==='sniper'&&d>R*.6){mx*=.3;my*=.3;p.crT=1}
+  if(pe==='camper'){mx*=.35;my*=.35}
+  if((p.rel>0||p.hp<p.maxhp*.45)&&pe!=='rusher'&&!(a.flee>0)){a.cvT=(a.cvT||0)-dt;if(a.cvT<=0){a.cvT=.5;a.cv=null;let bs=1e9;for(let i=0;i<10;i++){const an=i/10*Math.PI*2,cx=p.x+Math.cos(an)*70,cy=p.y+Math.sin(an)*70;if(solidAt(cx,cy)||los(cx,cy,q.x,q.y))continue;const sc=dist(cx,cy,q.x,q.y)*.2+i*0;if(sc<bs){bs=sc;a.cv=[cx,cy]}}}
+   if(a.cv){const ca=Math.atan2(a.cv[1]-p.y,a.cv[0]-p.x);mx=Math.cos(ca);my=Math.sin(ca)}}
   if(a.flee>0){a.flee-=dt;mx=-Math.cos(ta);my=-Math.sin(ta)}
   if(d<62&&p.cd<=0&&!WPN[p.w[p.cur].k].melee&&Math.random()<.06)stab(p,Math.random()<.35);
   else if(d<WPN[p.w[p.cur].k].rng&&Math.abs(Math.atan2(Math.sin(ta-p.ang),Math.cos(ta-p.ang)))<.35&&los(p.x,p.y,q.x,q.y))fire(p);
