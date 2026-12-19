@@ -93,6 +93,7 @@ async function inboxCounts(env, uid) {
   return { messages: m, comments: c, last: row.comment_id };
 }
 const BIG_PRIZE = 1000000; // big subscriber rewards prize, paid in V Coins
+const PACKS = { supers: 500 };   // pack id -> price in V Coins
 const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city', 'shadow-warden', 'voidborn', 'gate-rush', 'void-soccer', 'jujutsu-rpg', 'void-ops-arena'];
 const TRADE_RATE = 5;
 const DAILY_STEP = 10, DAILY_MAX = 500;
@@ -393,6 +394,29 @@ export default {
         if (!r.meta.changes) return json({ error: 'You already claimed today. Come back tomorrow!' }, 409);
         await env.DB.prepare('INSERT INTO vcoins (user_id, coins) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET coins = coins + excluded.coins').bind(t.id, amt).run();
         return json({ ok: true, got: amt, ...(await load()) });
+      }
+      return json({ error: 'Not found.' }, 404);
+    }
+
+    // ---- content packs: buy with V Coins, unlock game content ----
+    if (u.pathname === '/packs/state' || u.pathname === '/packs/buy') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS packs (user_id INTEGER NOT NULL, pack TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (user_id, pack))').run();
+      const state = async () => ({ ok: true, coins: ((await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 }).coins, owned: (await env.DB.prepare('SELECT pack FROM packs WHERE user_id = ?').bind(t.id).all()).results.map(r => r.pack), prices: PACKS });
+      if (u.pathname === '/packs/state' && req.method === 'GET') return json(await state());
+      if (u.pathname === '/packs/buy' && req.method === 'POST') {
+        { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const id = String(b.pack || ''), price = PACKS[id];
+        if (!price) return json({ error: 'Unknown pack.' }, 400);
+        if (await tooMany(env, 'pk:' + t.id, 30, 36e5)) return json({ error: 'Too many tries. Try again later.' }, 429);
+        await note(env, 'pk:' + t.id);
+        if (await env.DB.prepare('SELECT 1 FROM packs WHERE user_id = ? AND pack = ?').bind(t.id, id).first()) return json({ error: 'You already own this pack.' }, 409);
+        const r = await env.DB.prepare('UPDATE vcoins SET coins = coins - ? WHERE user_id = ? AND coins >= ?').bind(price, t.id, price).run();
+        if (!r.meta.changes) return json({ error: 'You do not have enough V Coins.' }, 400);
+        const ins = await env.DB.prepare('INSERT OR IGNORE INTO packs (user_id, pack, ts) VALUES (?, ?, ?)').bind(t.id, id, Date.now()).run();
+        if (!ins.meta.changes) { await env.DB.prepare('UPDATE vcoins SET coins = coins + ? WHERE user_id = ?').bind(price, t.id).run(); return json({ error: 'You already own this pack.' }, 409); }
+        return json({ ...(await state()), bought: id });
       }
       return json({ error: 'Not found.' }, 404);
     }

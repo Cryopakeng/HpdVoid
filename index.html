@@ -66,6 +66,7 @@ dialog#acct .err{color:#ff6b6b;min-height:1.3em;font-size:14px;margin:0 0 8px}
 dialog#acct .btn{cursor:pointer}
 dialog#acct #gBox{margin-bottom:12px;text-align:center}dialog#acct #gBtn{display:flex;justify-content:center;min-height:44px}dialog#acct .or{color:var(--dim);font-size:13px;margin:10px 0 0}
 .themebtn.signed{border-color:var(--hot)}
+.packs{margin-top:36px}.pkgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.pkc{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}.pkc h3{margin:0;font-size:17px}.pkc p{margin:0;color:var(--dim);font-size:14px;line-height:1.45}.pkc ul{margin:0;padding-left:18px;font-size:13px;color:var(--dim)}.pkc .btn{cursor:pointer;margin-top:auto}.pkc .own{color:#6bff9a;font-weight:700}
 .cmts{margin-top:36px}.cmts textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:16px var(--font-b);resize:vertical}
 .cmts .row{display:flex;justify-content:space-between;align-items:center;margin:8px 0;color:var(--dim);font-size:13px}.cmts .btn{cursor:pointer}
 .rate{display:grid;grid-template-columns:auto 1fr;gap:10px 28px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:22px}
@@ -388,6 +389,12 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
           <a class="btn ghost" href="#home">More games</a>
         </div>
       </div>
+    </section>
+    <section class="packs" id="packs" aria-labelledby="pkH" hidden>
+      <div class="sec"><h2 id="pkH">Packs</h2><small id="pkBal"></small></div>
+      <p class="note" style="margin:0 0 10px">Spend V Coins to unlock new content in this game.</p>
+      <div id="pkList" class="pkgrid"></div>
+      <p class="ce" id="pkErr" role="alert" style="color:#ff6b6b;min-height:1.3em;font-size:14px"></p>
     </section>
     <section class="cmts" id="cmts" aria-labelledby="cmtH">
       <div class="rate" id="rate">
@@ -1094,6 +1101,31 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
       var ok=false;try{ok=g.add(r.body.got)}catch(e){}setBal(r.body.coins);
       msg(ok?'Done! +'+r.body.got.toLocaleString()+' '+g.c+' added to '+g.n+'. Open the game to spend it.':'The V Coins were spent but the game save could not be changed on this device. Tell the owner.',!ok)}).catch(function(){$('trGo').disabled=false;msg('Could not reach the server.',1)})};
   window.addEventListener('vgtrading',function(){$('trBox').hidden=true;msg('');load()});
+})();
+/* ---- packs ---- */
+(function(){
+  var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)};
+  var PK={'void-ops-arena':[{id:'supers',icon:'⚡',n:'Super Powers Pack',price:500,d:'Become a super hero.',f:['Unlocks the SUPER HEROES game mode','9 super powers to buy: speed, laser eyes, force shield, time freeze and more','A Super Powers tab in Void Ops Arena: equip 3 powers at a time','Powers only work in the Super Heroes mode']}]};
+  var st=null;
+  function gid(){var id=location.hash.replace('#','');return PK[id]?id:''}
+  function draw(){var g=gid(),box=$('packs');box.hidden=!g;if(!g)return;var l=$('pkList');l.textContent='';
+    $('pkBal').textContent=st?'🪙 '+st.coins.toLocaleString()+' V Coins':'';
+    PK[g].forEach(function(p){var c=document.createElement('div');c.className='pkc';var own=st&&st.owned.indexOf(p.id)>=0;
+      var h=document.createElement('h3');h.textContent=p.icon+' '+p.n;c.appendChild(h);
+      var d=document.createElement('p');d.textContent=p.d;c.appendChild(d);
+      var u=document.createElement('ul');p.f.forEach(function(x){var li=document.createElement('li');li.textContent=x;u.appendChild(li)});c.appendChild(u);
+      if(own){var o=document.createElement('div');o.className='own';o.textContent='✔ Owned. Open the game to use it.';c.appendChild(o)}
+      else{var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=V.signedIn()?'Buy for '+p.price.toLocaleString()+' V Coins':'Sign in to buy';
+        b.onclick=function(){if(!V.signedIn()){$('acctBtn').click();return}
+          if(st&&st.coins<p.price){$('pkErr').textContent='You need '+p.price.toLocaleString()+' V Coins (you have '+st.coins.toLocaleString()+'). Earn more with daily rewards.';return}
+          if(!confirm('Buy '+p.n+' for '+p.price.toLocaleString()+' V Coins?'))return;b.disabled=true;$('pkErr').textContent='';
+          V.req('POST','/packs/buy',{pack:p.id}).then(function(r){if(r.ok){st=r.body;sync()}else $('pkErr').textContent=r.body.error||'Could not buy.';draw()}).catch(function(){b.disabled=false;$('pkErr').textContent='Could not connect.'})};
+        c.appendChild(b)}
+      l.appendChild(c)})}
+  function sync(){try{localStorage.setItem('vg_packs',JSON.stringify(st?st.owned:[]))}catch(e){}}
+  function load(){$('pkErr').textContent='';draw();if(!gid()||!V.signedIn())return;
+    V.req('GET','/packs/state').then(function(r){if(r.ok){st=r.body;sync();draw()}}).catch(function(){})}
+  window.addEventListener('hashchange',load);window.addEventListener('vgrefresh',load);load();
 })();
 /* ---- daily rewards ---- */
 (function(){
