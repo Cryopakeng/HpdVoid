@@ -256,7 +256,7 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},
+function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
@@ -394,7 +394,7 @@ function paneHTML(){
   h+='<div class="sum"><img src="'+mapImg(C.mode==='br'?'br':C.map)+'" alt=""><div class="ttl">MATCH</div><div class="big">'+mo.n+'</div>'
    +'<div class="rowl"><span>Map</span><b>'+(C.mode==='br'?BRMAP.name:MAPS[C.map].name)+'</b></div><div class="rowl"><span>Bots</span><b>'+DIFF[C.dif].n+'</b></div><div class="rowl"><span>Target</span><b>'+(tg?tg+' '+mo.unit:'UNLIMITED')+'</b></div>'
    +'<div class="ttl">LOADOUT</div><div class="rowl"><span>Operative</span><b>'+OPS[C.op].name+'</b></div>'+(C.mode==='gg'||C.mode==='br'?'<div class="rowl"><span>Weapons</span><b>'+(C.mode==='br'?'Loot them':'Gun Game ladder')+'</b></div>':'<div class="rowl"><span>Primary</span><b>'+wn(C.pri)+'</b></div><div class="rowl"><span>Sidearm</span><b>'+wn(C.sec)+'</b></div>')+'<div class="rowl"><span>Melee</span><b>'+melN+'</b></div>'
-   +'<button class="go" data-a="deploy">DEPLOY</button><button class="go alt" data-a="tab" data-v="squad" style="margin-top:8px">SQUAD'+(SQ?' ('+SQ.c.peers.length+'/4)':'')+'</button><button class="go alt" data-a="tab" data-v="online" style="margin-top:8px">ONLINE SERVERS</button><div class="tip">TIP: '+TIPS[TIPN%TIPS.length]+'</div></div></div>'}
+   +'<button class="go" data-a="deploy">DEPLOY</button><button class="go alt" data-a="tab" data-v="squad" style="margin-top:8px">SQUAD'+(SQ?' ('+SQ.c.peers.length+'/4)':'')+'</button><button class="go alt" data-a="tab" data-v="online" style="margin-top:8px">ONLINE SERVERS</button><button class="go alt" data-a="tut" style="margin-top:8px">TUTORIAL'+(SV.tut?'':' (NEW)')+'</button><div class="tip">TIP: '+TIPS[TIPN%TIPS.length]+'</div></div></div>'}
 else if(TAB==='squad')h+=squadHTML();
  else if(TAB==='ranks')h+=ranksHTML();
  else if(TAB==='miss')h+=missHTML();
@@ -521,6 +521,31 @@ function cutscene(lines,done,title){
  const adv=()=>{const L=lines[i];if(c<L[1].length){c=L[1].length;return}i++;if(i>=lines.length)end();else show()};
  const kd=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();e.stopPropagation();adv()}else if(e.code==='Escape'){e.preventDefault();e.stopPropagation();end()}};
  o.addEventListener('click',e=>{if(e.target.id==='csk')end();else adv()});document.addEventListener('keydown',kd,true);show();draw()}
+
+// ---- interactive tutorial (runs on the training range) ----
+function startTut(){const sv={mode:C.mode};C.mode='tr';try{start()}finally{C.mode=sv.mode}
+ if(!G)return;const g=G,p=g.pl,T=isTouch,K=a=>kn(a);
+ const st={x:p.x,y:p.y,yw:0,ly:yaw,cur:p.cur,gr:p.gren,ammo:null,i:0};
+ const steps=[
+  {t:'MOVE',d:T?'Drag on the LEFT side of the screen to move.':'Move with '+K('fwd')+' '+K('left')+' '+K('back')+' '+K('right')+'.',ok:()=>dist(p.x,p.y,st.x,st.y)>160},
+  {t:'LOOK AROUND',d:T?'Drag on the RIGHT side of the screen to look around.':'Move the mouse to look around.',ok:()=>{st.yw+=Math.abs(Math.atan2(Math.sin(yaw-st.ly),Math.cos(yaw-st.ly)));st.ly=yaw;return st.yw>2}},
+  {t:'JUMP',d:T?'Tap JUMP.':'Press '+K('jump')+' to jump.',ok:()=>p.z>.15},
+  {t:'CROUCH AND SLIDE',d:T?'Tap CROUCH. Moving while you tap slides.':'Hold '+K('crouch')+' to crouch. Sprint forward and press it to slide.',ok:()=>p.crT===1||p.slide>0},
+  {t:'SHOOT',d:T?'Hold FIRE (bottom right) and shoot at the dummy.':'Click the left mouse button to shoot. Aim at the dummy.',ok:()=>{const w=p.w[p.cur];if(st.ammo===null)st.ammo=w.ammo;return w.ammo<st.ammo-2}},
+  {t:'RELOAD',d:T?'Tap RLD to reload.':'Press '+K('reload')+' to reload.',ok:()=>p.rel>0},
+  {t:'TAKE DOWN THE DUMMY',d:'Shoot the training dummy until it goes down. Headshots do more damage. Aim with right-click ('+(T?'ADS button':'hold right mouse')+') for accuracy.',ok:()=>p.kills>=1},
+  {t:'SWITCH WEAPON',d:T?'Tap SWAP, or the 1 2 3 buttons at the top.':'Press '+K('swap')+', use the mouse wheel, or press 2.',ok:()=>p.cur!==st.cur},
+  {t:'THROW A GRENADE',d:T?'Tap GRN to throw a grenade.':'Press '+K('gren')+' to throw a grenade.',ok:()=>p.gren<st.gr},
+  {t:'MELEE',d:T?'Tap the 3 button at the top to equip your melee weapon.':'Press 3 to equip your melee weapon (knife or shield).',ok:()=>p.cur===2},
+  {t:'VOID SURGE',d:'Void Surge boosts you for a short time. It charges as you get kills. Use it with '+(T?'SURGE':K('surge'))+' when it is full. Tutorial complete after this.',ok:()=>false,fin:1}];
+ const o=document.createElement('div');o.id='tut';o.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:70;width:min(520px,92vw);background:rgba(10,5,25,.88);border:2px solid #37e6ff;border-radius:12px;padding:12px 16px;font-family:monospace;color:#fff;pointer-events:none;text-align:center';
+ o.innerHTML='<div id="tutn" style="font-size:11px;color:#9bd;letter-spacing:2px"></div><div id="tutt" style="font-size:16px;color:#ffd84d;font-weight:bold;margin:4px 0"></div><div id="tutd" style="font-size:13px;line-height:1.5"></div><div style="margin-top:8px;pointer-events:auto"><span id="tuts" style="font-size:11px;text-decoration:underline;opacity:.7;cursor:pointer">SKIP TUTORIAL</span></div>';
+ document.body.appendChild(o);let wait=0,iv=0;
+ const show=()=>{const s2=steps[st.i];$('tutn').textContent='STEP '+(st.i+1)+' / '+steps.length;$('tutt').textContent=s2.t;$('tutd').textContent=s2.d;if(st.i===4)st.ammo=null};
+ const end=(done)=>{clearInterval(iv);o.remove();if(done&&!SV.tut){SV.tut=1;SV.cr+=300;save();quitToast('TUTORIAL COMPLETE','+300 credits')}else if(done)quitToast('TUTORIAL COMPLETE','Nice work')};
+ $('tuts').onclick=()=>end(false);show();
+ iv=setInterval(()=>{if(G!==g||g.over){end(false);return}if(g.paused)return;const s2=steps[st.i];if(s2.fin){if(++wait>40)end(true);return}let ok=false;try{ok=s2.ok()}catch(e){}
+  if(ok){st.i++;st.cur=p.cur;st.gr=p.gren;st.x=p.x;st.y=p.y;if(st.i>=steps.length)end(true);else{show();if(steps[st.i].fin)wait=0;snd(660,.1,'triangle',.06)}}},120)}
 function campOpen(i){return i===0||!!SV.camp[i-1]}
 function startCamp(i){const o=CAMP[i];if(!o||!campOpen(i))return;const sv={mode:C.mode,map:C.map,tgt:C.tgt,dif:C.dif};
  C.mode=o.mode;C.map=Math.max(0,MAPS.findIndex(m=>m.name===o.map));C.tgt=o.tgt;C.dif=o.dif;
@@ -674,6 +699,7 @@ function renderMenu(){
  if(TAB==='cust')pvAttach();
 }
 function act1(a,v){
+ if(a==='tut'){startTut();return}
  if(a==='chbtn'){btnEditor();return}
  if(a==='chreset'){SV.tl={};save();refreshSet();return}
  if(a==='campgo'){startCamp(+v);return}
