@@ -317,10 +317,10 @@ const ONMAPS=MAPS.length;
 MAPS.push({name:"NO MAN'S LAND",w:2400,h:1200,r:[[260,60,40,330,0,1.2],[2100,60,40,330,0,1.2],[260,490,40,220,0,1.2],[2100,490,40,220,0,1.2],[260,810,40,330,0,1.2],[2100,810,40,330,0,1.2],[120,260,100,40],[2180,260,100,40],[120,900,100,40],[2180,900,100,40],[420,200,60,40],[1920,200,60,40],[420,960,60,40],[1920,960,60,40],[440,560,50,80],[1910,560,50,80],[620,330,40,200,0,1.2],[1740,330,40,200,0,1.2],[620,670,40,200,0,1.2],[1740,670,40,200,0,1.2],[820,120,140,30],[1440,120,140,30],[820,1050,140,30],[1440,1050,140,30],[870,560,90,80],[1440,560,90,80],[1050,540,300,120],[1150,180,100,30],[1150,990,100,30],[1000,300,30,120],[1370,300,30,120],[1000,780,30,120],[1370,780,30,120]]}); // offline only: appended after ONMAPS so online votes keep their list
 const AIRMAP=(()=>{const w=2400,h=1000,mir=r=>[w-r[0]-r[2],r[1],r[2],r[3]],M={name:'AIR FORCE',w,h,air:1,sp2:1,fl:[],r:[],dl:[],pad:[],lad:[],sp:[],mm:[]};
  const FL=[160,350,480,300],WL=[[136,326,372,24],[136,650,372,24],[136,350,24,300],[484,350,24,100],[484,550,24,100],[250,415,46,46],[250,540,46,46],[585,414,36,36],[585,552,36,36]],DR=[484,450,24,100],SPW=[200,380,240,240];
- for(let s=0;s<2;s++){const f=s?mir:(r=>r.slice());M.fl.push(f(FL));WL.forEach(b=>M.r.push(f(b)));M.dl.push(f(DR));M.pad.push([s?w-590:590,500]);M.lad.push([s?w-528:528,380]);M.sp.push(f(SPW))}
+ for(let s=0;s<2;s++){const f=s?mir:(r=>r.slice());M.fl.push(f(FL));WL.forEach((b,i)=>{const q=f(b);if(i<5)q.hv=1;M.r.push(q)});M.dl.push(f(DR));M.pad.push([s?w-590:590,500]);M.lad.push([s?w-528:528,380]);M.sp.push(f(SPW))}
  M.fl.push([1100,420,200,160]);M.r.push([1170,480,60,40]);M.mm=M.fl.map(r=>[r,'#59627a']);return M})();
 const NAVYMAP=(()=>{const w=3000,h=1600,M={name:'NAVY',w,h,nav:1,sp2:1,ow:2600,r:[],hd:[],bt:[[1120,180,340,100],[1140,1320,340,100],[1210,720,380,110]],sb:[[760,420,300,80],[1700,1100,300,80]],rm:[[2700,160,240,200],[2700,620,240,200]],sp:[],mm:[]};
- for(let s=0;s<2;s++){const X=(x,ww)=>s?2600-x-ww:x;M.hd.push([X(120,300),560,300,480]);[[96,540,24,520],[96,540,240,24],[96,1036,240,24]].forEach(b=>M.r.push([X(b[0],b[2]),b[1],b[2],b[3],14,17.4]));M.sp.push([X(150,150),620,150,360])}
+ for(let s=0;s<2;s++){const X=(x,ww)=>s?2600-x-ww:x;M.hd.push([X(120,300),560,300,480]);[[96,540,24,520],[96,540,240,24],[96,1036,240,24]].forEach(b=>{const q=[X(b[0],b[2]),b[1],b[2],b[3],14,17.4];q.hv=1;M.r.push(q)});M.sp.push([X(150,150),620,150,360])}
  for(const b of M.bt){M.r.push([b[0]+b[2]*.35,b[1]+8,b[2]*.3,14,1.4,4.8],[b[0]+b[2]*.35,b[1]+b[3]-22,b[2]*.3,14,1.4,4.8],[b[0]+b[2]*.35,b[1]+8,14,b[3]-16,1.4,4.8])}
  for(const b of M.sb)M.r.push([b[0]+130,b[1]+12,44,56,-4.8,3.2]);
  for(const q of M.rm){const[x,y,ww,hh]=q;M.r.push([x-24,y-24,ww+48,24,-9,-5.6],[x-24,y+hh,ww+48,24,-9,-5.6],[x-24,y,24,hh,-9,-5.6],[x+ww,y,24,hh,-9,-5.6],[x+20,y+20,60,28,-9,-7.6],[x+160,y+20,60,40,-9,-7.6])}
@@ -1060,7 +1060,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v324';
+const BUILD='v325';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2489,7 +2489,7 @@ function heliVis(rx,cy,dir,yb,col,mx,mx2,fx,cab,team){const g=new THREE.Group();
  sph(1,1.5,.9,Math.min(W3/2*.7,3.2),glass,(rx+dir*95)*K,yb+2.5,Z);     // windscreen
  sph(1,1.4,.75,Math.min(W3/2*.6,2.6),body,(rx+dir*20)*K,yb+WH+.35,Z);  // cockpit roof hump
  const hwin=new THREE.MeshLambertMaterial({color:0x9ad8ff,emissive:0x16384f,transparent:true,opacity:.75});
- for(const sz of[-1,1]){bxm(cl,WH+.1,.06,0x5b6574,cx,yb+WH/2+.05,Z+sz*(W3/2+.03),g);                                   // hull skin like the battle royale helicopter
+ for(const sz of[-1,1]){bxm(cl,WH,24*K,0x5b6574,cx,yb+WH/2,Z+sz*(W3/2-12*K),g);                                   // hull skin like the battle royale helicopter
   for(let i=0,n=Math.max(2,Math.floor((cl-1)/1.2));i<n;i++){const w=bxm(.9,.8,.1,0x9ad8ff,cx+(i-(n-1)/2)*1.2,yb+1.9,Z+sz*(W3/2+.08),g);w.material=hwin}
   bxm(cl,.12,.14,0xffd84d,cx,yb+.14,Z+sz*(W3/2+.08),g,0x806000);
   bxm(Math.min(cl*.7,8.5),.22,.07,col,cx,yb+1.2,Z+sz*(W3/2+.06),g);                                   // team stripe
@@ -2497,11 +2497,12 @@ function heliVis(rx,cy,dir,yb,col,mx,mx2,fx,cab,team){const g=new THREE.Group();
   for(const wx of[-.28,.28]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.35,14),dark);wh.rotation.x=Math.PI/2;wh.position.set(cx+wx*cl,yb-.85,Z+sz*(W3/2+.3));g.add(wh)}}
  // interior like the battle royale helicopter: grey-blue inner hull, windows, benches, cockpit glass
  {const th=24*K,zi=W3/2-th-.03,xn=(rx+(-dir)*24)*K,len=cl-th;
-  for(const sz of[-1,1]){bxm(len,WH,.05,0x5b6574,cx,yb+WH/2,Z+sz*zi,g);
-   for(let i=0,n=Math.max(2,Math.floor((len-1)/1.3));i<n;i++){const w=bxm(.9,.8,.08,0x9ad8ff,cx+(i-(n-1)/2)*1.3,yb+1.9,Z+sz*(zi-.04),g);w.material=hwin}
-   bxm(len,.1,.12,0xffd84d,cx,yb+.1,Z+sz*(zi-.06),g,0x806000);
+  bxm(24*K,WH,W3,0x5b6574,(rx+(-dir)*12)*K,yb+WH/2,Z,g);
+  if(G.M.air)for(const sy of[-1,1])bxm(24*K,WH,100*K,0x5b6574,(rx+(-dir)*(cab[2]-12))*K,yb+WH/2,Z+sy*(W3/2-24*K-50*K),g);
+  for(const sz of[-1,1]){
+   for(let i=0,n=Math.max(2,Math.floor((len-1)/1.3));i<n;i++){const w=bxm(.9,.8,.08,0x9ad8ff,cx+(i-(n-1)/2)*1.3,yb+1.9,Z+sz*zi,g);w.material=hwin}
+   bxm(len,.1,.12,0xffd84d,cx,yb+.1,Z+sz*zi,g,0x806000);
    for(let i=0,n=Math.max(2,Math.floor(len/2.8));i<n;i++)bxm(1.4,.15,.5,0x59606e,cx+(i-(n-1)/2)*2.8,yb+.5,Z+sz*(zi-.35),g)}
-  bxm(.05,WH,W3-th*2-.1,0x5b6574,xn,yb+WH/2,Z,g);
   const cg=bxm(.08,1.0,Math.max(1,W3-th*2-1.6),0x9ad8ff,xn-dir*-.04*0+(-dir)*.04,yb+1.9,Z,g);cg.material=new THREE.MeshLambertMaterial({color:0x0f2a44,emissive:0x0a2038,transparent:true,opacity:.85})}
  // rear pylon + engines
  bxm(.9,WH*.9,1.1,0x4a5361,mx2*K,yb+WH+WH*.45,Z,g);bxm(1.2,.9,1.2,0x2c323c,mx2*K,yb+WH+WH*.95,Z,g);
@@ -2580,7 +2581,7 @@ function build3d(){
  if(!M.sp2&&(G.mode==='tdm'||G.mode==='sv'))for(const [x0,col] of [[0,0x4da6ff],[M.w*.86,0xff4d6a]]){const z=new THREE.Mesh(new THREE.PlaneGeometry(M.w*.14*K,M.h*K),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.12}));z.rotation.x=-Math.PI/2;z.position.set((x0+M.w*.07)*K,.02,M.h*K/2);MAPG.add(z)}
  const wallM=new THREE.MeshLambertMaterial(M.air?{color:0x7d8794,emissive:0x1c222c}:M.nav?{color:0xdde4ee,emissive:0x202838}:{color:0x7a66d0,emissive:0x2a2060}),edgeM=new THREE.LineBasicMaterial({color:0xb36bff});
  function wall(x0,y0,w,h,ht,yb){yb=yb||0;const gg=new THREE.BoxGeometry(w*K,ht,h*K),m=new THREE.Mesh(gg,wallM);m.position.set((x0+w/2)*K,yb+ht/2,(y0+h/2)*K);MAPG.add(m);const e=new THREE.LineSegments(new THREE.EdgesGeometry(gg),edgeM);e.position.copy(m.position);MAPG.add(e)}
- for(const b of M.r){if(b.dr!==undefined)continue;wall(b[0],b[1],b[2],b[3],b.length>4?b[5]-b[4]:WH,b[4]||0)}
+ for(const b of M.r){if(b.dr!==undefined||b.hv)continue;wall(b[0],b[1],b[2],b[3],b.length>4?b[5]-b[4]:WH,b[4]||0)}
  const t=40;if(!M.sp2){wall(-t,-t,M.w+2*t,t,WH+1);wall(-t,M.h,M.w+2*t,t,WH+1);wall(-t,0,t,M.h,WH+1);wall(M.w,0,t,M.h,WH+1)}
  if(M.air)buildAir(M);else if(M.nav)buildNavy(M);
  if(G.mode==='br'&&G.bus)buildBus();
