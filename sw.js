@@ -1,5 +1,5 @@
 // Void Games service worker: installable + offline. Bump VERSION to force a refresh of the shell.
-const VERSION = 'v300';
+const VERSION = 'v301';
 const CACHE = 'void-games-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'sync.js', 'achievements.js', 'achievements.html', 'icon-192.png', 'icon-512.png', 'favicon.png'];
 const EXT = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
     const cache = await caches.open(CACHE);
     const key = same ? new Request(url.origin + url.pathname) : req;       // ignore ?query on our own files
     const hit = await cache.match(key, { ignoreSearch: same });
-    const net = fetch(req.headers.has('range') ? new Request(req.url) : req).then(r => { if (r && (r.ok || r.type === 'opaque') && r.status !== 206) cache.put(key, r.clone()); return r; }).catch(() => null);
+    const net = fetch(req.headers.has('range') ? new Request(req.url) : req, (req.mode === 'navigate' || /\.(js|json|html)$/.test(url.pathname)) ? { cache: 'no-cache' } : undefined).then(r => { if (r && (r.ok || r.type === 'opaque') && r.status !== 206) cache.put(key, r.clone()); return r; }).catch(() => null);
     if (req.mode === 'navigate') {            // pages: network first, cached copy when offline
       const r = await net; if (r) return r;
       return hit || (await cache.match('index.html')) || Response.error();

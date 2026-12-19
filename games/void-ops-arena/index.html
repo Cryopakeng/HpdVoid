@@ -496,6 +496,7 @@ function paneHTML(){
  if(TAB==='play'){
   const wn=k=>WPN[k]?WPN[k].n:k,melN=(C.mel==='shield'&&SV.own.shield)?'Riot Shield':(C.mel==='c4'&&SV.own.c4)?'C4 Satchels':'Combat Knife',tg=mo.tg[C.tgt];
   h+=statStrip()+'<div class="play"><div>';
+  h+='<div class="help">PACKS: '+escH(PKMSG||(Object.keys(SV.packs).length?'Owned: '+Object.keys(SV.packs).join(', '):'none yet'))+' <button class="buy" style="width:auto;padding:4px 10px" data-a="packsync">REFRESH PACKS</button></div>';
   h+='<div class="h2">GAME MODE</div><div class="grid">'+Object.keys(MODES).map(k=>k==='hero'&&!SV.packs.supers?'<div class="card" style="opacity:.55"><div class="mc"><span class="mi">🔒</span><div><b>SUPER HEROES</b><i>Locked. Buy the Super Powers Pack with V Coins on hpdvoid.com (open the Void Ops Arena page, Packs).</i></div></div></div>':card('mode',k,C.mode===k,'<div class="mc"><span class="mi">'+MODEIC[k]+'</span><div><b>'+MODES[k].n+'</b><i>'+MODES[k].d+'</i></div></div>','mode')).join('')+'</div>';
   h+='<div class="h2">MAP</div><div class="grid">'+MAPS.map((m,i)=>card('map',i,C.map===i,'<img src="'+mapImg(i)+'" alt=""><b>'+m.name+'</b>','mapc')).join('')+'</div>';
   h+='<div class="h2">BOT DIFFICULTY</div><div class="grid">'+DIFF.map((d,i)=>card('dif',i,C.dif===i,'<b>'+d.n+'</b><i>Credits x'+d.cr+' · bot ranks '+rkName(DRK[i][0])+' to '+rkName(DRK[i][1])+'</i>')).join('')+'</div>';
@@ -1047,6 +1048,7 @@ function act1(a,v){
  if(a==='chreset'){SV.tl={};save();refreshSet();return}
  if(a==='campgo'){startCamp(+v);return}
  if(a==='msclaim'){msClaim(+v);return}
+ if(a==='packsync'){PKMSG='Checking...';renderMenu();syncPacks().then(()=>{if(!G)renderMenu()});return}
  if(a==='tab'){TAB=v;renderMenu();return}
  if(a==='goshop'){TAB='shop';renderMenu();return}
  if(a==='mode'){if(v==='hero'&&!SV.packs.supers)return;C.mode=v;C.tgt=Math.min(C.tgt,MODES[v].tg.length-1)}
@@ -1795,7 +1797,8 @@ const HPW={
 const PACKIDS=['supers','ww1','ww2','cold','gren','ops','perks'];
 function syncPacks(){let ch=0;try{const l=JSON.parse(localStorage.getItem('vg_packs')||'[]');if(Array.isArray(l))l.forEach(k=>{if(typeof k==='string'&&PACKIDS.includes(k)&&!SV.packs[k]){SV.packs[k]=1;ch=1}})}catch(e){}
  const done=()=>{fixCfg();save();if(!G)try{renderMenu()}catch(e){}};if(ch)done();
- const a=acct();if(!a.t)return;fetch(APIB+'/packs/state',{headers:{Authorization:'Bearer '+a.t},cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j||!j.ok)return;const o={};(j.owned||[]).forEach(k=>o[k]=1);const same=Object.keys(o).sort().join()===Object.keys(SV.packs).sort().join();SV.packs=o;if(!same)done()}).catch(()=>{})}
+ const a=acct();if(!a.t){PKMSG='Not signed in. Sign in on the Void Games home page (hpdvoid.com) to use your packs.';return Promise.resolve()}PKMSG='Checking...';return fetch(APIB+'/packs/state',{headers:{Authorization:'Bearer '+a.t},cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j||!j.ok){PKMSG=(j&&j.error)||'Could not check packs.';return}const o={};(j.owned||[]).forEach(k=>o[k]=1);const same=Object.keys(o).sort().join()===Object.keys(SV.packs).sort().join();SV.packs=o;PKMSG=Object.keys(o).length?'Owned: '+Object.keys(o).join(', '):'No packs owned on '+a.u+'.';if(!same)done()}).catch(()=>{PKMSG='Could not reach the server.'})}
+let PKMSG='';
 addEventListener('focus',()=>{if(!G)syncPacks()});addEventListener('visibilitychange',()=>{if(!document.hidden&&!G)syncPacks()});addEventListener('storage',e=>{if(e.key==='vg_packs')syncPacks()});
 function heroInit(){const g=G;g.pl.cur=2;const ids=Object.keys(HPW);for(const p of g.ps){p.hcd={};if(p.isP){p.hpw=SV.spq.filter(id=>SV.sp[id]&&HPW[id]).slice(0,3)}else p.hpw=ids.slice().sort(()=>Math.random()-.5).slice(0,3)}
  g.banner={t:3,txt:g.pl.hpw.length?'SUPER HEROES: USE '+kn('p1')+' '+kn('p2')+' '+kn('p3'):'NO POWERS EQUIPPED - OPEN SUPER POWERS TAB'}}
