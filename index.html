@@ -842,7 +842,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   upd.onclick=function(){upd.disabled=true;msg.textContent='Checking for updates...';
     navigator.serviceWorker.getRegistration().then(function(r){if(!r)throw 0;return r.update().then(function(){return r})}).then(function(r){
       var w=r.installing||r.waiting;
-      if(!w){msg.textContent='You already have the latest version.';upd.disabled=false;return}
+      if(!w){fetch('sw.js',{cache:'no-store'}).then(function(x){return x.text()}).then(function(t){var m=/VERSION = '([^']+)'/.exec(t);msg.textContent='You already have the latest version'+(m?' ('+m[1]+')':'')+'. Reloading to be sure...'}).catch(function(){msg.textContent='You already have the latest version. Reloading to be sure...'});setTimeout(function(){location.reload()},1500);return}
       msg.textContent='Updating...';var done=false,go=function(){if(done)return;done=true;msg.textContent='Updated. Reloading...';setTimeout(function(){location.reload()},400)};
       w.addEventListener('statechange',function(){if(w.state==='activated')go()});if(w.state==='activated')go();
       setTimeout(function(){if(!done){upd.disabled=false;go()}},8000)}).catch(function(){msg.textContent='Could not check for updates. Check your connection.';upd.disabled=false})};
