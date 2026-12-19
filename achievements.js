@@ -44,7 +44,10 @@
       ['swim', 'Sea Legs', 'Climb aboard a boat on Navy.'],
       ['dive', 'Deep Diver', 'Dive 10 metres deep on Navy.'],
       ['sub', 'Silent Service', 'Enter a submarine.'],
-      ['navy_win', 'Admiral', 'Win on Navy.']
+      ['navy_win', 'Admiral', 'Win on Navy.'],
+      ['salute', 'Salute', 'Reach Generale of the Army III.'],
+      ['electrified', 'Electrified', 'Get 100 kills with an energy weapon.'],
+      ['wallshot', 'Random Guess', 'Shoot an enemy through a wall without a wall-piercing weapon.']
     ]
   };
   var game = (location.pathname.match(/\/games\/([^\/]+)\//) || [])[1] || '';
