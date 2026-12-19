@@ -640,7 +640,7 @@ function drawBoard(g){const me=g.pl,team=g.mode==='tdm'||g.mode==='sv'||g.pp||g.
 // ---- a dead player's melee weapon falls, turns into a hologram, then fades away ----
 function meleeMesh(k){const m=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));let g;
  if(k==='knife'||k==='eknife'){g=mkKnife();g.scale.setScalar(2.2)}
- else if(k==='shield'){g=new THREE.Group();const a=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,.08),m(0x3a4a6a));g.add(a)}
+ else if(k==='shield'){g=mkShield(.8,1.15)}
  else if(k==='zstaff'){g=new THREE.Group();const a=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.7,8),m(0x4a3a2a)),b=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),m(0x7dff9a));b.position.y=.9;g.add(a,b)}
  else if(k==='c4'){g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(.3,.12,.2),m(0x5a5a3a)))}
  else{g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.4),m(0xb3732a)))}
