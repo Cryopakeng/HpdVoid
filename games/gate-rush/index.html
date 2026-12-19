@@ -289,4 +289,5 @@ __grProg(80,'Getting the squad ready\u2026');makeWorld(200);requestAnimationFram
 requestAnimationFrame(()=>requestAnimationFrame(()=>{__grProg(100,'Ready!');setTimeout(()=>{$('ld').classList.add('off');$('ov').hidden=false;setTimeout(()=>$('ld').remove(),600)},500)}));
 window.__gr={steer:v=>{tx=v;px=v},toT:()=>{const g=objs.find(o=>o.t==='tire');if(g){g.hp=99999;dist=Math.max(dist,g.z-12);return g.x}},toE:()=>{const g=objs.find(o=>o.t==='enemy');if(g)dist=Math.max(dist,g.z-22)},toG:()=>{const g=objs.find(o=>o.k==='gunner');if(g)dist=Math.max(dist,g.z-45)},ebn:()=>ebul.length,st:()=>({state,n,level,dist,rate,objs:objs.length,coins:save.coins,gun:save.gun}),setN:v=>{n=v},skip:()=>{if(boss)dist=Math.max(dist,boss.z-17)},gs:()=>objs.filter(o=>o.k==='gunner').map(o=>({z:o.z,cnt:o.cnt,dead:!!o.dead,sh:o.sh,sp:o.sp,rel:o.z-dist})),kinds:()=>objs.filter(o=>o.t==='enemy').map(o=>o.k)};
 };window.__grLoad();
-</script></body></html>
+</script><script src="/hub-back.js" defer></script>
+</body></html>

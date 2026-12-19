@@ -537,7 +537,7 @@ function paneHTML(){
   h+=statStrip()+'<div class="play"><div>';
   h+='<div class="help">PACKS: '+escH(PKMSG||(Object.keys(SV.packs).length?'Owned: '+Object.keys(SV.packs).join(', '):'none yet'))+' <button class="buy" style="width:auto;padding:4px 10px" data-a="packsync">REFRESH PACKS</button></div>';
   h+='<div class="h2">GAME MODE</div><div class="grid">'+Object.keys(MODES).map(k=>k==='dog'&&!SV.packs.af?'<div class="card" style="opacity:.55"><div class="mc"><span class="mi">🔒</span><div><b>AIR COMBAT</b><i>Locked. Buy the Air Force Pack with V Coins on hpdvoid.com (open the Void Ops Arena page, Packs).</i></div></div></div>':k==='hero'&&!SV.packs.supers?'<div class="card" style="opacity:.55"><div class="mc"><span class="mi">🔒</span><div><b>SUPER HEROES</b><i>Locked. Buy the Super Powers Pack with V Coins on hpdvoid.com (open the Void Ops Arena page, Packs).</i></div></div></div>':card('mode',k,C.mode===k,'<div class="mc"><span class="mi">'+MODEIC[k]+'</span><div><b>'+MODES[k].n+'</b><i>'+MODES[k].d+'</i></div></div>','mode')).join('')+'</div>';
-  h+='<div class="h2">MAP</div><div class="grid">'+MAPS.map((m,i)=>(m.dog||(m.pack&&!SV.packs[m.pack]))?'':card('map',i,C.map===i,'<img src="'+mapImg(i)+'" alt=""><b>'+m.name+'</b>','mapc')).join('')+'</div>';
+  h+='<div class="h2">MAP</div>'+[['','STANDARD MAPS'],['navy','NAVY PACK'],['af','AIR FORCE PACK']].map(gp=>{const own=!gp[0]||SV.packs[gp[0]],ms=MAPS.map((m,i)=>[m,i]).filter(q=>!q[0].dog&&(q[0].pack||'')===gp[0]);if(!ms.length)return '';return '<div class="help" style="margin:10px 0 4px;color:#ffd84d;font-weight:bold">'+gp[1]+' ('+ms.length+')'+(own?'':' &#128274; locked: buy the pack on hpdvoid.com')+'</div><div class="grid">'+ms.map(q=>own?card('map',q[1],C.map===q[1],'<img src="'+mapImg(q[1])+'" alt=""><b>'+q[0].name+'</b>','mapc'):'<div class="card" style="opacity:.45"><img src="'+mapImg(q[1])+'" alt=""><b>'+q[0].name+'</b></div>').join('')+'</div>'}).join('');
   h+='<div class="h2">BOT DIFFICULTY</div><div class="grid">'+DIFF.map((d,i)=>card('dif',i,C.dif===i,svgIc('dif'+i,['#7dff9a','#37e6ff','#ffb347','#ff4d6a'][i])+'<b>'+d.n+'</b><i>Credits x'+d.cr+' · bot ranks '+rkName(DRK[i][0])+' to '+rkName(DRK[i][1])+'</i>')).join('')+'</div>';
   if(mo.tg.length>1)h+='<div class="h2">TARGET ('+mo.unit+')</div><div class="grid tgg">'+mo.tg.map((t,i)=>card('tgt',i,C.tgt===i,'<b>'+(t?t+' '+mo.unit:'UNLIMITED')+'</b>'+(t?'':'<i>No limit</i>'))).join('')+'</div>';
   h+='<details class="ctl"><summary>CONTROLS</summary><div class="help">WASD move (rebind in Settings) · mouse look · click fire · right-click aim (heavy stab with the knife) · R reload · 1/2/3 (3 = melee: knife or riot shield), Q, wheel or middle mouse to switch weapon · Space jump · Shift crouch (press while moving to slide) · G grenade · C Void Surge · E pick up a dropped weapon · F killstreak · V camera view · P pause</div></details></div>';
@@ -1132,7 +1132,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v333';
+const BUILD='v334';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -3056,4 +3056,5 @@ applySet();show('menu');
 requestAnimationFrame(loop);requestAnimationFrame(pvLoop);
 window.__g={MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
 })();
-</script></body></html>
+</script><script src="/hub-back.js" defer></script>
+</body></html>
