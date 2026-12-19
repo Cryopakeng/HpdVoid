@@ -256,7 +256,7 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,ek:0,
+function defSave(){return{name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,ek:0,sk:0,
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
@@ -942,7 +942,7 @@ function hurt(t,d,by,k,fn){
  if(t.dead||t.inv>0)return;if(d>0)bloodFx(t,d,by);t.hp-=d;t.flinch=.3;if(by.isP&&S.hm)G.hm=.18;
  if(t.isP){G.dmg=.45;G.dmgA=Math.atan2(by.y-t.y,by.x-t.x);G.shake=Math.max(G.shake,5);snd(120,.12,'sawtooth',.06,-60)}
  if(t.hp>0)return;
- t.hp=0;t.dead=3;t.deaths++;by.kills++;if(by.isP&&by!==t){if(ENK.indexOf(k)>=0&&by.team!==t.team){SV.ek=(SV.ek||0)+1;if(SV.ek>=100)ACH('electrified')}msEv('kill');if(k==='knife')msEv('knife');if(k==='grenade')msEv('nade');ACH('first_kill');if(k==='knife')ACH('knife');if(k==='grenade')ACH('nade')}if(t.isP&&k==='void')ACH('fall');dropGun(t);if(G.mode==='br')t.place=G.ps.filter(q=>q.dead<=0).length+1;if(G.net&&t.isP)G.net.c.send('e',{k:'k',by:by.net||null,w:k});G.tk++;lapCheck();
+ t.hp=0;t.dead=3;t.deaths++;by.kills++;if(by.isP&&by!==t){if(WPN[k]&&WPN[k].cls==='Sniper'&&by.team!==t.team){SV.sk=(SV.sk||0)+1;if(SV.sk>=500)ACH('whitedeath')}if(ENK.indexOf(k)>=0&&by.team!==t.team){SV.ek=(SV.ek||0)+1;if(SV.ek>=100)ACH('electrified')}msEv('kill');if(k==='knife')msEv('knife');if(k==='grenade')msEv('nade');ACH('first_kill');if(k==='knife')ACH('knife');if(k==='grenade')ACH('nade')}if(t.isP&&k==='void')ACH('fall');dropGun(t);if(G.mode==='br')t.place=G.ps.filter(q=>q.dead<=0).length+1;if(G.net&&t.isP)G.net.c.send('e',{k:'k',by:by.net||null,w:k});G.tk++;lapCheck();
  if(t.isP&&S.kcam&&by!==t&&!by.isP&&G.rec.length>10&&!G.over)G.kc={by,k,t:0,fr:G.rec.slice(-50)};const sv=G.mode==='sv';
  if(by!==t&&by.team!==t.team||sv)G.score[by.team]++;
  if(by.isP){by.charge=Math.min(100,by.charge+34);snd(700,.12,'triangle',.07,300);if(by.team!==t.team){by.streak++;msEv('streak',by.streak);if(by.streak>=5)ACH('streak5');if(by.streak>=7)ACH('streak7');const ks=KS[by.streak];if(ks){by.ks.push(ks[0]);G.banner={t:3,txt:by.streak+' KILL STREAK: '+ks[0]+' ready (press '+kn('ks')+')'};snd(900,.25,'square',.06,300)}}}

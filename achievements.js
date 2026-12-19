@@ -47,6 +47,7 @@
       ['navy_win', 'Admiral', 'Win on Navy.'],
       ['salute', 'Salute', 'Reach Generale of the Army III.'],
       ['electrified', 'Electrified', 'Get 100 kills with an energy weapon.'],
+      ['whitedeath', 'White Death', 'Get 500 kills with sniper weapons.'],
       ['wallshot', 'Random Guess', 'Shoot an enemy through a wall without a wall-piercing weapon.']
     ]
   };
