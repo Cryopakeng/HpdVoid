@@ -1829,6 +1829,7 @@ const HPW={
  fire:{n:'Fireball',ic:'🔥',cd:7,pr:700,d:'Hurl a fireball that explodes on the first enemy or wall it meets.'}};
 const CAMOS=[['Default',0,null],['Desert',25,'#c8a468'],['Woodland',75,'#4a6a3a'],['Gold',150,'#ffd84d'],['Void',300,'#b36bff']],ATTS={sil:['Suppressor',50,'Quiet shots, hard to spot on radar, -8% damage'],grip:['Steady Grip',100,'35% less spread'],optic:['Optic Sight',150,'Much steadier when aiming']};
 const gcA=k=>{const g=SV.gc[k]||{},n=SV.wk[k]||0,o={};o.camo=g.camo&&CAMOS[g.camo]&&n>=CAMOS[g.camo][1]?g.camo:0;for(const a in ATTS)o[a]=!!g[a]&&n>=ATTS[a][1];return o};
+(function(){try{if(SV.wkm)return;SV.wkm=1;const tk=(SV.st&&SV.st.k)|0;if(tk<1)return;for(const k in SV.own){if(!SV.own[k]||!WPN[k]||WPN[k].melee)continue;const v=(k===C.pri||k===C.sec)?tk:Math.floor(tk*.25);if(v>(SV.wk[k]||0))SV.wk[k]=v}save()}catch(e){}})();
 function wkKill(k){if(!WPN[k]||WPN[k].melee)return;const o=SV.wk[k]||0,n=SV.wk[k]=o+1;CAMOS.forEach((c,i)=>{if(c[1]&&n===c[1])quitToast('CAMO UNLOCKED',WPN[k].n+': '+c[0])});for(const a in ATTS)if(n===ATTS[a][1])quitToast('ATTACHMENT UNLOCKED',WPN[k].n+': '+ATTS[a][0])}
 const gcMul=(p,k)=>{if(!p.isP)return 1;const a=gcA(k);return(a.grip?.65:1)*(a.optic&&mouse.right?.6:1)};
 function armoryHTML(k){if(!WPN[k]||WPN[k].melee)return '';const n=SV.wk[k]||0,g=SV.gc[k]||{},a=gcA(k);
