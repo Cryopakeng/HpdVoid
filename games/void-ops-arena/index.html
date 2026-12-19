@@ -188,7 +188,7 @@ const WPN={
  sawnoff:{n:'Sawn-Off',cls:'Pistol',sec:1,pr:1100,dmg:11,rate:.8,mag:2,rel:1.8,spr:.22,spd:740,rng:200,pel:8,auto:0,len:.7,col:'#4a3a3a',tr:'#ffb27a'},
  duelist:{n:'Duelist',cls:'Pistol',sec:1,pr:800,dmg:30,rate:.22,mag:12,rel:1.5,spr:.02,spd:1100,rng:620,pel:1,auto:0,len:.65,col:'#3a4a5a',tr:'#fff2a0'},
  sparker:{n:'Sparker',cls:'Energy pistol',sec:1,burst:3,pr:1600,dmg:14,rate:.3,mag:24,rel:1.7,spr:.03,spd:1200,rng:560,pel:1,auto:0,len:.65,col:'#4a1a5a',tr:'#ff7aff'},
- tesla:{n:'Tesla Sniper',cls:'Sniper',batt:1,pr:6500,dmg:20,rate:.9,mag:5,rel:2.8,spr:.002,spd:2800,rng:1800,pel:1,auto:0,len:1.7,col:'#f2f6fa',tr:'#8fe3ff'},
+ tesla:{n:'Tesla Sniper',cls:'Sniper',batt:1,pr:6500,dmg:50,rate:.9,mag:5,rel:2.8,spr:.002,spd:2800,rng:1800,pel:1,auto:0,len:1.7,col:'#f2f6fa',tr:'#8fe3ff'},
  blaster:{n:'Energy Blaster',cls:'Energy pistol',sec:1,elec:1,pr:3200,dmg:64,rate:.5,mag:6,rel:2.3,spr:.01,spd:1500,rng:780,pel:1,auto:0,len:.8,col:'#f2f6fa',tr:'#8fe3ff'}};
 const BS=3.2; // bullet speed multiplier (range stays the same)
 const POW=k=>(WPN[k].pr||0)*1e4+(WPN[k].dmg||0)*(WPN[k].rate?1/WPN[k].rate:1),BYPOW=(a,b)=>POW(a)-POW(b);
@@ -652,7 +652,7 @@ function setWeapon(p,k){p.w[0]={k,ammo:WPN[k].mag,res:WPN[k].mag*3};p.cur=0;p.re
 function spawn(p){const M=G.M,m=G.mode,wide=m==='ffa'||m==='gg';let x,y,n=0;const side=wide?.5:(p.team?.8:.2),sp=wide?.42:.15;
  if(M.sp2){const sd=(m==='tdm'||m==='sv')?(p.team?1:0):(Math.random()<.5?1:0),R=M.sp[sd];do{x=R[0]+Math.random()*R[2];y=R[1]+Math.random()*R[3];n++}while((solidAt(x,y,24)||G.ps.some(q=>q!==p&&q.dead<=0&&dist(q.x,q.y,x,y)<60))&&n<200)}
  else if(m==='br'){let n2=0;do{x=rnd(100,M.w-100);y=rnd(100,M.h-100);n2++}while((solidAt(x,y,24)||G.ps.some(q=>q!==p&&q.dead<=0&&dist(q.x,q.y,x,y)<450))&&n2<300)}else do{x=M.w*side+rnd(-M.w*sp,M.w*sp);y=rnd(60,M.h-60);n++}while((solidAt(x,y,24)||G.ps.some(q=>q!==p&&q.dead<=0&&q.team!==p.team&&dist(q.x,q.y,x,y)<(wide?340:260)))&&n<120);
- if(p.ai)p.ai.jt=null;p.bus=0;p.gl=0;batClear(p);if(p.batBy){p.batBy.batT=null;p.batBy.chg=0;p.batBy=null}p.x=x;p.y=y;p.z=M.nav?floorAt(x,y):0;p.vz=0;p.sw=0;p.dep=0;p.fly=0;if(p.rk)rkStop(p);p.cr=0;p.crT=0;p.slide=0;p.slCd=0;p.bleed=0;p.hp=p.maxhp;p.dead=0;p.vx=p.vy=0;p.rel=0;p.cd=.6;p.inv=1.5;p.hol=1.5;
+ if(p.ai)p.ai.jt=null;p.bus=0;p.gl=0;batClear(p);if(p.batBy){const ba=p.batBy;if(ba.bats)ba.bats=ba.bats.filter(x=>x!==p);ba.batT=ba.bats&&ba.bats[0]||null;if(!ba.batT){ba.bats=null;ba.chg=0}p.batBy=null}p.x=x;p.y=y;p.z=M.nav?floorAt(x,y):0;p.vz=0;p.sw=0;p.dep=0;p.fly=0;if(p.rk)rkStop(p);p.cr=0;p.crT=0;p.slide=0;p.slCd=0;p.bleed=0;p.hp=p.maxhp;p.dead=0;p.vx=p.vy=0;p.rel=0;p.cd=.6;p.inv=1.5;p.hol=1.5;
  if(m!=='gg')p.w.forEach(w=>{w.ammo=WPN[w.k].mag;w.res=WPN[w.k].sec||WPN[w.k].melee?0:WPN[w.k].mag*3});else{p.w[0].ammo=WPN[p.w[0].k].mag}
  p.gren=2;p.cur=0;p.surge=0;p.flinch=0}
 function dropGun(p,slot){const g=G;if(!g||g.mode==='gg')return;const w=p.w[slot===undefined?p.cur:slot];if(!w||!WPN[w.k]||WPN[w.k].melee)return;g.wd.push({x:p.x,y:p.y,k:w.k,ammo:w.ammo,res:w.res,t:60,a:Math.random()*6.28});if(g.wd.length>(g.mode==='br'?200:40))g.wd.shift()}
@@ -879,18 +879,20 @@ function holoModel(p,m,g){
 function tintKnife(g,on){const bl=g.children[0],ed=g.children[1];if(!bl.material.emissive||!ed.material.color)return;if(bl.userData.c0===undefined){bl.userData.c0=bl.material.color.getHex();bl.userData.e0=bl.material.emissive.getHex();bl.material=bl.material.clone();ed.material=ed.material.clone()}bl.material.color.setHex(on?0xdff6ff:bl.userData.c0);bl.material.emissive.setHex(on?0x2a9ad8:bl.userData.e0);ed.material.color.setHex(on?0x6fdcff:0xffffff);g.userData.ekOn=on}
 function ekModel(p,m,g){const ud=m.userData,on=!!p.knifedBy;if(!on){if(ud.ek)ud.ek.visible=false;return}
  if(!ud.ek){const k=mkKnife();tintKnife(k,true);k.scale.setScalar(1.7);k.position.set(.5,1.25,.05);k.rotation.y=Math.PI/2;m.add(k);ud.ek=k}ud.ek.visible=true}
-function batAttach(a,v){if(!v||v.dead>0||v.hp<=0||v===a||v.team===a.team)return;if(a.batT&&a.batT!==v)a.batT.batBy=null;a.batT=v;v.batBy=a;a.batAge=10;a.chg=0;a.tsh=0;snd(1200,.08,'square',.05,600);if(a.isP)G.banner={t:2.2,txt:'BATTERY PLACED: HOLD FIRE TO ELECTROCUTE'}}
-function batClear(a){if(a.batT){if(a.batT.batBy===a)a.batT.batBy=null;a.batT=null}a.chg=0;a.tsh=0}
+function batAttach(a,v){if(!v||v.dead>0||v.hp<=0||v===a||v.team===a.team)return;a.bats=a.bats||[];if(!a.bats.includes(v))a.bats.push(v);v.batBy=a;a.batT=a.bats[0];a.batAge=10;if(!(a.tsh>0)){a.chg=0;a.tsh=0}snd(1200,.08,'square',.05,600);if(a.isP)G.banner={t:2.2,txt:'BATTERY PLACED ('+a.bats.length+'): HOLD FIRE TO ELECTROCUTE'}}
+function batClear(a){if(a.bats)for(const v of a.bats)if(v.batBy===a)v.batBy=null;a.bats=null;a.batT=null;a.chg=0;a.tsh=0}
 function teslaStep(g,dt){
- for(const p of g.ps){const v=p.batT;if(!v)continue;
-  if(p.dead>0||v.dead>0||v.hp<=0||g.vote||dist(p.x,p.y,v.x,v.y)>WPN.tesla.rng||(!(p.tsh>0)&&(p.batAge-=dt)<=0)){batClear(p);continue}
-  const holdingW=p.w[p.cur].k==='tesla';
-  if(p.tsh>0){p.tsh-=dt;p.sk2-=dt;v.zapT=Math.max(v.zapT||0,.3);if(v.isP)v.zapS=Math.max(v.zapS||0,.3);else if(!v.net)v.stunT=Math.max(v.stunT||0,.3);
-   if(p.sk2<=0){p.sk2=.25;hurt(v,18,p,'tesla')}
+ for(const p of g.ps){if(!p.bats||!p.bats.length)continue;
+  if(p.dead>0||g.vote){batClear(p);continue}
+  p.bats=p.bats.filter(v=>{const ok=v.dead<=0&&v.hp>0&&dist(p.x,p.y,v.x,v.y)<=WPN.tesla.rng;if(!ok&&v.batBy===p)v.batBy=null;return ok});
+  if(!p.bats.length||(!(p.tsh>0)&&(p.batAge-=dt)<=0)){batClear(p);continue}
+  p.batT=p.bats[0];const holdingW=p.w[p.cur].k==='tesla';
+  if(p.tsh>0){p.tsh-=dt;p.sk2-=dt;for(const v of p.bats){v.zapT=Math.max(v.zapT||0,.3);if(v.isP)v.zapS=Math.max(v.zapS||0,.3);else if(!v.net)v.stunT=Math.max(v.stunT||0,.3)}
+   if(p.sk2<=0){p.sk2=.25;for(const v of p.bats.slice())hurt(v,18,p,'tesla')}
    if(p.tsh<=0)batClear(p);continue}
-  const hold=holdingW&&(p.isP?(mouse.down||touch.fire!==null):!p.net&&p.cd<=0&&los(p.x,p.y,v.x,v.y));
-  if(hold&&los(p.x,p.y,v.x,v.y)){p.chg=(p.chg||0)+dt;v.zapT=Math.max(v.zapT||0,.15);
-   if(p.chg>=1){p.tsh=1.5;p.sk2=0;p.chg=0;snd(400,.5,'sawtooth',.07,900);if(G.net&&p.isP&&v.net)G.net.c.send('e',{k:'zp',v:v.net,t:1.5});if(p.isP)g.banner={t:1.2,txt:'ELECTROCUTED!'}}}
+  const hold=holdingW&&(p.isP?(mouse.down||touch.fire!==null):!p.net&&p.cd<=0);
+  if(hold){p.chg=(p.chg||0)+dt;for(const v of p.bats)v.zapT=Math.max(v.zapT||0,.15);
+   if(p.chg>=1){p.tsh=1.5;p.sk2=0;p.chg=0;snd(400,.5,'sawtooth',.07,900);if(G.net&&p.isP)for(const v of p.bats)if(v.net)G.net.c.send('e',{k:'zp',v:v.net,t:1.5});if(p.isP)g.banner={t:1.2,txt:p.bats.length>1?'ELECTROCUTED '+p.bats.length+'!':'ELECTROCUTED!'}}}
   else p.chg=0}}
 function lapShieldModel(p,m,g){const ud=m.userData,on=!!(p.bl&&p.bl.ally)&&p.dead<=0;if(!on){if(ud.ls)ud.ls.visible=false;return}
  if(!ud.ls){const b=new THREE.Mesh(new THREE.SphereGeometry(1.15,16,12),new THREE.MeshBasicMaterial({color:0x37e6ff,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));b.position.y=.95;m.add(b);ud.ls=b}
