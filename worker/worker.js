@@ -398,6 +398,21 @@ export default {
       return json({ error: 'Not found.' }, 404);
     }
 
+    // ---- weekly challenges: one V Coin bonus per user per week ----
+    if (u.pathname === '/challenges/weekly' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const wk = Math.floor((Date.now() / 864e5 + 3) / 7);
+      if (Number(b.week) !== wk) return json({ error: 'That week is over.' }, 400);
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS challenge_claims (user_id INTEGER NOT NULL, ckey TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (user_id, ckey))').run();
+      const ins = await env.DB.prepare('INSERT OR IGNORE INTO challenge_claims (user_id, ckey, ts) VALUES (?, ?, ?)').bind(t.id, 'weekly:' + wk, Date.now()).run();
+      if (!ins.meta.changes) return json({ error: 'You already collected this week\'s V Coins.' }, 409);
+      await env.DB.prepare('INSERT INTO vcoins (user_id, coins) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET coins = coins + excluded.coins').bind(t.id, 50).run();
+      const bal = (await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()).coins;
+      return json({ ok: true, got: 50, coins: bal });
+    }
+
     // ---- content packs: buy with V Coins, unlock game content ----
     if (u.pathname === '/packs/state' || u.pathname === '/packs/buy') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
