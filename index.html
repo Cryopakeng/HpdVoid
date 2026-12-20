@@ -803,7 +803,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.fav');if(!b)return;e.preventDefault();toggleFav(b.dataset.id)});
   document.getElementById('gFav').addEventListener('click',function(){toggleFav(location.hash.replace('#',''))});
   document.getElementById('clrRecent').addEventListener('click',function(e){e.preventDefault();recent=[];sv('vg_recent',recent);strips()});
-  ['gPlay','gExtra'].forEach(function(i){document.getElementById(i).addEventListener('click',function(){var id=location.hash.replace('#','');if(byId(id)){played(id)}})});
+  ['gPlay','gExtra'].forEach(function(i){document.getElementById(i).addEventListener('click',function(ev){var id=location.hash.replace('#',''),href=this.getAttribute('href');try{if(byId(id)){played(id)}}catch(x){}if(href&&!this.target&&!ev.defaultPrevented&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&ev.button===0){ev.preventDefault();location.assign(href)}})});
 
   function show(){
     var h=(location.hash||'').replace('#',''),g=GAMES.filter(function(x){return x.id===h})[0];
