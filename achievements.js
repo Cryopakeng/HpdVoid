@@ -48,7 +48,11 @@
       ['salute', 'Salute', 'Reach Generale of the Army III.'],
       ['electrified', 'Electrified', 'Get 100 kills with an energy weapon.'],
       ['whitedeath', 'White Death', 'Get 500 kills with sniper weapons.'],
-      ['wallshot', 'Random Guess', 'Shoot an enemy through a wall without a wall-piercing weapon.']
+      ['wallshot', 'Random Guess', 'Shoot an enemy through a wall without a wall-piercing weapon.'],
+      ['max1', 'Maxed Out', 'Reach MAX rank.'],
+      ['max10', 'Beyond Max', 'Reach MAX 10.'],
+      ['max50', 'Legend of the Void', 'Reach MAX 50.'],
+      ['max100', 'Void Eternal', 'Reach MAX 100.']
     ]
   };
   var game = (location.pathname.match(/\/games\/([^\/]+)\//) || [])[1] || '';

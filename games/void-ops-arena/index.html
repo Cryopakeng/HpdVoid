@@ -1136,7 +1136,7 @@ function netVoteUi(){const g=G,v=g&&g.vote,o=$('voteBox');if(!v||!o)return;const
 function netRestart(m){const g=G;if(!g||!g.net)return;const ov=$('voteBox');if(ov)ov.remove();const c=g.net.c,on={srv:g.online.srv,c,mode:g.mode,map:clamp(m|0,0,MAPS.length-1),team:c.team,name:g.pl.name};start(on);netSync();G.banner={t:3,txt:'NEW MATCH: '+MAPS[on.map].name.toUpperCase()}}
 function netLost(m){const g=G;if(!g||!g.online||g.over)return;g.over=true;g.run=false;try{document.exitPointerLock()}catch(e){}netBank();if(g.net)g.net.c.close();G=null;ONMSG=m||'Disconnected.';TAB='online';SRVS=null;show('menu')}
 function matchXp(pl,win){return Math.max(10,Math.round((G.online?1:(G.dcr||1))*(25+pl.kills*12+Math.max(0,pl.kills-pl.deaths)*4+(win?75:0)+(G.mode==='sv'?(G.pp?(G.wcl||0)*20:G.wave*15):0)+(G.mode==='br'?Math.max(0,12-(pl.place||12))*6:0))))}
-function netBank(win){const g=G;if(!g||g.banked)return;g.banked=1;const pl=g.pl;if(!pl.kills&&!pl.deaths&&g.t<20)return;const _d=dblUse(),r0=rankOf(SV.xp),cr=Math.round((pl.kills*10+(win?100:0))*r0.mult)*(_d.cr?2:1),xp=matchXp(pl,!!win)*(_d.xp?2:1);SV.cr+=cr;SV.xp+=xp;SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;save();const r1=rankOf(SV.xp);quitToast(win===undefined?'MATCH LEFT':win?'VICTORY':'DEFEAT','+'+xp+' XP  +'+cr+' credits'+(r1.L>r0.L?'  RANK UP: '+r1.n:''))}
+function netBank(win){achMax();const g=G;if(!g||g.banked)return;g.banked=1;const pl=g.pl;if(!pl.kills&&!pl.deaths&&g.t<20)return;const _d=dblUse(),r0=rankOf(SV.xp),cr=Math.round((pl.kills*10+(win?100:0))*r0.mult)*(_d.cr?2:1),xp=matchXp(pl,!!win)*(_d.xp?2:1);SV.cr+=cr;SV.xp+=xp;SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;save();const r1=rankOf(SV.xp);quitToast(win===undefined?'MATCH LEFT':win?'VICTORY':'DEFEAT','+'+xp+' XP  +'+cr+' credits'+(r1.L>r0.L?'  RANK UP: '+r1.n:''))}
 function quitToast(h,t){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;background:#150a2e;border:2px solid #7a2cff;color:#37e6ff;font:bold 14px monospace;padding:10px 18px;border-radius:10px;pointer-events:none';d.textContent=h+': '+t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 function netEnd(){const g=G;if(!g)return;{const o=$('voteBox');if(o)o.remove()}netBank();if(g.net)g.net.c.close();g.over=true;g.run=false;if(g.online){TAB='online';SRVS=null}}
 function netSend(g,pl,dt){const n=g.net;n.t-=dt;if(n.t>0)return;n.t=.066;n.c.send('s',{x:Math.round(pl.x*10)/10,y:Math.round(pl.y*10)/10,a:Math.round(pl.ang*100)/100,z:Math.round(pl.z*100)/100,c:Math.round(pl.cr*100)/100,cu:pl.cur,d:pl.dead>0?1:0,sl:pl.slide>0?1:0,r:pl.rel>0?1:0})}
@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v349';
+const BUILD='v350';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1438,7 +1438,9 @@ function fire(p){
 function reload(p){const w=p.w[p.cur],S2=WPN[w.k];if((S2.melee&&!S2.eknife)||p.lodge||p.rel>0||w.ammo>=S2.mag||(w.res<=0&&!S2.sec&&!S2.eknife))return;p.rel=S2.rel*p.op.rel*(p.perk===2?.6:1);p.relM=p.rel;if(p.isP)snd(200,.12,'triangle',.05,100)}
 const ACH=id=>{try{VGAch.unlock(id)}catch(e){}};
 const ENK=['arcpistol','sparker','blaster','plasma','stormcaller','railgun','tesla','eknife','elec'];
-function achEnd(win,pl){if(rankOf(SV.xp).L>=32)ACH('salute');if(SV.st.k>=100)ACH('kills100');if(SV.st.k>=1000)ACH('kills1000');if(!win)return;const m=G.mode;if(m==='tdm')ACH('win_tdm');if(m==='ffa')ACH('win_ffa');if(m==='gg')ACH('win_gg');if(m==='sv')ACH('win_sv');if(m==='br')ACH('win_br');if(pl.deaths===0)ACH('flawless');if(G.online)ACH('online_win');if(G.M.air)ACH('air_win');if(G.M.nav)ACH('navy_win')}
+setTimeout(()=>{try{achMax()}catch(e){}},3000);
+function achMax(){try{const r=rankOf(bestXp()),m=r.L>=32?r.mx:0;if(m>=1)ACH('max1');if(m>=10)ACH('max10');if(m>=50)ACH('max50');if(m>=100)ACH('max100')}catch(e){}}
+function achEnd(win,pl){achMax();if(rankOf(SV.xp).L>=32)ACH('salute');if(SV.st.k>=100)ACH('kills100');if(SV.st.k>=1000)ACH('kills1000');if(!win)return;const m=G.mode;if(m==='tdm')ACH('win_tdm');if(m==='ffa')ACH('win_ffa');if(m==='gg')ACH('win_gg');if(m==='sv')ACH('win_sv');if(m==='br')ACH('win_br');if(pl.deaths===0)ACH('flawless');if(G.online)ACH('online_win');if(G.M.air)ACH('air_win');if(G.M.nav)ACH('navy_win')}
 function bombShield(t){return !!(t&&(t.isP?(G.lp&&G.lp.ph==='bomb'):(t.bl&&t.bl.ph==='bomb')))}
 function shieldStep(g){const on=g.lp&&g.lp.ph==='bomb'&&g.pl.dead<=0;if(!g.shm&&on){g.shm=new THREE.Mesh(new THREE.SphereGeometry(1.5,20,14),new THREE.MeshBasicMaterial({color:0x37e6ff,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));MAPG.add(g.shm)}if(g.shm){g.shm.visible=!!on;if(on){g.shm.position.set(g.pl.x*K,1.0+(g.pl.z||0),g.pl.y*K);g.shm.scale.setScalar(1+Math.sin(g.t*6)*.04)}}}
 function hurt(t,d,by,k,fn){
@@ -3123,7 +3125,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;RDT=dt;if(G&&
 applySet();show('menu');
 {const jc=window.VoidInvite&&VoidInvite.join();if(jc){TAB='squad';sqJoin(jc)}}
 dailyBonus();requestAnimationFrame(loop);requestAnimationFrame(pvLoop);
-window.__g={mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
+window.__g={achMax,mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
 })();
 </script><script src="/hub-back.js" defer></script>
 </body></html>
