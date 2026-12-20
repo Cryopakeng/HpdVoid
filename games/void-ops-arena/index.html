@@ -1188,7 +1188,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v393';
+const BUILD='v394';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2886,7 +2886,7 @@ function render(){
 if(!KC){if(ads&&sn&&!dead){const kf=(keys[KB.crouch]||touch.crouch)?.35:1,ox=Math.sin(g.t*1.3)*.0007*kf,oy=Math.cos(g.t*1.7)*.0005*kf;yaw+=ox-SWL.ox;pitch+=oy-SWL.oy;SWL.ox=ox;SWL.oy=oy}else{SWL.ox=SWL.oy=0}}
 if(gt){const u=1-pv.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.position.set(.02,-.1,.1);P.arm.position.set(.06,-.17,.4);vm.position.x=.14;vm.position.y=-.24+.22*Math.sin(pb*Math.PI/2)-th*.25;vm.position.z=-.5+.1*pb-.3*th;vm.rotation.x=.55*pb-1.0*th;vm.rotation.z=0}
  P.body.scale.z=Wd.len;P.barrel.position.z=-.15-.3*Wd.len;{const _k=pl.w[pl.cur].k,_a=gcA(_k),_c=!KC&&CAMOS[_a.camo][2];P.body.material=mat(new THREE.Color(_c||Wd.col).getHex());P.sil.visible=!KC&&!!_a.sil&&!Wd.melee;P.sil.position.set(0,.02,P.barrel.position.z-.25);P.opt.visible=!KC&&!!_a.optic&&!Wd.melee;{const _mc=!KC&&CAMOS[_a.camo][2]||null;if(_k==='knife')camoGroup(P.knife,_mc);else if(_k==='eknife')camoGroup(P.knife,null);else if(_k==='sledge')camoGroup(P.hm,_mc);else if(_k==='axe')camoGroup(P.ax,_mc)}}P.mag.material=mat(new THREE.Color(KC&&ks0?g.kc.by.sk.gun:SV.skin.gun).getHex());
- P.arm.rotation.set(0,0,0);P.arm.scale.z=1;P.arm2.rotation.set(0,0,0);P.arm2.scale.z=1;if(_hw){holdW2.apply(null,_hw);_hw=null}P.mag.rotation.set(0,0,0);P.mag.scale.setScalar(1);P.shells.visible=false;
+ P.arm.rotation.set(0,0,0);P.arm.scale.z=1;P.arm2.rotation.set(0,0,0);P.arm2.scale.z=1;P.mag.rotation.set(0,0,0);P.mag.scale.setScalar(1);P.shells.visible=false;
  if(ru>=0&&!kn&&!shd&&!gt&&!c4v){const sm=x=>x*x*(3-2*x),pump=Wd.pel>1||/sniper|shotgun/i.test(Wd.cls||''),D=Wd.sec?.1:.15;let hy=-.07,hz=-.25;
   if(pump){ // shells / bolt: off hand comes down to the ammo, then works the action back and forth
    if(ru<.25){hy=-.07-D*.7*sm(ru/.25);hz=-.25+.05*sm(ru/.25)}else if(ru<.8){const q=(ru-.25)/.55,c=Math.sin(q*Math.PI*(Wd.pel>1?5:2));hy=-.07-D*.7*(1-.7*Math.min(1,q*3))*(.4+.6*Math.abs(Math.cos(q*Math.PI*(Wd.pel>1?5:2.5))));hz=-.2+c*.1;hy=-.1-.04*Math.abs(c)}else{hy=-.1+.03*sm((ru-.8)/.2);hz=-.2-.05*sm((ru-.8)/.2)}
@@ -2897,6 +2897,7 @@ if(gt){const u=1-pv.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.po
   const ox=-.15*Math.min(1,ru<.2?ru/.2:ru>.72?(1-ru)/.28:1);P.hand2.position.set(ox,hy,hz);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.mag.position.x=ox*.6;
   P.mag.visible=!(ru>=.2&&ru<.45);P.mag.position.y=ru<.2?-.14+(hy+.07):ru<.72?-.14+(hy+.12):-.14;P.mag.position.z=ru>.45&&ru<.72?-.05+.18*sm((ru-.45)/.27):-.05;
   if(ru>.8){const ch=Math.sin((ru-.8)/.2*Math.PI);vm.position.z+=ch*.05;P.hand2.position.z=-.25+ch*.12;P.hand2.position.y=-.07;limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}}} else{P.hand2.position.set(0,-.07,-.25);P.arm2.position.set(-.02,-.11,0);P.mag.position.z=-.05;P.mag.position.x=0;P.mag.visible=!kn&&!shd&&!gt;P.mag.position.y=-.14-(rlt?Math.max(0,Math.sin(g.t*8))*.15:0)}
+ if(_hw){holdW2.apply(null,_hw);_hw=null}
 
  if(ru>=0&&!kn&&!shd&&!gt&&!c4v&&!KC){const sm=x=>x*x*(3-2*x),cl=Wd.cls||'',H=P.hand2,mg=P.mag;
   if(cl==='Revolver'){ // swing out cylinder, dump spent shells, thumb in fresh rounds, flick shut
@@ -3260,7 +3261,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;RDT=dt;if(G&&
 applySet();show('menu');
 {const jc=window.VoidInvite&&VoidInvite.join();if(jc){TAB='squad';sqJoin(jc)}}
 dailyBonus();requestAnimationFrame(loop);requestAnimationFrame(pvLoop);
-window.__g={ADM,admSet,achMax,mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
+window.__g={get VM(){return VM},ADM,admSet,achMax,mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
 })();
 </script><script src="/hub-back.js" defer></script>
 </body></html>
