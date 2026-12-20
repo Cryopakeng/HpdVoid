@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v353';
+const BUILD='v354';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1682,9 +1682,16 @@ function spawnEnemy(){const g=G,p=mkBot(1,'HOSTILE '+(++g.hn||(g.hn=1)),g.hn,'sv
 const GP={mv:null,lk:null,on:false,b:[]};
 const PADMAP={0:'jump',1:'crouch',2:'reload',3:'swap',4:'gren',5:'use',9:'pause',10:'surge',11:'s3',12:'ks',13:'view',14:'s1',15:'s2'};
 function padKey(code,down){try{window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))}catch(e){}}
+function padName(id){id=String(id||'');const l=id.toLowerCase();
+ if(/0ce6|0df2|dualsense/.test(l))return 'PS5 controller';if(/09cc|05c4|dualshock/.test(l))return 'PS4 controller';if(/054c|playstation|wireless controller/.test(l))return 'PlayStation controller';
+ if(/2009|pro controller|057e/.test(l))return /joy-?con/.test(l)?'Joy-Con':'Switch Pro controller';if(/xbox|045e|xinput/.test(l))return 'Xbox controller';if(/stadia|18d1/.test(l))return 'Stadia controller';return 'Controller'}
+function padToast(txt){try{const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483000;background:#150a2e;border:2px solid #37e6ff;color:#fff;font:bold 15px monospace;padding:12px 20px;border-radius:12px;pointer-events:none;box-shadow:0 0 18px rgba(55,230,255,.4)';d.textContent='\uD83C\uDFAE '+txt;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}catch(e){}}
+let padId=null;
+addEventListener('gamepadconnected',e=>{if(padId!==e.gamepad.id){padId=e.gamepad.id;padToast(padName(e.gamepad.id)+' connected')}});
+addEventListener('gamepaddisconnected',e=>{if(padId===e.gamepad.id){padId=null;padToast(padName(e.gamepad.id)+' disconnected')}});
 function padLoop(){requestAnimationFrame(padLoop);let p=null;try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const q of l)if(q&&q.connected){p=q;break}}catch(e){}
  if(!p){if(GP.on){GP.on=false;GP.mv=GP.lk=null;if(GP.b[7])mouse.down=false;if(GP.b[6])mouse.right=false;GP.b=[]}return}
- if(!GP.on){GP.on=true;try{quitToast('CONTROLLER CONNECTED','Left stick move, right stick look, RT fire, LT aim')}catch(e){}}
+ if(!GP.on){GP.on=true;if(padId!==p.id){padId=p.id;padToast(padName(p.id)+' connected')}}
  const dz=v=>{const a=Math.abs(v);return a<.18?0:Math.sign(v)*Math.pow((a-.18)/.82,1.4)};
  const lx=dz(p.axes[0]||0),ly=dz(p.axes[1]||0),rx=dz(p.axes[2]||0),ry=dz(p.axes[3]||0);
  GP.mv=lx||ly?{dx:lx,dy:ly}:null;GP.lk=rx||ry?{dx:rx,dy:ry}:null;
