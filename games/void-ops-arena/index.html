@@ -582,7 +582,7 @@ else if(TAB==='squad'){h+=squadHTML()+rkHTML();rkLoad()}
    
    +'<div class="h2">RANK BADGE</div><div class="help">Pick which rank badge you show. You can use any badge from a rank you have reached.</div><div class="grid">'+(()=>{const r=rankOf(SV.xp),cur=badgeL(r),o=[card('badge',-1,!(SV.bd>=0&&SV.bd<=r.L)&&!(SV.bd===33&&r.mx>0),'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rIc(r)+'" alt=""><b>Current rank</b><i>Always your newest badge</i>')];for(let L=0;L<33;L++)o.push(L>r.L?card('badge',L,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>Locked</i>','lock'):card('badge',L,SV.bd===L,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b>'));o.push(r.mx>0?card('badge',33,SV.bd===33,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(33,r.mx)+'" alt=""><b>MAX '+r.mx+'</b>'):card('badge',33,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(33,1)+'" alt=""><b>MAX</b><i>Locked</i>','lock'));return o.join('')})()+'</div>'
    +'<div class="h2">CUSTOM COLOURS</div>'+cp('body','Suit')+cp('vest','Vest')+cp('pants','Pants')+cp('gun','Weapon camo')+cp('pack','Backpack')+cp('boots','Boots')+cp('gloves','Gloves')+cp('goggles','Forehead band')+cp('gear','Pouches, belt &amp; pads')+cp('maskc','Head colour')+'<div style="margin-top:10px"><button class="sm" data-a="rand">RANDOMISE</button></div></div></div>'}
- else h+='<div class="h2">SETTINGS</div>'+setRows()+'<div class="help" style="margin-top:16px">Game build <b>'+BUILD+'</b> &middot; <span id="bldLate">checking...</span> <button class="sm" data-a="forceupd">FORCE UPDATE</button></div><div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
+ else h+='<div class="h2">SETTINGS</div>'+cloudHTML()+setRows()+'<div class="help" style="margin-top:16px">Game build <b>'+BUILD+'</b> &middot; <span id="bldLate">checking...</span> <button class="sm" data-a="forceupd">FORCE UPDATE</button></div><div style="margin-top:16px"><button class="sm" data-a="reset">RESET ALL PROGRESS</button></div>';
  return h}
 
 // ================= ONLINE: squads and servers =================
@@ -1144,7 +1144,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v337';
+const BUILD='v338';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1156,8 +1156,9 @@ function renderMenu(){if(TAB==='shop')TAB='load';
  if(TAB==='cust')pvAttach();
 }
 function act1(a,v){
+ if(a==='cloudsave'){try{window.VoidSync.syncNow().then(()=>{quitToast('SAVED','Your progress is backed up to your account.');renderMenu()}).catch(()=>quitToast('COULD NOT SAVE','Try again later.'))}catch(e){}return}
  if(a==='jobpg'){JOBPG=+v;renderMenu();return}
- if(a==='setjob'){const o=curJob();if(o!==v){SV.jx=SV.jx||{};SV.jx[o]=SV.xp;SV.xp=SV.jx[v]||0;SV.cjx=SV.cjx||{};SV.cjx[o]=SV.camp;SV.camp=SV.cjx[v]||{};SV.job=v;campFor(v);save()}renderMenu();return}
+ if(a==='setjob'){const o=curJob();if(o!==v){SV.jx=SV.jx||{};SV.jx[o]=SV.xp;SV.xp=SV.jx[v]||0;SV.cjx=SV.cjx||{};SV.cjx[o]=SV.camp;SV.camp=SV.cjx[v]||{};SV.job=v;campFor(v);RNK.t=0;RNK.me=null;RNK.top=null;save()}renderMenu();return}
  if(a.slice(0,3)==='adm'&&ADM.on){admAct(a,v);return}
  if(a==='tut'){startTut();return}
  if(a==='chbtn'){btnEditor();return}
@@ -1460,7 +1461,7 @@ function hurt(t,d,by,k,fn){
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
  const _d=dblUse(),rk0=rankOf(SV.xp),xpg=matchXp(pl,win)*(_d.xp?2:1),dm=G.online?1:(G.dcr||1),earn=(_d.cr?2:1)*(G.pp?Math.max(10,Math.round((pl.kills*12+(G.wcl||0)*60-pl.deaths*5)*rk0.mult*dm)):Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult*dm));SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{if(G.camp)campEnd(win,pl);msEv('match');if(win){msEv('win');msEv('win_'+G.mode);if(pl.deaths===0)msEv('flaw')}if(G.mode==='sv'&&!G.pp)msEv('wave',G.wave);if(G.pp)msEv('ppw',G.wcl||0);if(G.mode==='br'&&(win||(pl.place||99)<=3))msEv('brtop')}catch(e){}try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
- if(G.ranked&&!G.online&&acct().t){apiPost('/ranked/report',{win:!!win,dif:G.rkDif|0}).then(j=>{if(j&&j.ok){RNK.me=j;quitToast('RANKED '+(j.delta>=0?'+':'')+j.delta,tierOf(j.rating)[0]+' '+j.rating);rkLoad(true)}else quitToast('RANKED NOT SAVED',(j&&j.error)||'Try again later.')}).catch(()=>{})}
+ if(G.ranked&&!G.online&&acct().t){apiPost('/ranked/report'+(curJob()==='mil'?'':'?job='+curJob()),{win:!!win,dif:G.rkDif|0}).then(j=>{if(j&&j.ok){RNK.me=j;quitToast('RANKED '+(j.delta>=0?'+':'')+j.delta,tierOf(j.rating)[0]+' '+j.rating);rkLoad(true)}else quitToast('RANKED NOT SAVED',(j&&j.error)||'Try again later.')}).catch(()=>{})}
  $('resT').textContent=win?'VICTORY':'DEFEAT';$('resT').style.color=win?'#7dff9a':'#ff4d6a';
  let sub=G.mode==='br'?'PLACE #'+(win?1:(pl.place||G.ps.length))+' of '+G.ps.length+' &middot; '+pl.kills+' kills':G.pp?(G.wcl||0)+' WAVES SURVIVED &middot; '+pl.kills+' kills &middot; '+pl.deaths+' deaths':G.mode==='sv'?'WAVE '+(G.target>0?Math.min(G.wave,G.target)+' / '+G.target:G.wave):G.mode==='gg'?'LEVEL '+Math.min(pl.lad+1,LAD.length)+' / '+LAD.length:G.mode==='ffa'?'You scored '+G.score[0]+' kills':G.score[0]+' - '+G.score[1];
  let h='<div class="sub" style="opacity:.8;margin:4px 0">'+(G.pp?MODES.pp.n:MODES[G.mode].n)+' &middot; '+sub+' &middot; <b style="color:#ffd84d">+'+earn+' credits'+(dm!==1?' (difficulty x'+dm+')':'')+'</b> &middot; <b style="color:#37e6ff">+'+xpg+' XP</b></div><div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0"><img src="'+rIc(rk1)+'" style="height:44px" alt=""><div style="text-align:left"><b>'+rk1.n+'</b>'+(rk1.L>rk0.L?' <b style="color:#7dff9a">RANK UP!</b>':'')+'<div class="xp" style="width:160px"><i style="width:'+Math.round(rk1.p*100)+'%"></i></div></div></div><table><tr><th>PLAYER</th><th>K</th><th>D</th></tr>';
@@ -1987,11 +1988,11 @@ const TIERS=[['BRONZE',0,'#c98a5a'],['SILVER',1000,'#cfd8e3'],['GOLD',1200,'#ffd
 const tierOf=r=>{let t=TIERS[0];for(const x of TIERS)if(r>=x[1])t=x;return t};
 const apiGet=(path,auth)=>{const a=acct(),h={};if(auth){if(!a.t)return Promise.resolve(null);h.Authorization='Bearer '+a.t}return fetch(APIB+path,{headers:h}).then(r=>r.json()).catch(()=>null)};
 function rkLoad(force){if(!force&&Date.now()-RNK.t<30000)return;RNK.t=Date.now();
- Promise.all([apiGet('/ranked/me',1),apiGet('/ranked/top'),apiGet('/clan/me',1),apiGet('/clan/top')]).then(r=>{RNK.me=r[0]&&r[0].ok?r[0]:null;RNK.top=r[1]&&r[1].ok?r[1]:null;RNK.clan=r[2]&&r[2].ok?r[2]:null;RNK.ctop=r[3]&&r[3].ok?r[3]:null;if(TAB==='squad'&&!(G&&G.run))renderMenu()})}
+ const jq=curJob()==='mil'?'':'?job='+curJob();Promise.all([apiGet('/ranked/me'+jq,1),apiGet('/ranked/top'+jq),apiGet('/clan/me',1),apiGet('/clan/top')]).then(r=>{RNK.me=r[0]&&r[0].ok?r[0]:null;RNK.top=r[1]&&r[1].ok?r[1]:null;RNK.clan=r[2]&&r[2].ok?r[2]:null;RNK.ctop=r[3]&&r[3].ok?r[3]:null;if(TAB==='squad'&&!(G&&G.run))renderMenu()})}
 function rkHTML(){return '<div class="rnk">'+rkHTML0()+'</div>'}
 function rkHTML0(){
  const a=acct(),me=RNK.me,tr=me?tierOf(me.rating):TIERS[0];
- let h='<div class="h2" style="margin-top:22px">RANKED SEASON'+(me?' '+String(me.season).slice(0,4)+'-'+String(me.season).slice(4):'')+'</div>';
+ let h='<div class="h2" style="margin-top:22px">RANKED SEASON'+(curJob()==='mil'?'':' \u00b7 '+(curJob()==='navy'?'NAVY':'AIR FORCE')+' LADDER')+(me?' '+String(me.season).slice(0,4)+'-'+String(me.season).slice(4):'')+'</div>';
  if(!a.t)h+='<div class="help">Sign in on the Void Games home page (hpdvoid.com) to play ranked and join a clan.</div>';
  else if(rankOf(bestXp()).L<RKMIN){const r=rankOf(bestXp());h+='<div class="help" style="color:#ffd84d;opacity:1;font-size:13px">&#128274; Ranked unlocks at <b>Sergeant Major I</b>. You are '+r.n+' (about '+Math.max(0,xpAt(RKMIN)-bestXp())+' XP to go). Keep playing offline matches to rank up.</div>'}
  else{
@@ -2904,6 +2905,9 @@ function aimWho(){const pl=G.pl,cy=Math.cos(yaw),sy=Math.sin(yaw),tp=Math.tan(pi
 function ripText(g,pl){const L=rankOf(SV.xp).L,rk=L>=30?'Generale':rkName(L),y=g.kc?Math.round(H*.1)+86:H*.36,a=clamp(1-(pl.dead<1e8?Math.max(0,pl.dead-2.2):0)*.0,0,1);
  ctx.save();ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=10;ctx.fillStyle='#ff2a3d';ctx.font='bold '+Math.round(Math.min(46,W*.07))+'px Georgia,serif';ctx.fillText('REST IN PEACE',W/2,y);
  ctx.font='bold '+Math.round(Math.min(26,W*.045))+'px Georgia,serif';ctx.fillStyle='#ff5a68';ctx.fillText(rankOf(SV.xp).mx>0?(pl.name||SV.name)+' the Great':rk+' '+(pl.name||SV.name),W/2,y+36);ctx.restore()}
+function cloudHTML(){const V=window.VoidSync,u=V&&V.user&&V.user(),st=V&&V.status?V.status():{at:0};
+ return '<div class="h2">CLOUD SAVE</div><div class="help">'+(u?'Signed in as <b>'+escH(u)+'</b>. Your progress (XP for every job, campaigns, credits, loadout) is saved to your account automatically'+(st.at?' &middot; last saved '+new Date(st.at).toLocaleString():'')+'.':'You are not signed in, so your progress only lives in this browser. Sign in on the Void Games home page (hpdvoid.com) to back it up and use it on other devices.')+'</div>'+(u?'<div style="margin:8px 0 14px"><button class="go" data-a="cloudsave">SAVE NOW</button></div>':'')}
+function dailyBonus(){const td=new Date().toISOString().slice(0,10);if(SV.dly===td)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);SV.dls=SV.dly===y?Math.min(7,(SV.dls||0)+1):1;SV.dly=td;const cr=200+SV.dls*100;SV.cr+=cr;save();setTimeout(()=>quitToast('DAILY REWARD','+'+cr+' credits \u00b7 day '+SV.dls+' streak (come back tomorrow for more)'),1500)}
 function jetHud(pl){
  if(pl.w[2].k==='jetpack'&&pl.jf!==undefined&&!pl.plane){ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W/2-90,H-76,180,14);ctx.fillStyle=pl.jf>1?'#37e6ff':'#ff4d6a';ctx.fillRect(W/2-88,H-74,176*pl.jf/3,10);ctx.fillStyle='#fff';ctx.font='10px monospace';ctx.fillText('JETPACK FUEL (HOLD JUMP)',W/2,H-80)}
  if(pl.plane){const lk=lockTgt(pl);ctx.fillStyle='#081028';ctx.fillRect(W-300,H-70,290,60);ctx.textAlign='right';ctx.fillStyle='#37e6ff';ctx.font='bold 20px monospace';ctx.fillText(pl.boat?((pl.pv*K*6|0)+' KNOTS'):((pl.pv*K*10|0)+' KM/H  ALT '+(pl.z|0)+' M'),W-18,H-46);ctx.font='12px monospace';ctx.fillStyle='#ffd84d';ctx.fillText((pl.boat?'TORPEDOES ':'MISSILES ')+(pl.msl|0)+(isTouch?' [GRN]':' [G]')+(pl.boat?'':'   FLARES '+(pl.fl2|0)+(isTouch?' [USE]':' [E]')),W-18,H-28);ctx.fillStyle=lk?'#ff4d6a':'#6a7a90';ctx.fillText(lk?'LOCK: '+lk.name:'NO LOCK  (point the nose at an enemy)',W-18,H-14)}}
@@ -3088,7 +3092,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;RDT=dt;if(G&&
  if(S.fps){fpsN++;fpsT+=dt;if(fpsT>.5){$('fps').textContent=Math.round(fpsN/fpsT)+' FPS';fpsN=0;fpsT=0}}requestAnimationFrame(loop)}
 applySet();show('menu');
 {const jc=window.VoidInvite&&VoidInvite.join();if(jc){TAB='squad';sqJoin(jc)}}
-requestAnimationFrame(loop);requestAnimationFrame(pvLoop);
+dailyBonus();requestAnimationFrame(loop);requestAnimationFrame(pvLoop);
 window.__g={MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
 })();
 </script><script src="/hub-back.js" defer></script>

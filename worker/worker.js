@@ -419,9 +419,10 @@ export default {
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS ranked (user_id INTEGER NOT NULL, season INTEGER NOT NULL, rating INTEGER NOT NULL DEFAULT 1000, w INTEGER NOT NULL DEFAULT 0, l INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, season))').run();
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS clans (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, owner INTEGER NOT NULL, created INTEGER NOT NULL)').run();
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS clan_members (user_id INTEGER PRIMARY KEY, clan_id INTEGER NOT NULL, joined INTEGER NOT NULL)').run();
-      const rowOf = async (id) => (await env.DB.prepare('SELECT rating, w, l FROM ranked WHERE user_id = ? AND season = ?').bind(id, season).first()) || { rating: 1000, w: 0, l: 0 };
+      const jobOff = { navy: 1000000, af: 2000000 }, qj = u.searchParams.get('job') || '', jseason = season + (jobOff[qj] || 0);
+      const rowOf = async (id) => (await env.DB.prepare('SELECT rating, w, l FROM ranked WHERE user_id = ? AND season = ?').bind(id, jseason).first()) || { rating: 1000, w: 0, l: 0 };
       if (u.pathname === '/ranked/top' && req.method === 'GET') {
-        const r = await env.DB.prepare('SELECT u.username AS name, r.rating, r.w, r.l FROM ranked r JOIN users u ON u.id = r.user_id WHERE r.season = ? ORDER BY r.rating DESC LIMIT 25').bind(season).all();
+        const r = await env.DB.prepare('SELECT u.username AS name, r.rating, r.w, r.l FROM ranked r JOIN users u ON u.id = r.user_id WHERE r.season = ? ORDER BY r.rating DESC LIMIT 25').bind(jseason).all();
         return json({ ok: true, season, top: r.results || [] });
       }
       if (u.pathname === '/clan/top' && req.method === 'GET') {
@@ -429,6 +430,10 @@ export default {
         return json({ ok: true, season, top: r.results || [] });
       }
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
+      if (jobOff[qj]) {
+        await env.DB.prepare('CREATE TABLE IF NOT EXISTS packs (user_id INTEGER NOT NULL, pack TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (user_id, pack))').run();
+        if (!(await env.DB.prepare('SELECT 1 AS x FROM packs WHERE user_id = ? AND pack = ?').bind(t.id, qj).first())) return json({ error: 'Buy the ' + (qj === 'navy' ? 'Navy' : 'Air Force') + ' Pack to play that ladder.' }, 403);
+      }
       const myClan = async () => await env.DB.prepare('SELECT c.id, c.name, c.owner FROM clan_members m JOIN clans c ON c.id = m.clan_id WHERE m.user_id = ?').bind(t.id).first();
       if (u.pathname === '/ranked/me' && req.method === 'GET') return json({ ok: true, season, ...(await rowOf(t.id)) });
       if (u.pathname === '/ranked/report' && req.method === 'POST') {
@@ -440,7 +445,7 @@ export default {
         const cur = await rowOf(t.id);
         const delta = win ? 10 + 8 * dif : -14;
         const nr = Math.max(0, Math.min(4000, cur.rating + delta));
-        await env.DB.prepare('INSERT INTO ranked (user_id, season, rating, w, l) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET rating = ?, w = w + ?, l = l + ?').bind(t.id, season, nr, win ? 1 : 0, win ? 0 : 1, nr, win ? 1 : 0, win ? 0 : 1).run();
+        await env.DB.prepare('INSERT INTO ranked (user_id, season, rating, w, l) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, season) DO UPDATE SET rating = ?, w = w + ?, l = l + ?').bind(t.id, jseason, nr, win ? 1 : 0, win ? 0 : 1, nr, win ? 1 : 0, win ? 0 : 1).run();
         return json({ ok: true, season, delta: nr - cur.rating, ...(await rowOf(t.id)) });
       }
       if (u.pathname === '/clan/me' && req.method === 'GET') {
