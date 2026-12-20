@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v350';
+const BUILD='v351';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2933,8 +2933,6 @@ function cloudHTML(){const V=window.VoidSync,u=V&&V.user&&V.user(),st=V&&V.statu
  return '<div class="h2">CLOUD SAVE</div><div class="help">'+(u?'Signed in as <b>'+escH(u)+'</b>. Your progress (XP for every job, campaigns, credits, loadout) is saved to your account automatically'+(st.at?' &middot; last saved '+new Date(st.at).toLocaleString():'')+'.':'You are not signed in, so your progress only lives in this browser. Sign in on the Void Games home page (hpdvoid.com) to back it up and use it on other devices.')+'</div>'+(u?'<div style="margin:8px 0 14px"><button class="go" data-a="cloudsave">SAVE NOW</button></div>':'')}
 function dailyBonus(){const td=new Date().toISOString().slice(0,10);if(SV.dly===td)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);SV.dls=SV.dly===y?Math.min(7,(SV.dls||0)+1):1;SV.dly=td;const cr=200+SV.dls*100;SV.cr+=cr;save();setTimeout(()=>quitToast('DAILY REWARD','+'+cr+' credits \u00b7 day '+SV.dls+' streak (come back tomorrow for more)'),1500)}
 function jetHud(pl){
- if(S.aah&&G.aahOn&&!pl.plane){ctx.textAlign='center';ctx.font='bold 10px monospace';ctx.fillStyle='#ffd84d';ctx.fillText('AUTO AIM HIT',W/2,H/2+48)}
- if(isTouch&&S.tauto&&!pl.plane){ctx.textAlign='center';ctx.font='bold 10px monospace';ctx.fillStyle=G.autoF?'#ff4d6a':'rgba(255,255,255,.45)';ctx.fillText(G.autoF?'AUTO-SHOOT: FIRING':'AUTO-SHOOT ON',W/2,H/2+34)}
  if(pl.w[2].k==='jetpack'&&pl.jf!==undefined&&!pl.plane){ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W/2-90,H-76,180,14);ctx.fillStyle=pl.jf>1?'#37e6ff':'#ff4d6a';ctx.fillRect(W/2-88,H-74,176*pl.jf/3,10);ctx.fillStyle='#fff';ctx.font='10px monospace';ctx.fillText('JETPACK FUEL (HOLD JUMP)',W/2,H-80)}
  if(pl.plane){const lk=lockTgt(pl);ctx.fillStyle='#081028';ctx.fillRect(W-300,H-70,290,60);ctx.textAlign='right';ctx.fillStyle='#37e6ff';ctx.font='bold 20px monospace';ctx.fillText(pl.boat?((pl.pv*K*6|0)+' KNOTS'):((pl.pv*K*10|0)+' KM/H  ALT '+(pl.z|0)+' M'),W-18,H-46);ctx.font='12px monospace';ctx.fillStyle='#ffd84d';ctx.fillText((pl.boat?'TORPEDOES ':'MISSILES ')+(pl.msl|0)+(isTouch?' [GRN]':' [G]')+(pl.boat?'':'   FLARES '+(pl.fl2|0)+(isTouch?' [USE]':' [E]')),W-18,H-28);ctx.fillStyle=lk?'#ff4d6a':'#6a7a90';ctx.fillText(lk?'LOCK: '+lk.name:'NO LOCK  (point the nose at an enemy)',W-18,H-14)}}
 function hud(){
