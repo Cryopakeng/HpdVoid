@@ -857,9 +857,9 @@ function drawBoard(g){const me=g.pl,team=g.mode==='tdm'||g.mode==='sv'||g.pp||g.
 function meleeMesh(k){const m=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));let g;
  if(k==='knife'||k==='eknife'){g=mkKnife();g.scale.setScalar(2.2)}
  else if(k==='shield'){g=mkShield(.8,1.15)}
- else if(k==='sledge')g=mkSledge(1.3);
- else if(k==='axe')g=mkAxe(1.3);
- else if(k==='jetpack')g=mkJetBlade(1.3);
+ else if(k==='sledge')g=mkSledge(1.9);
+ else if(k==='axe')g=mkAxe(1.9);
+ else if(k==='jetpack')g=mkJetBlade(1.9);
  else if(k==='dpack')g=mkMedkit();
  else if(k==='tripwire')g=mkStick(1.6);
  else if(k==='zstaff'){g=new THREE.Group();const a=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.7,8),m(0x4a3a2a)),b=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),m(0x7dff9a));b.position.y=.9;g.add(a,b)}
@@ -1167,7 +1167,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v373';
+const BUILD='v374';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2370,7 +2370,7 @@ function rig(o){
  const kn=mkKnife();kn.rotation.y=-Math.PI/2;kn.position.set(.42,.38,.02);kn.scale.setScalar(1.7);kn.visible=false;torso.add(kn);
  const ebx=mkEBox(.22);ebx.position.set(.5,.32,.02);ebx.visible=false;torso.add(ebx);
  const twm=mkStick(1.3);twm.position.set(.5,.3,.02);twm.visible=false;torso.add(twm);
- const dpm=mkMedkit();dpm.scale.setScalar(.34);dpm.position.set(.5,.2,.1);dpm.visible=false;torso.add(dpm);const sym=mkStick(.6);sym.visible=false;sym.scale.set(.5,.5,.5);sym.position.set(-.5,.3,.12);sym.rotation.x=1.2;torso.add(sym);const slm=mkSledge(.85);slm.visible=false;slm.position.set(.5,.3,.1);slm.rotation.z=.4;torso.add(slm);const axm=mkAxe(.85);axm.visible=false;axm.position.set(.5,.3,.1);axm.rotation.z=.4;torso.add(axm);const jbm=mkJetBlade(.85);jbm.visible=false;jbm.position.set(.5,.3,.1);jbm.rotation.z=.4;torso.add(jbm);
+ const dpm=mkMedkit();dpm.scale.setScalar(.34);dpm.position.set(.5,.2,.1);dpm.visible=false;torso.add(dpm);const sym=mkStick(.6);sym.visible=false;sym.scale.set(.5,.5,.5);sym.position.set(-.5,.3,.12);sym.rotation.x=1.2;torso.add(sym);const slm=mkSledge(1.25);slm.visible=false;slm.position.set(.5,.3,.1);slm.rotation.z=.4;torso.add(slm);const axm=mkAxe(1.25);axm.visible=false;axm.position.set(.5,.3,.1);axm.rotation.z=.4;torso.add(axm);const jbm=mkJetBlade(1.25);jbm.visible=false;jbm.position.set(.5,.3,.1);jbm.rotation.z=.4;torso.add(jbm);
  const stf=mkStaff(0);stf.position.set(.46,.2,.02);stf.visible=false;torso.add(stf);
  const mkH=()=>{const h=new THREE.Group(),b=new THREE.Mesh(bx(1,.1,.09),M(o.gun)),gr=new THREE.Mesh(bx(.2,.2,.08),M(o.gun));b.position.x=.5;gr.position.set(.1,-.1,0);h.add(b,gr);h.userData={b,gr};h.visible=false;torso.add(h);return h};
  const hp=mkH();hp.position.set(-.1,.14,-.34);hp.rotation.z=-1.2;
@@ -2712,7 +2712,7 @@ function initGL(){
  {const eb=mkEBox(.16);eb.position.set(0,-.02,-.12);eb.visible=false;eb.renderOrder=10;VM.add(eb);VM.userData.parts.eb=eb}
  {const tw=mkStick(1);tw.position.set(.02,-.1,-.2);tw.rotation.set(.5,0,.3);tw.visible=false;tw.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(tw);VM.userData.parts.tw=tw}
  {const dp=mkMedkit();dp.scale.setScalar(.38);dp.position.set(.02,-.12,-.22);dp.rotation.set(.3,.5,0);const sy=new THREE.Group();const sb=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.5,8),new THREE.MeshLambertMaterial({color:0xd8f4ff,transparent:true,opacity:.85}));const sl=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.34,8),new THREE.MeshBasicMaterial({color:0x7dff6a}));const nd=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.35,5),new THREE.MeshLambertMaterial({color:0xcfd8e3}));nd.position.y=.42;sy.add(sb,sl,nd);sy.scale.setScalar(.5);sy.rotation.x=-Math.PI/2;sy.position.set(-.62,-.24,-.3);sy.visible=false;sy.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(sy);VM.userData.parts.sy=sy;dp.visible=false;dp.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(dp);VM.userData.parts.dp=dp}
- {const hm=mkSledge(.8);hm.visible=false;hm.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(hm);VM.userData.parts.hm=hm;const ax=mkAxe(.8);ax.visible=false;ax.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(ax);VM.userData.parts.ax=ax;const jb=mkJetBlade(.8);jb.visible=false;jb.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(jb);VM.userData.parts.jb=jb}
+ {const hm=mkSledge(1.15);hm.visible=false;hm.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(hm);VM.userData.parts.hm=hm;const ax=mkAxe(1.15);ax.visible=false;ax.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(ax);VM.userData.parts.ax=ax;const jb=mkJetBlade(1.15);jb.visible=false;jb.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(jb);VM.userData.parts.jb=jb}
  {const zs=mkStaff(1);zs.scale.setScalar(.5);zs.position.set(0,-.06,-.05);zs.rotation.x=-1;zs.visible=false;VM.add(zs);VM.userData.parts.zs=zs}
  {const gg=mkGrenade();gg.scale.setScalar(.8);gg.position.set(.02,-.02,.08);gg.rotation.x=.3;gg.visible=false;gg.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(gg);VM.userData.parts.gren=gg}
  {const c4=mkC4();c4.scale.setScalar(.95);c4.position.set(0,-.02,-.1);c4.visible=false;c4.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(c4);VM.userData.parts.c4=c4;const dt=mkDet();dt.scale.setScalar(1.1);dt.position.set(-.14,-.1,-.12);dt.visible=false;dt.traverse(o=>{if(o.isMesh)o.renderOrder=10});VM.add(dt);VM.userData.parts.det=dt}
