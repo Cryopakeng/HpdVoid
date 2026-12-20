@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v352';
+const BUILD='v353';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1377,7 +1377,7 @@ function stab(p,heavy){
  const dmg=zone==='head'?T.head:zone==='back'?T.back:(zone==='arm'||zone==='leg')?T.limb:T.front;
  if(p.isP){G.hitTxt={t:1.3,txt:(heavy?'HEAVY ':'')+ZN[zone]+' '+dmg,z:zone};G.shake=Math.max(G.shake,heavy?5:2.5)}
  snd(150,.14,'square',.08,-60);hurt(best,dmg*(ma.edge?1.15:1),p,'knife');
- if(WPN[p.w[p.cur].k].eknife&&(!G.net||p.isP)&&best.hp>0&&!best.knifedBy&&p.w[p.cur].ammo>0){p.lodge=best;best.knifedBy=p;best.pc=.5;p.shock=0;p.lt=0;if(G.net&&p.isP&&best.net)G.net.c.send('e',{k:'kl',v:best.net});if(p.isP)G.banner={t:2,txt:'KNIFE LODGED: PRESS THE BUTTON (RIGHT-CLICK) TO ELECTROCUTE FROM ANYWHERE'}}
+ if(WPN[p.w[p.cur].k].eknife&&(!G.net||p.isP)&&best.hp>0&&!best.knifedBy&&p.w[p.cur].ammo>0){p.lodge=best;best.knifedBy=p;best.pc=.5;p.shock=0;p.lt=0;if(G.net&&p.isP&&best.net)G.net.c.send('e',{k:'kl',v:best.net});if(p.isP)G.banner={t:2,txt:(isTouch?'KNIFE LODGED: TAP AIM TO ELECTROCUTE FROM ANYWHERE':'KNIFE LODGED: PRESS THE BUTTON (RIGHT-CLICK) TO ELECTROCUTE FROM ANYWHERE')}}
  return true}
 function tryShock(p){if(!p.lodge||p.shock>0||p.w[2].ammo<=0)return;p.shock=1.5;p.sk2=0;snd(400,.5,'sawtooth',.07,900);if(G.net&&p.isP&&p.lodge.net)G.net.c.send('e',{k:'zp',v:p.lodge.net,t:1.5})}
 function freeKnife(p){if(p.lodge){p.lodge.knifedBy=null;p.lodge=null;if(G.net&&p.isP)G.net.c.send('e',{k:'kf'})}p.shock=0}
@@ -3006,7 +3006,7 @@ function hud(){
 if(pl.w[pl.cur].k==='zstaff'&&pl.dead<=0&&!g.kc){const n=pl.souls|0,tb=zsPick();ctx.textAlign='center';ctx.font='bold 18px monospace';ctx.fillStyle='#7dff9a';ctx.fillText('SOULS: '+n,W/2,H-100);ctx.font='11px monospace';ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(n>0?'AIM (RIGHT-CLICK) + CLICK: RAISE '+Math.min(n,15)+' ZOMBIE'+(n>1?'S':''):'CLICK A DEAD BODY TO COLLECT ITS SOUL',W/2,H-84);
   for(const b of g.bodies){if(b.got)continue;const q=proj(b.x,b.y,.5);if(q.z>=1||q.z<0)continue;const hot=b===tb;ctx.strokeStyle=hot?'#ffffff':'#7dff9a';ctx.lineWidth=hot?3:1.5;ctx.beginPath();ctx.arc(q.x,q.y,hot?16:9,0,TAU);ctx.stroke();if(hot){ctx.fillStyle='#7dff9a';ctx.font='bold 12px monospace';ctx.fillText('CLICK: COLLECT SOUL',q.x,q.y-24)}}}
  if(pl.batT&&pl.dead<=0&&pl.tsh<=0){ctx.textAlign='center';ctx.fillStyle='#6fdcff';ctx.font='bold 16px monospace';ctx.fillText('HOLD FIRE TO ELECTROCUTE',W/2,H*.72);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W/2-70,H*.72+10,140,8);ctx.fillStyle='#6fdcff';ctx.fillRect(W/2-70,H*.72+10,140*clamp(pl.chg||0,0,1),8)}
- if(pl.lodge&&pl.shock<=0){ctx.textAlign='center';ctx.fillStyle='#6fdcff';ctx.font='bold 16px monospace';ctx.fillText('RIGHT-CLICK: PRESS THE BUTTON (ANY DISTANCE)',W/2,H*.72)}else if(pl.knifedBy&&pl.dead<=0){ctx.textAlign='center';ctx.fillStyle='#ff9a6a';ctx.font='bold 16px monospace';ctx.fillText('KNIFED! CLICK TO PUNCH',W/2,H*.72)}
+ if(pl.lodge&&pl.shock<=0){ctx.textAlign='center';ctx.fillStyle='#6fdcff';ctx.font='bold 16px monospace';ctx.fillText((isTouch?'TAP AIM: ELECTROCUTE (ANY DISTANCE)':'RIGHT-CLICK: PRESS THE BUTTON (ANY DISTANCE)'),W/2,H*.72)}else if(pl.knifedBy&&pl.dead<=0){ctx.textAlign='center';ctx.fillStyle='#ff9a6a';ctx.font='bold 16px monospace';ctx.fillText('KNIFED! CLICK TO PUNCH',W/2,H*.72)}
  if(S2.c4){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: THROW C4 (STICKS) · AIM: DETONATOR, CLICK NOT NEEDED',W-14,H-90)}else if(S2.shield){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: BASH · AIM: RUSH (HIT = DAMAGE, MISS = STUNNED 1 s)',W-14,H-90)}else if(S2.swing){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: SWING '+(S2===WPN.sledge?'(KNOCKBACK)':'(CAUSES BLEEDING)'),W-14,H-90)}else if(S2.dpack){ctx.fillStyle='#7dff9a';ctx.fillText(pl.dpCd>0?'HEAL READY IN '+Math.ceil(pl.dpCd)+'s · CLICK: POISON STAB':'CLICK: POISON STAB · AIM: HEAL YOURSELF',W-14,H-90)}else if(S2.tripwire){ctx.fillStyle='#ffd84d';ctx.fillText(pl.twA?'CLICK: WELD THE SECOND STICK (WIRE MUST BE STRAIGHT, NO WALLS)':'CLICK: WELD THE FIRST STICK',W-14,H-90)}else if(S2.ebox){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: PLACE EFFECT BOX (10 s COOLDOWN)',W-14,H-90)}else if(S2.zstaff){ctx.fillStyle='#7dff9a';ctx.fillText('CLICK BODY: COLLECT · AIM+CLICK: RAISE',W-14,H-90)}else if(S2.melee){ctx.fillStyle='#ffd84d';ctx.fillText(mouse.right?'HEAVY STAB READY — CLICK':'CLICK: STAB · AIM + CLICK: HEAVY STAB',W-14,H-90)}else if(pl.w[2].k==='shield'){ctx.fillStyle='#7fd0ff';ctx.fillText('RIOT SHIELD ON YOUR BACK: BLOCKS BULLETS FROM BEHIND',W-14,H-90)}
  if(g.hitTxt&&g.hitTxt.t>0){ctx.textAlign='center';ctx.font='bold 20px monospace';ctx.fillStyle=g.hitTxt.z==='head'||g.hitTxt.z==='back'?'#ff4d4d':g.hitTxt.z==='front'?'#ffd84d':'#9fd8ff';ctx.globalAlpha=Math.min(1,g.hitTxt.t*2);ctx.fillText(g.hitTxt.txt,W/2,H/2+70);ctx.globalAlpha=1}
  if(pl.dead>0)ripText(g,pl);
@@ -3048,7 +3048,7 @@ if(pl.w[pl.cur].k==='zstaff'&&pl.dead<=0&&!g.kc){const n=pl.souls|0,tb=zsPick();
  if(g.hm>0){ctx.strokeStyle='#ff4d4d';ctx.lineWidth=2;ctx.beginPath();for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ctx.moveTo(cx+a*6,cy+b*6);ctx.lineTo(cx+a*14,cy+b*14)}ctx.stroke();ctx.lineWidth=1}
  if(!isTouch&&!locked&&!noLock&&pl.dead<=0&&!g.paused){ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(W/2-150,H/2+60,300,28);ctx.fillStyle='#ffd84d';ctx.font='13px monospace';ctx.fillText('CLICK TO CAPTURE THE MOUSE',W/2,H/2+79)}
  if(isTouch){for(const [o,s,c] of [[touch.mvO,touch.mv,'#37e6ff']]){if(!s)continue;ctx.strokeStyle=c;ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(o.x,o.y,stkR(),0,TAU);ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(o.x+s.dx*stkR(),o.y+s.dy*stkR(),stkR()*.4,0,TAU);ctx.fill();ctx.globalAlpha=1}
-  for(const b of tbtn){if(b.show&&!b.show())continue;ctx.fillStyle=b.l==='ZAP'?'rgba(20,120,170,.85)':'rgba(60,40,110,.7)';ctx.beginPath();ctx.arc(b.x(),b.y(),b.r||24,0,TAU);ctx.fill();if(b.on&&b.on()){ctx.strokeStyle='#ffd84d';ctx.lineWidth=3;ctx.stroke()}ctx.fillStyle='#fff';ctx.font=(b.r>=34?'bold 13px':'11px')+' monospace';ctx.textAlign='center';ctx.fillText(b.l,b.x(),b.y()+4)}}
+  for(const b of tbtn){if(b.show&&!b.show())continue;ctx.fillStyle='rgba(60,40,110,.7)';ctx.beginPath();ctx.arc(b.x(),b.y(),b.r||24,0,TAU);ctx.fill();if(b.on&&b.on()){ctx.strokeStyle='#ffd84d';ctx.lineWidth=3;ctx.stroke()}ctx.fillStyle='#fff';ctx.font=(b.r>=34?'bold 13px':'11px')+' monospace';ctx.textAlign='center';ctx.fillText(b.l,b.x(),b.y()+4)}}
 }
 
 /* ---------- input ---------- */
@@ -3065,12 +3065,11 @@ const act={swap(d){if(!G||!G.run)return;const p=G.pl;p.bq=0;p.cur=(p.cur+(d||1)+
 const lpCh=m=>{if(!G||!G.run)return;if(G.lp&&G.lp.ph==='choose')lapChoose(m);else if(!G.lp&&allyBot())allyChoose(m)},lpShow=()=>!!(G&&G.run&&((G.lp&&G.lp.ph==='choose')||(!G.lp&&allyBot())));
 const tbtn=[
  {l:'FIRE',x:()=>W-85,y:()=>H-85,r:40,hold:1},
- {l:'AIM',x:()=>W-85,y:()=>H-180,r:28,f:()=>{mouse.right=!mouse.right},on:()=>mouse.right},
+ {l:'AIM',x:()=>W-85,y:()=>H-180,r:28,f:()=>{mouse.right=!mouse.right;if(mouse.right&&G&&G.run&&!G.paused&&!G.pl.dead&&WPN[G.pl.w[G.pl.cur].k].c4)c4Det(G.pl)},on:()=>mouse.right},
  {l:'RLD',x:()=>W-180,y:()=>H-70,r:28,f:()=>act.reload()},
  {l:'GRN',x:()=>W-175,y:()=>H-150,r:28,f:()=>act.gren()},
  {l:'SWAP',x:()=>W-255,y:()=>H-105,r:26,f:()=>act.swap()},
  {l:'KS',x:()=>W-165,y:()=>H-230,r:24,f:()=>act.ks()},
- {l:'ZAP',x:()=>W-250,y:()=>H-185,r:26,f:()=>{if(G&&G.run&&G.pl)tryShock(G.pl)},show:()=>!!(G&&G.pl&&G.pl.lodge)},
  {l:'JUMP',x:()=>50,y:()=>H-62,r:30,f:()=>act.jump()},
  {l:'JET',x:()=>50,y:()=>H-205,r:28,hold:1,jh:1,show:()=>!!(G&&G.pl&&G.pl.w[2].k==='jetpack'&&!G.pl.plane)},
  {l:'CROUCH',x:()=>122,y:()=>H-62,r:30,f:()=>{if(S.aslide){act.crouch();return}touch.crouch=!touch.crouch},on:()=>!S.aslide&&touch.crouch},
