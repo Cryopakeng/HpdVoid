@@ -85,6 +85,26 @@ function badComment(text) {
     || /(\bfunction\s*\w*\s*\(|=>|\b(const|let|var)\s+[\w$]+\s*=|<\?php|\bselect\b.+\bfrom\b|\bdrop\s+table\b|\bunion\s+select\b|\bon(error|load|click|focus|mouseover)\s*=|\beval\s*\(|\balert\s*\(|\bdocument\.|\bwindow\.|\bconsole\.|\bimport\s+.+\s+from\b|#include|\bSystem\.out|\bdef\s+\w+\(|\bprint\s*\(|\bexec\s*\(|;\s*\w+\s*\(.*\)\s*;)/i.test(t)) return 'Code is not allowed in comments.';
   return null;
 }
+
+/* ---- bug reports, player reports and the watch system ---- */
+let WATCH_READY = false;
+async function ensureWatch(env) {
+  if (WATCH_READY) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS bug_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, game TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS player_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_id INTEGER NOT NULL, reporter TEXT NOT NULL, target_id INTEGER NOT NULL, target TEXT NOT NULL, game TEXT, body TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS watch (user_id INTEGER PRIMARY KEY, until INTEGER NOT NULL, created INTEGER NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS cheat_flags (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, username TEXT NOT NULL, game TEXT NOT NULL, src TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT, replay TEXT, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)')
+  ]);
+  WATCH_READY = true;
+}
+const isWatched = async (env, uid) => { await ensureWatch(env); return !!await env.DB.prepare('SELECT 1 AS x FROM watch WHERE user_id = ? AND until > ?').bind(uid, Date.now()).first(); };
+const WATCH_DAYS = 7;
+async function watchCounts(env) {
+  await ensureWatch(env);
+  const q = async s => (await env.DB.prepare(s).first()).n;
+  return { cheats: await q('SELECT COUNT(*) AS n FROM cheat_flags WHERE seen = 0'), reports: await q('SELECT COUNT(*) AS n FROM player_reports WHERE seen = 0'), bugs: await q('SELECT COUNT(*) AS n FROM bug_reports WHERE seen = 0') };
+}
 async function inboxCounts(env, uid) {
   let row = await env.DB.prepare('SELECT comment_id FROM admin_seen WHERE user_id = ?').bind(uid).first();
   if (!row) { await env.DB.prepare('INSERT OR IGNORE INTO admin_seen (user_id, comment_id) VALUES (?, COALESCE((SELECT MAX(id) FROM comments), 0))').bind(uid).run(); row = await env.DB.prepare('SELECT comment_id FROM admin_seen WHERE user_id = ?').bind(uid).first(); }
@@ -226,6 +246,7 @@ export default {
       await note(env, 'ops:' + ip);
       const g = String(u.searchParams.get('g') || '').toUpperCase();
       const q = new URL('https://ops/'); q.searchParams.set('room', room); q.searchParams.set('u', t.name); q.searchParams.set('i', String(t.id)); if (/^[A-Z2-9]{4,5}$/.test(g)) q.searchParams.set('g', g);
+      try { if (await isWatched(env, t.id)) q.searchParams.set('w', '1'); } catch (e) {}
       return env.OPS.get(env.OPS.idFromName(room)).fetch(new Request(q.toString(), req));
     }
 
@@ -237,6 +258,63 @@ export default {
       if (await tooMany(env, 'room:' + ip, 30, 60000)) return new Response('Slow down', { status: 429 });
       await note(env, 'room:' + ip);
       return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(req);
+    }
+
+    // ---- bug reports, player reports, the watch list ----
+    if (u.pathname === '/bug' && req.method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      if (b.website) return json({ ok: true });
+      await ensureWatch(env);
+      const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
+      const game = clean(b.game, 60), body = clean(b.message, 2000);
+      if (!game) return json({ error: 'Pick the game where the bug happened.' }, 400);
+      if (body.length < 10) return json({ error: 'Please describe the bug a little more (at least 10 characters).' }, 400);
+      { const bad = badComment(game + '\n' + body); if (bad) return json({ error: bad.replace('comments', 'reports') }, 400); }
+      if (await tooMany(env, 'bug:' + ip, 5, 36e5)) return json({ error: 'You sent a few reports already. Please try again later.' }, 429);
+      await note(env, 'bug:' + ip);
+      const t = await readToken(env, req);
+      await env.DB.prepare('INSERT INTO bug_reports (username, game, body, created, seen) VALUES (?, ?, ?, ?, 0)').bind(t ? t.name : null, game, body, Date.now()).run();
+      await env.DB.prepare('DELETE FROM bug_reports WHERE id NOT IN (SELECT id FROM bug_reports ORDER BY id DESC LIMIT 500)').run();
+      return json({ ok: true });
+    }
+    if (u.pathname === '/report-player' && req.method === 'POST') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in to report a player.' }, 401);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      await ensureWatch(env);
+      const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
+      const name = clean(b.player, 20), game = clean(b.game, 60), body = clean(b.message, 1500);
+      if (!name) return json({ error: "Type the player's name." }, 400);
+      if (body.length < 10) return json({ error: 'Say what the player did (at least 10 characters).' }, 400);
+      { const bad = badComment(body); if (bad) return json({ error: bad.replace('comments', 'reports') }, 400); }
+      const row = await env.DB.prepare('SELECT id, username FROM users WHERE username = ? COLLATE NOCASE').bind(name).first();
+      if (!row) return json({ error: 'No player has that name. Check the spelling.' }, 404);
+      if (row.id === t.id) return json({ error: "You can't report yourself." }, 400);
+      if (await tooMany(env, 'prp:' + t.id, 5, 864e5)) return json({ error: 'You reported a few players already today. Please try again tomorrow.' }, 429);
+      if (await env.DB.prepare('SELECT 1 AS x FROM player_reports WHERE reporter_id = ? AND target_id = ? AND created > ?').bind(t.id, row.id, Date.now() - 864e5).first()) return json({ error: 'You already reported this player today.' }, 409);
+      await note(env, 'prp:' + t.id);
+      await env.DB.prepare('INSERT INTO player_reports (reporter_id, reporter, target_id, target, game, body, created, seen) VALUES (?, ?, ?, ?, ?, ?, ?, 0)').bind(t.id, t.name, row.id, row.username, game || null, body, Date.now()).run();
+      // the invisible watcher starts following them (admins are never watched)
+      if (!await env.DB.prepare('SELECT 1 AS x FROM admins WHERE user_id = ?').bind(row.id).first() && row.id !== (await getOwn(env)).ownerId) {
+        const until = Date.now() + WATCH_DAYS * 864e5;
+        await env.DB.prepare('INSERT INTO watch (user_id, until, created) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET until = MAX(until, excluded.until)').bind(row.id, until, Date.now()).run();
+      }
+      await env.DB.prepare('DELETE FROM player_reports WHERE id NOT IN (SELECT id FROM player_reports ORDER BY id DESC LIMIT 500)').run();
+      return json({ ok: true });
+    }
+    if (u.pathname === '/watch/me' && req.method === 'GET') { // the game asks this so it can run its own offline watcher
+      const t = await readToken(env, req); if (!t) return json({ watched: false });
+      return json({ watched: await isWatched(env, t.id) });
+    }
+    if (u.pathname === '/watch/flag' && req.method === 'POST') { // offline watcher found something suspicious
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in.' }, 401);
+      if (!await isWatched(env, t.id)) return json({ ok: true });
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      if (await tooMany(env, 'wf:' + t.id, 10, 36e5)) return json({ ok: true });
+      await note(env, 'wf:' + t.id);
+      const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n);
+      let rp = ''; try { rp = JSON.stringify(b.replay); } catch (e) {} if (!rp || rp.length > 20000) rp = '';
+      await env.DB.prepare('INSERT INTO cheat_flags (user_id, username, game, src, kind, detail, replay, created, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)').bind(t.id, t.name, s(b.game, 40) || 'void-ops-arena', 'offline', s(b.kind, 30), s(b.detail, 200), rp || null, Date.now()).run();
+      return json({ ok: true });
     }
 
     if (u.pathname === '/contact' && req.method === 'POST') { // contact form: saved for the admin panel
@@ -909,11 +987,65 @@ export default {
           return json({ ok: true });
         }
       }
+      if (u.pathname.startsWith('/admin/watch')) { // bug reports, player reports and cheat alerts
+        await ensureWatch(env);
+        const P = u.pathname, M = req.method;
+        const id = Number(u.searchParams.get('id'));
+        if (P === '/admin/watch/summary') return json({ me, ...(await watchCounts(env)) });
+        if (P === '/admin/watch/cheats' && M === 'GET') {
+          const r = await env.DB.prepare('SELECT id, username, game, src, kind, detail, created, seen, replay IS NOT NULL AS has FROM cheat_flags ORDER BY id DESC LIMIT 100').all();
+          return json({ me, items: r.results.map(x => ({ id: x.id, user: x.username, game: x.game, src: x.src, kind: x.kind, detail: x.detail, at: x.created, seen: !!x.seen, replay: !!x.has })) });
+        }
+        if (P === '/admin/watch/replay' && M === 'GET') {
+          const r = await env.DB.prepare('SELECT username, game, kind, detail, created, replay FROM cheat_flags WHERE id = ?').bind(id).first();
+          if (!r) return json({ error: 'Not found.' }, 404);
+          let rp = null; try { rp = JSON.parse(r.replay || 'null'); } catch (e) {}
+          return json({ user: r.username, game: r.game, kind: r.kind, detail: r.detail, at: r.created, replay: rp });
+        }
+        if (P === '/admin/watch/reports' && M === 'GET') {
+          const r = await env.DB.prepare('SELECT id, reporter, target, game, body, created, seen FROM player_reports ORDER BY id DESC LIMIT 100').all();
+          return json({ me, items: r.results.map(x => ({ id: x.id, reporter: x.reporter, target: x.target, game: x.game, text: x.body, at: x.created, seen: !!x.seen })) });
+        }
+        if (P === '/admin/watch/bugs' && M === 'GET') {
+          const r = await env.DB.prepare('SELECT id, username, game, body, created, seen FROM bug_reports ORDER BY id DESC LIMIT 100').all();
+          return json({ me, items: r.results.map(x => ({ id: x.id, user: x.username, game: x.game, text: x.body, at: x.created, seen: !!x.seen })) });
+        }
+        if (P === '/admin/watch/list' && M === 'GET') {
+          const r = await env.DB.prepare('SELECT u.username, w.until FROM watch w JOIN users u ON u.id = w.user_id WHERE w.until > ? ORDER BY w.until DESC').bind(Date.now()).all();
+          return json({ me, items: r.results.map(x => ({ user: x.username, until: x.until })) });
+        }
+        if (P === '/admin/watch/seen' && M === 'POST') {
+          let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+          const tb = { cheats: 'cheat_flags', reports: 'player_reports', bugs: 'bug_reports' }[b.kind];
+          if (!tb) return json({ error: 'Bad request.' }, 400);
+          await env.DB.prepare('UPDATE ' + tb + ' SET seen = ? WHERE id = ?').bind(b.seen === false ? 0 : 1, Number(b.id)).run();
+          return json({ ok: true });
+        }
+        if (P === '/admin/watch/item' && M === 'DELETE') {
+          const tb = { cheats: 'cheat_flags', reports: 'player_reports', bugs: 'bug_reports' }[u.searchParams.get('kind')];
+          if (!tb) return json({ error: 'Bad request.' }, 400);
+          await env.DB.prepare('DELETE FROM ' + tb + ' WHERE id = ?').bind(id).run();
+          return json({ ok: true });
+        }
+        if (P === '/admin/watch/start' && M === 'POST') {
+          let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+          const row = await env.DB.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').bind(String(b.username || '').trim()).first();
+          if (!row) return json({ error: 'No account has that username.' }, 404);
+          await env.DB.prepare('INSERT INTO watch (user_id, until, created) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET until = excluded.until').bind(row.id, Date.now() + WATCH_DAYS * 864e5, Date.now()).run();
+          return json({ ok: true });
+        }
+        if (P === '/admin/watch/stop' && M === 'POST') {
+          let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+          const row = await env.DB.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').bind(String(b.username || '').trim()).first();
+          if (row) await env.DB.prepare('DELETE FROM watch WHERE user_id = ?').bind(row.id).run();
+          return json({ ok: true });
+        }
+      }
       if (u.pathname === '/admin/inbox' && req.method === 'GET') {
         const cn = await inboxCounts(env, t.id);
         const ms = await env.DB.prepare('SELECT id, name, email, topic, body, created FROM contact_msgs WHERE seen = 0 ORDER BY id DESC LIMIT 30').all();
         const cs = await env.DB.prepare('SELECT c.id, c.game, c.body, c.created, u.username FROM comments c JOIN users u ON u.id = c.user_id WHERE c.id > ? AND c.user_id != ? ORDER BY c.id DESC LIMIT 30').bind(cn.last, t.id).all();
-        return json({ me, messages: ms.results.map(r => ({ id: r.id, name: r.name, email: r.email, topic: r.topic, text: r.body, at: r.created })), comments: cs.results.map(r => ({ id: r.id, game: r.game, user: r.username, text: r.body, at: r.created })), messageCount: cn.messages, commentCount: cn.comments });
+        return json({ me, messages: ms.results.map(r => ({ id: r.id, name: r.name, email: r.email, topic: r.topic, text: r.body, at: r.created })), comments: cs.results.map(r => ({ id: r.id, game: r.game, user: r.username, text: r.body, at: r.created })), messageCount: cn.messages, commentCount: cn.comments, watch: await watchCounts(env) });
       }
       if (u.pathname === '/admin/inbox/comments-seen' && req.method === 'POST') {
         await env.DB.prepare('INSERT INTO admin_seen (user_id, comment_id) VALUES (?, COALESCE((SELECT MAX(id) FROM comments), 0)) ON CONFLICT(user_id) DO UPDATE SET comment_id = excluded.comment_id').bind(t.id).run();

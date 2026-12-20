@@ -217,7 +217,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
 
   <main id="home" data-view="home" class="on">
     <section class="hero">
-      <div class="yt"><h2>Links</h2><a class="btn" href="https://www.youtube.com/@HPD_void" target="_blank" rel="noopener">YouTube</a><a class="btn" href="/contact.html">Contact</a></div>
+      <div class="yt"><h2>Links</h2><a class="btn" href="https://www.youtube.com/@HPD_void" target="_blank" rel="noopener">YouTube</a><a class="btn" href="/contact.html">Contact</a><a class="btn" href="/report.html">Report a bug / player</a></div>
       <div><a class="btn ghost" href="#games">Browse games &darr;</a> <button class="btn ghost" id="pwaInstall" type="button" hidden>Install app</button> <button class="btn ghost" id="pwaOff" type="button" hidden>Save games for offline</button> <button class="btn ghost" id="pwaUpd" type="button" hidden>Update app</button></div>
       <p id="pwaMsg" aria-live="polite" style="min-height:1.4em;margin:6px 0 0;font-size:14px;opacity:.85"></p>
     </section>
@@ -267,6 +267,11 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
       <h3>Ownership</h3>
       <p class="note">Hand the site over to someone else. You become the <b>retired owner</b> (no tag, no admin panel, can&rsquo;t be banned) and can take ownership back any time with your password.</p>
       <button class="btn" id="xferBtn" type="button">Transfer ownership</button>
+    </section>
+    <section class="ap" id="wtSec">
+      <h3>Reports &amp; cheat alerts <span id="wtN" class="note"></span></h3>
+      <p class="note">Bug reports, player reports and alerts from the invisible watcher (teleports and other cheating in Void Ops Arena), with a replay and a ban button.</p>
+      <a class="btn" href="/admin-watch.html">Open reports &amp; alerts</a>
     </section>
     <section class="ap" id="msgSec">
       <h3>Messages <span id="msgN" class="note"></span></h3>
@@ -413,7 +418,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
     <div class="more"><div class="sec"><h2>More from Void Games</h2></div><div class="grid" id="gridMore"></div></div>
   </main>
 
-  <footer><span>&copy; Void Games &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/contact.html">Contact</a></span><span>Made by Void</span></footer>
+  <footer><span>&copy; Void Games &middot; <a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/contact.html">Contact</a> &middot; <a href="/report.html">Report</a></span><span>Made by Void</span></footer>
 </div>
 
 
@@ -1083,6 +1088,8 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   }).catch(function(){})}
   window.addEventListener('vgadmin',load);
 })();
+/* ---- watch counts ---- */
+(function(){var V=window.VoidSync;if(!V)return;window.addEventListener('vgadmin',function(){V.req('GET','/admin/watch/summary').then(function(r){if(!r.ok)return;var n=r.body.cheats+r.body.reports+r.body.bugs,e=document.getElementById('wtN');if(e)e.textContent=n?'('+n+' new'+(r.body.cheats?', '+r.body.cheats+' cheat alert'+(r.body.cheats===1?'':'s'):'')+')':''}).catch(function(){})})})();
 /* ---- trading: V Coins -> game currency ---- */
 (function(){
   var V=window.VoidSync;if(!V)return;var $=function(i){return document.getElementById(i)},RATE=5,sel=null,bal=0;

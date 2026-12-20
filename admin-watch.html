@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reports and alerts - Void Games</title><meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<script>(function(){var t=null;try{t=localStorage.getItem('vg_theme')}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t)})();</script><style>:root[data-theme=light]{color-scheme:light;--bg:#f6f2ff;--fg:#1a1030;--dim:#5b4f78;--line:#d9cff2;--accent:#6a3df0}:root[data-theme=dark]{color-scheme:dark;--bg:#0b0618;--fg:#efe9ff;--dim:#a99fc7;--line:#2c2150;--accent:#a98bff}:root{--bg:#f6f2ff;--fg:#1a1030;--dim:#5b4f78;--line:#d9cff2;--accent:#6a3df0}@media(prefers-color-scheme:dark){:root{--bg:#0b0618;--fg:#efe9ff;--dim:#a99fc7;--line:#2c2150;--accent:#a98bff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
+a{color:var(--accent)}h1{font-size:30px;margin:.2em 0}h2{font-size:19px;margin:1.6em 0 .3em}p,li{color:var(--fg)}small,.dim{color:var(--dim)}nav a{font-weight:600;text-decoration:none}form{display:grid;gap:14px;margin-top:18px}label{display:grid;gap:6px;font-weight:600;font-size:15px}input,select,textarea{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel,transparent);color:var(--fg);font:16px/1.4 system-ui,sans-serif}textarea{min-height:160px;resize:vertical}
+select option{background:var(--bg);color:var(--fg)}:root{color-scheme:light dark}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}button{font:700 16px system-ui,sans-serif;padding:14px 22px;min-height:48px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer}button[disabled]{opacity:.6;cursor:wait}
+.msg{padding:12px 14px;border-radius:12px;font-size:15px}.ok{background:#1b7f4a22;border:1px solid #1b7f4a;color:var(--fg)}.err{background:#c0392b22;border:1px solid #c0392b;color:var(--fg)}.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}.row{display:grid;gap:14px;grid-template-columns:1fr 1fr}@media(max-width:560px){.row{grid-template-columns:1fr}h1{font-size:26px}}
+</style></head>
+<style>main{max-width:900px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.tabs button{background:transparent;color:var(--fg);border:1px solid var(--line);padding:8px 14px;min-height:40px;font-size:14px}.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.it{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}.it.new{border-color:var(--accent)}.it b{font-size:15px}.it p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}.it .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.it .bt button,.bt a{padding:8px 14px;min-height:38px;font-size:14px;border-radius:10px}
+.sm{background:transparent!important;color:var(--fg)!important;border:1px solid var(--line)!important}.dg{background:#c0392b!important}
+#rv{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:14px}#rv[hidden]{display:none}#cv{width:100%;max-width:760px;aspect-ratio:1/1;border:1px solid var(--line);border-radius:12px;background:#07030f;display:block;margin:10px 0}
+input[type=range]{padding:0}
+</style>
+<body><main><nav><a href="/">&larr; Void Games</a></nav>
+<h1>Reports &amp; cheat alerts</h1>
+<p class="dim" id="who">Checking your access...</p>
+<div class="tabs"><button type="button" data-t="cheats" class="on">Cheat alerts <span id="nC"></span></button><button type="button" data-t="reports">Player reports <span id="nR"></span></button><button type="button" data-t="bugs">Bug reports <span id="nB"></span></button><button type="button" data-t="list">Watch list</button></div>
+<div id="msg" class="msg" hidden></div>
+<div id="list"></div>
+</main>
+<div id="rv" hidden><button type="button" class="sm" id="rvx">&larr; Back</button> <b id="rvT"></b><div class="dim" id="rvD"></div>
+<canvas id="cv" width="760" height="760"></canvas>
+<div style="max-width:760px"><input type="range" id="sl" min="-30" max="2" step="0.1" value="-30" style="width:100%"><div class="dim" id="tl"></div>
+<div class="bt" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" id="pl">Play</button><button type="button" class="sm" id="sp">Speed 1x</button></div>
+<div class="it" id="bn"><b>Ban this player</b><div class="bt"><select id="bd" style="width:auto"><option value="86400000">1 day</option><option value="604800000" selected>7 days</option><option value="2592000000">30 days</option><option value="0">Permanent</option></select><button type="button" class="dg" id="bgo">Ban</button></div><small class="dim">Admins send a request to the owner; trusted admins and the owner ban straight away.</small><div id="bm" class="dim"></div></div></div></div>
+<script src="/sync.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},V=window.VoidSync,tab='cheats',DUR={};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function msg(t){$('msg').hidden=!t;$('msg').className='msg err';$('msg').textContent=t||''}
+function btn(t,c,f){var b=el('button',c||'sm',t);b.type='button';b.onclick=f;return b}
+function when(t){return new Date(t).toLocaleString()}
+function counts(){V.req('GET','/admin/watch/summary').then(function(r){if(!r.ok){$('who').textContent=r.status===401||r.status===403?'This page is for admins only. Sign in with an admin account on the home page.':'Could not load.';$('list').textContent='';return}
+  $('who').textContent='Signed in as '+r.body.me+'.';$('nC').textContent=r.body.cheats?'('+r.body.cheats+')':'';$('nR').textContent=r.body.reports?'('+r.body.reports+')':'';$('nB').textContent=r.body.bugs?'('+r.body.bugs+')':''}).catch(function(){})}
+function seen(kind,id,v){return V.req('POST','/admin/watch/seen',{kind:kind,id:id,seen:v})}
+function del(kind,id){if(!confirm('Delete this?'))return;V.req('DELETE','/admin/watch/item?kind='+kind+'&id='+id).then(load)}
+function load(){msg('');counts();var L=$('list');L.textContent='Loading...';
+  var path={cheats:'/admin/watch/cheats',reports:'/admin/watch/reports',bugs:'/admin/watch/bugs',list:'/admin/watch/list'}[tab];
+  V.req('GET',path).then(function(r){L.textContent='';if(!r.ok){msg((r.body&&r.body.error)||'Could not load.');return}
+    var it=r.body.items;if(!it.length){L.appendChild(el('p','dim',tab==='list'?'Nobody is being watched right now. Reporting a player puts them on the list for 7 days.':'Nothing here yet.'));}
+    it.forEach(function(x){var d=el('div','it'+(x.seen===false?' new':'')),b=el('b');d.appendChild(b);
+      if(tab==='cheats'){b.textContent=(x.seen?'':'\u25cf ')+x.user+' \u2014 '+x.kind+' ('+(x.src==='online'?'online match':'offline game')+')';d.appendChild(el('p','dim',when(x.at)+' \u00b7 '+x.game));d.appendChild(el('p','',x.detail));var bt=el('div','bt');
+        if(x.replay)bt.appendChild(btn('View gameplay',null,function(){seen('cheats',x.id,true);replay(x)}));
+        bt.appendChild(btn(x.seen?'Mark new':'Mark read','sm',function(){seen('cheats',x.id,!x.seen).then(load)}));bt.appendChild(btn('Delete','sm',function(){del('cheats',x.id)}));d.appendChild(bt)}
+      else if(tab==='reports'){b.textContent=(x.seen?'':'\u25cf ')+x.reporter+' reported '+x.target;d.appendChild(el('p','dim',when(x.at)+(x.game?' \u00b7 '+x.game:'')));d.appendChild(el('p','',x.text));var bt2=el('div','bt');
+        bt2.appendChild(btn('Ban '+x.target,'dg',function(){ban(x.target)}));bt2.appendChild(btn('Watch (7 days)','sm',function(){V.req('POST','/admin/watch/start',{username:x.target}).then(function(){msg('');alert(x.target+' is on the watch list.')})}));
+        bt2.appendChild(btn(x.seen?'Mark new':'Mark read','sm',function(){seen('reports',x.id,!x.seen).then(load)}));bt2.appendChild(btn('Delete','sm',function(){del('reports',x.id)}));d.appendChild(bt2)}
+      else if(tab==='bugs'){b.textContent=(x.seen?'':'\u25cf ')+x.game+(x.user?' \u2014 from '+x.user:'');d.appendChild(el('p','dim',when(x.at)));d.appendChild(el('p','',x.text));var bt3=el('div','bt');
+        bt3.appendChild(btn(x.seen?'Mark new':'Mark read','sm',function(){seen('bugs',x.id,!x.seen).then(load)}));bt3.appendChild(btn('Delete','sm',function(){del('bugs',x.id)}));d.appendChild(bt3)}
+      else{b.textContent=x.user;d.appendChild(el('p','dim','Watched until '+when(x.until)));var bt4=el('div','bt');bt4.appendChild(btn('Stop watching','sm',function(){V.req('POST','/admin/watch/stop',{username:x.user}).then(load)}));bt4.appendChild(btn('Ban','dg',function(){ban(x.user)}));d.appendChild(bt4)}
+      L.appendChild(d)})}).catch(function(){L.textContent='';msg('Could not reach the server.')})}
+function ban(name,dur){var d=dur!=null?dur:Number(prompt('Ban '+name+' for how many days? (0 = permanent)','7'))*864e5;if(isNaN(d))return;
+  if(!confirm('Ban '+name+'?'))return;V.req('POST','/admin/ban',{username:name,duration:d,reason:'Cheating or breaking the rules (report)'}).then(function(r){var m=r.ok?(r.body.requested?'Ban request for '+name+' sent to the owner.':name+' is banned.'):((r.body&&r.body.error)||'Could not ban.');$('bm').textContent=m;alert(m)})}
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){tab=b.getAttribute('data-t');document.querySelectorAll('.tabs button').forEach(function(q){q.className=q===b?'on':''});load()}});
+/* ---- gameplay replay (top-down) ---- */
+var RP=null,cur=null,tm=-30,run=false,spd=1,last=0;
+function replay(x){V.req('GET','/admin/watch/replay?id='+x.id).then(function(r){if(!r.ok||!r.body.replay){alert('No replay saved for this alert.');return}
+  RP=r.body.replay;cur=x;$('rvT').textContent=x.user+' \u2014 '+x.kind;$('rvD').textContent=x.detail+' \u00b7 '+when(x.at)+'. Gold = the watched player. The red line is the suspicious jump. The alert happens at 0s.';
+  var mn=0;RP.players.forEach(function(p){p.p.forEach(function(r){if(r[0]<mn)mn=r[0]})});tm=Math.max(-30,mn);$('sl').min=tm;$('sl').value=tm;$('rv').hidden=false;$('bm').textContent='';run=false;$('pl').textContent='Play';draw();load()})}
+$('rvx').onclick=function(){$('rv').hidden=true;run=false};
+function at(p,t){var a=p.p;if(!a.length||t<a[0][0]-1||t>a[a.length-1][0]+1.5)return null;var i=0;while(i<a.length-1&&a[i+1][0]<=t)i++;var b=a[Math.min(i+1,a.length-1)],q=a[i];if(b===q||b[0]===q[0])return q;var f=Math.max(0,Math.min(1,(t-q[0])/(b[0]-q[0])));
+  return [t,q[1]+(b[1]-q[1])*f,q[2]+(b[2]-q[2])*f,q[3]+(b[3]-q[3])*f,q[4],q[5]]}
+function draw(){if(!RP)return;var c=$('cv'),g=c.getContext('2d'),W=c.width,H=c.height,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  RP.players.forEach(function(p){p.p.forEach(function(r){x0=Math.min(x0,r[1]);x1=Math.max(x1,r[1]);y0=Math.min(y0,r[2]);y1=Math.max(y1,r[2])})});if(x0>x1){x0=0;x1=100;y0=0;y1=100}
+  var pad=60,sx=(W-pad*2)/Math.max(100,x1-x0),sy=(H-pad*2)/Math.max(100,y1-y0),s=Math.min(sx,sy),X=function(v){return pad+(v-x0)*s},Y=function(v){return pad+(v-y0)*s};
+  g.clearRect(0,0,W,H);g.strokeStyle='rgba(255,255,255,.06)';g.lineWidth=1;for(var i=0;i<=10;i++){g.beginPath();g.moveTo(pad+i*(W-2*pad)/10,pad);g.lineTo(pad+i*(W-2*pad)/10,H-pad);g.moveTo(pad,pad+i*(H-2*pad)/10);g.lineTo(W-pad,pad+i*(H-2*pad)/10);g.stroke()}
+  var cols=['#4da3ff','#ff6a6a','#6aff9a','#ffb347','#c58bff','#6affff'];
+  RP.players.forEach(function(p,k){var col=p.w?'#ffd84d':cols[(p.tm||0)%cols.length];g.strokeStyle=col;g.globalAlpha=p.w?.7:.25;g.lineWidth=p.w?2:1;g.beginPath();var st=false;
+    p.p.forEach(function(r,j){if(r[0]>tm)return;var jump=j>0&&Math.hypot(r[1]-p.p[j-1][1],r[2]-p.p[j-1][2])>400&&p.w;if(jump){g.stroke();g.beginPath();g.strokeStyle='#ff3040';g.setLineDash([6,5]);g.lineWidth=3;g.globalAlpha=1;g.moveTo(X(p.p[j-1][1]),Y(p.p[j-1][2]));g.lineTo(X(r[1]),Y(r[2]));g.stroke();g.setLineDash([]);g.beginPath();g.strokeStyle=col;g.lineWidth=2;g.globalAlpha=.7;st=false}
+      if(!st){g.moveTo(X(r[1]),Y(r[2]));st=true}else g.lineTo(X(r[1]),Y(r[2]))});g.stroke();g.globalAlpha=1;
+    var q=at(p,tm);if(q){g.fillStyle=q[5]?'#777':col;g.beginPath();g.arc(X(q[1]),Y(q[2]),p.w?7:5,0,6.283);g.fill();if(!q[5]){g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(X(q[1]),Y(q[2]));g.lineTo(X(q[1])+Math.cos(q[4])*16,Y(q[2])+Math.sin(q[4])*16);g.stroke()}
+      g.fillStyle='#fff';g.font='12px system-ui';g.fillText(p.n+(q[3]>1?' \u2191'+q[3].toFixed(0):''),X(q[1])+9,Y(q[2])-9)}});
+  var ev=(RP.ev||[]).filter(function(e){return Math.abs(e[0]-tm)<.6}).map(function(e){return e[1]}).join(', ');
+  $('tl').textContent='t = '+tm.toFixed(1)+'s (0 = when the alert was raised)'+(ev?' \u00b7 event: '+ev:'')}
+$('sl').oninput=function(){tm=Number(this.value);draw()};
+$('pl').onclick=function(){run=!run;this.textContent=run?'Pause':'Play';if(run){if(tm>=1.9)tm=Number($('sl').min);last=performance.now();requestAnimationFrame(tick)}};
+$('sp').onclick=function(){spd=spd===1?2:spd===2?.5:1;this.textContent='Speed '+spd+'x'};
+function tick(n){if(!run)return;tm=Math.min(2,tm+(n-last)/1000*spd);last=n;$('sl').value=tm;draw();if(tm>=2){run=false;$('pl').textContent='Play';return}requestAnimationFrame(tick)}
+$('bgo').onclick=function(){if(cur)ban(cur.user,Number($('bd').value))};
+if(!V){$('who').textContent='The page did not load properly.'}else load();
+})();
+</script></body></html>

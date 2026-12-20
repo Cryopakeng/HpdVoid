@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v355';
+const BUILD='v356';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1312,7 +1312,7 @@ function ldScreen(){if(!G)return;const g=G,old=document.getElementById('ldscr');
   if(m&&st>=0)m.textContent=g.online?'READY - DEPLOYING':isTouch?'TAP TO DEPLOY':'CLICK TO DEPLOY';o.style.cursor='pointer';['click','pointerdown','mousedown','touchstart'].forEach(ev=>o.addEventListener(ev,fin,true));if(g.online&&st>=0)setTimeout(fin,1200)};
  requestAnimationFrame(tick)}
 function start(on){start0(on);ldScreen()}
-function start0(on){touch.crouch=false;mouse.right=false;touch.fire=null;touch.jump=null;
+function start0(on){wtInit();WT.trk=[];WT.prev=null;WT.s=0;touch.crouch=false;mouse.right=false;touch.fire=null;touch.jump=null;
  on=on&&on.srv?on:null;fixCfg();const pp=!on&&C.mode==='pp',ctf=!on&&C.mode==='ctf',hero=!on&&C.mode==='hero',sea=!on&&C.mode==='sea',dog=!on&&(C.mode==='dog'||sea),vs=!on&&/^v[123]$/.test(C.mode)?+C.mode[1]:0,mode=on?(on.mode||'ffa'):(pp?'sv':ctf||hero||dog||vs?'tdm':C.mode);let M=mode==='br'?BRMAP:dog?MAPS.find(m=>sea?m.sea:m.dog&&!m.sea):MAPS[on?on.map:C.map];const dr=[];if(M.air){M=Object.assign({},M,{r:M.r.map(b=>Object.assign(b.slice(),{hv:b.hv}))});M.dl.forEach((b,i)=>{const c=b.slice();c.dr=i;if(!on)M.r.push(c);dr.push({b:c,b0:b,open:on?1:0})})}
  const pri=mode==='gg'?LAD[0]:mode==='br'?'smg':C.pri,sec=mode==='gg'||mode==='br'?'pistol':C.sec;
  G={md:[],tw:[],tsp:[],fp:[],dcr:DIFF[C.dif]?DIFF[C.dif].cr:1,M,mode,dr,fin:null,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],rec:[],rc:0,kc:null,fx:[],pk:[],wd:[],feed:[],score:new Array(16).fill(0),bd:[],bs:[],c4:[],c4id:0,eb:[],ebid:0,bodies:[],zb:[],zid:0,sfly:[],tk:0,lapN:0,lap:null,lp:null,rb:null,jam:{},sab:{},sm:[],fz:[],ez:[],cs:[],ml:null,flashT:0,bq:[],online:on?{srv:on.srv}:null,net:on?{c:on.c,rem:{},t:0}:null,
@@ -1705,8 +1705,22 @@ function padLoop(){requestAnimationFrame(padLoop);let p=null;try{const l=navigat
   const k=PADMAP[i];if(k&&KB[k])padKey(KB[k],n)}
 }
 requestAnimationFrame(padLoop);
+/* Offline watcher: only runs for accounts an admin has put on the watch list (after a player report). It never changes the game. */
+const WT={on:false,chk:0,trk:[],s:0,prev:null,fl:{}};
+function wtInit(){if(WT.chk)return;WT.chk=1;try{const V=window.VoidSync;if(!V||!V.signedIn||!V.signedIn())return;V.req('GET','/watch/me').then(r=>{WT.on=!!(r&&r.ok&&r.body&&r.body.watched)}).catch(()=>{})}catch(e){}}
+function wtSend(kind,detail,g){const now=Date.now();if(now-(WT.fl[kind]||0)<60000)return;WT.fl[kind]=now;try{const V=window.VoidSync,u=V.user&&V.user(),nm=u&&u.username||u||'player';
+ const p=WT.trk.map(r=>[Math.round((r[0]-g.t)*10)/10,r[1],r[2],r[3],r[4],r[5]]);
+ V.req('POST','/watch/flag',{game:'void-ops-arena',kind,detail,replay:{who:String(nm),players:[{n:String(nm),w:1,tm:0,p}],ev:[]}})}catch(e){}}
+function wtStep(g,pl,dt){
+ const ok=pl.dead<=0&&!pl.plane&&!pl.bus&&!pl.gl&&!g.trn&&!(pl.rushT>0)&&!(pl.dashT>0)&&g.t>2&&!g.paused;
+ if(!ok)WT.prev=null;
+ else{if(WT.prev&&dt<.12){const d=Math.hypot(pl.x-WT.prev.x,pl.y-WT.prev.y);if(d>260)wtSend('teleport','Moved '+Math.round(d)+' units in one frame ('+Math.round(dt*1000)+' ms)',g)}
+  if(pl.z>60)wtSend('fly','Height '+pl.z.toFixed(1)+' (the limit is about 45)',g);
+  if(pl.maxhp>0&&pl.hp>pl.maxhp*1.6)wtSend('health','Health '+Math.round(pl.hp)+' is far above the maximum '+Math.round(pl.maxhp),g);
+  WT.prev={x:pl.x,y:pl.y}}
+ if(g.t-WT.s>=.25){WT.s=g.t;WT.trk.push([g.t,Math.round(pl.x),Math.round(pl.y),Math.round(pl.z*10)/10,Math.round(pl.ang*100)/100,pl.dead>0?1:0]);if(WT.trk.length>120)WT.trk.shift()}}
 function step(dt){
- const g=G,pl=g.pl;g.t+=dt;if(g.trn){const T=g.trn;T.t+=dt;g.shake=Math.max(g.shake,T.k==='sub'?1.2:.8);if(!T.done&&T.t>=T.d*.5){T.done=1;try{T.fn()}catch(e){}}if(T.t>=T.d)g.trn=null}if(g.shT>0)g.shT-=dt;shieldStep(g);mdStep(g,dt);twStep(g,dt);dpStep(g,dt);if(g.smB>0)g.smB-=dt;fpStep(g,dt);if(g.dog)dogStep(g,dt);if(g.hero){heroStep(g,dt);if(g.noGun>0)g.noGun-=dt}
+ const g=G,pl=g.pl;g.t+=dt;if(WT.on&&!g.online)try{wtStep(g,pl,dt)}catch(e){}if(g.trn){const T=g.trn;T.t+=dt;g.shake=Math.max(g.shake,T.k==='sub'?1.2:.8);if(!T.done&&T.t>=T.d*.5){T.done=1;try{T.fn()}catch(e){}}if(T.t>=T.d)g.trn=null}if(g.shT>0)g.shT-=dt;shieldStep(g);mdStep(g,dt);twStep(g,dt);dpStep(g,dt);if(g.smB>0)g.smB-=dt;fpStep(g,dt);if(g.dog)dogStep(g,dt);if(g.hero){heroStep(g,dt);if(g.noGun>0)g.noGun-=dt}
  if(g.ctf&&!g.over)ctfStep(g,dt);
  g.rc-=dt;if(g.rc<=0){g.rc=.05;g.rec.push({e:g.ps.map(p=>({p,x:p.x,y:p.y,ang:p.ang,z:p.z,cr:p.cr,al:p.dead<=0?1:0,sh:p.w[2].k==='shield'&&p.cur===2,wk:p.w[p.cur].k,pk:p.w[0].k,sc:p.w[1].k,mk:p.w[2].k,cur:p.cur,stabT:p.stabT,fl:p.fl,flinch:p.flinch,rel:p.rel,sl:p.slide})),bl:g.bl.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,vz:b.vz,y3:b.y3,z:b.z,h:b.h,k:b.k,blast:b.blast,off:b.off,age:b.age})),gr:g.gr.map(q=>({x:q.x,y:q.y,z:q.z,vx:q.vx,vy:q.vy,vz:q.vz,t:q.t})),bm:g.fx.filter(f=>f.k==='boom').map(f=>({x:f.x,y:f.y,t:f.t,rr:f.rr}))});if(g.rec.length>60)g.rec.shift()}
  if(g.kc){g.kc.t+=dt;if(pl.dead<=0)g.kc=null}
