@@ -113,7 +113,7 @@ async function inboxCounts(env, uid) {
   return { messages: m, comments: c, last: row.comment_id };
 }
 const BIG_PRIZE = 1000000; // big subscriber rewards prize, paid in V Coins
-const PACKS = { supers: 500, ww1: 400, ww2: 400, cold: 400, gren: 400, ops: 400, perks: 400, navy: 500, af: 500 };   // pack id -> price in V Coins
+const PACKS = { supers: 500, ww1: 400, ww2: 400, cold: 400, gren: 400, ops: 400, perks: 400, navy: 500, af: 500, autoshoot: 900000 };   // pack id -> price in V Coins
 const REWARD_GAMES = ['dodger-2d', 'hide-and-seek', 'void-front', 'void-front-1916', 'void-front-3', 'void-front-nuclear-war', 'battle-front-worldwide-warfare', 'void-city', 'shadow-warden', 'voidborn', 'gate-rush', 'void-soccer', 'jujutsu-rpg', 'void-ops-arena'];
 const TRADE_RATE = 5;
 const DAILY_STEP = 10, DAILY_MAX = 500;
@@ -571,7 +571,7 @@ export default {
     if (u.pathname === '/packs/state' || u.pathname === '/packs/buy') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
       await env.DB.prepare('CREATE TABLE IF NOT EXISTS packs (user_id INTEGER NOT NULL, pack TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (user_id, pack))').run();
-      const state = async () => ({ ok: true, coins: ((await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 }).coins, owned: (await env.DB.prepare('SELECT pack FROM packs WHERE user_id = ?').bind(t.id).all()).results.map(r => r.pack), prices: PACKS });
+      const state = async () => ({ ok: true, coins: ((await env.DB.prepare('SELECT coins FROM vcoins WHERE user_id = ?').bind(t.id).first()) || { coins: 0 }).coins, owned: (await env.DB.prepare('SELECT pack FROM packs WHERE user_id = ?').bind(t.id).all()).results.map(r => r.pack), prices: Object.fromEntries(Object.entries(PACKS).filter(([k]) => k !== 'autoshoot')) });
       if (u.pathname === '/packs/state' && req.method === 'GET') return json(await state());
       if (u.pathname === '/packs/buy' && req.method === 'POST') {
         { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
