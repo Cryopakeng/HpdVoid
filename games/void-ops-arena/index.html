@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v342';
+const BUILD='v343';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1312,7 +1312,7 @@ function ldScreen(){if(!G)return;const g=G,old=document.getElementById('ldscr');
   if(m&&st>=0)m.textContent=g.online?'READY - DEPLOYING':isTouch?'TAP TO DEPLOY':'CLICK TO DEPLOY';o.style.cursor='pointer';['click','pointerdown','mousedown','touchstart'].forEach(ev=>o.addEventListener(ev,fin,true));if(g.online&&st>=0)setTimeout(fin,1200)};
  requestAnimationFrame(tick)}
 function start(on){start0(on);ldScreen()}
-function start0(on){
+function start0(on){touch.crouch=false;mouse.right=false;touch.fire=null;touch.jump=null;
  on=on&&on.srv?on:null;fixCfg();const pp=!on&&C.mode==='pp',ctf=!on&&C.mode==='ctf',hero=!on&&C.mode==='hero',sea=!on&&C.mode==='sea',dog=!on&&(C.mode==='dog'||sea),vs=!on&&/^v[123]$/.test(C.mode)?+C.mode[1]:0,mode=on?(on.mode||'ffa'):(pp?'sv':ctf||hero||dog||vs?'tdm':C.mode);let M=mode==='br'?BRMAP:dog?MAPS.find(m=>sea?m.sea:m.dog&&!m.sea):MAPS[on?on.map:C.map];const dr=[];if(M.air){M=Object.assign({},M,{r:M.r.map(b=>Object.assign(b.slice(),{hv:b.hv}))});M.dl.forEach((b,i)=>{const c=b.slice();c.dr=i;if(!on)M.r.push(c);dr.push({b:c,b0:b,open:on?1:0})})}
  const pri=mode==='gg'?LAD[0]:mode==='br'?'smg':C.pri,sec=mode==='gg'||mode==='br'?'pistol':C.sec;
  G={md:[],tw:[],tsp:[],fp:[],dcr:DIFF[C.dif]?DIFF[C.dif].cr:1,M,mode,dr,fin:null,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],rec:[],rc:0,kc:null,fx:[],pk:[],wd:[],feed:[],score:new Array(16).fill(0),bd:[],bs:[],c4:[],c4id:0,eb:[],ebid:0,bodies:[],zb:[],zid:0,sfly:[],tk:0,lapN:0,lap:null,lp:null,rb:null,jam:{},sab:{},sm:[],fz:[],ez:[],cs:[],ml:null,flashT:0,bq:[],online:on?{srv:on.srv}:null,net:on?{c:on.c,rem:{},t:0}:null,
@@ -3047,7 +3047,7 @@ const tbtn=[
  {l:'ZAP',x:()=>W-250,y:()=>H-185,r:26,f:()=>{if(G&&G.run&&G.pl)tryShock(G.pl)},show:()=>!!(G&&G.pl&&G.pl.lodge)},
  {l:'JUMP',x:()=>50,y:()=>H-62,r:30,f:()=>act.jump()},
  {l:'JET',x:()=>50,y:()=>H-205,r:28,hold:1,jh:1,show:()=>!!(G&&G.pl&&G.pl.w[2].k==='jetpack'&&!G.pl.plane)},
- {l:'CROUCH',x:()=>122,y:()=>H-62,r:30,f:()=>{if(!startSlide(G.pl,G.pl.mvx||0,G.pl.mvy||0))touch.crouch=!touch.crouch},on:()=>touch.crouch},
+ {l:'CROUCH',x:()=>122,y:()=>H-62,r:30,f:()=>{if(touch.crouch){touch.crouch=false;return}if(!startSlide(G.pl,G.pl.mvx||0,G.pl.mvy||0))touch.crouch=true},on:()=>touch.crouch},
  {l:'USE',x:()=>50,y:()=>H-135,r:28,f:()=>act.use()},
  {l:'SURGE',x:()=>122,y:()=>H-135,r:28,f:()=>act.surge()},
  {l:'P1',x:()=>W-60,y:()=>H-300,r:26,f:()=>usePw(0),show:()=>!!(G&&G.hero)},
@@ -3115,7 +3115,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;RDT=dt;if(G&&
 applySet();show('menu');
 {const jc=window.VoidInvite&&VoidInvite.join();if(jc){TAB='squad';sqJoin(jc)}}
 dailyBonus();requestAnimationFrame(loop);requestAnimationFrame(pvLoop);
-window.__g={MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
+window.__g={mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
 })();
 </script><script src="/hub-back.js" defer></script>
 </body></html>
