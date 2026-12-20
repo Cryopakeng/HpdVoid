@@ -1126,12 +1126,12 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   var st=null;
   function gid(){var id=location.hash.replace('#','');return PK[id]?id:''}
   function draw(){var g=gid(),box=$('packs');box.hidden=!g;if(!g)return;var l=$('pkList');l.textContent='';
-    $('pkBal').textContent=st?'🪙 '+st.coins.toLocaleString()+' V Coins':'';
-    PK[g].forEach(function(p){var c=document.createElement('div');c.className='pkc';var own=st&&st.owned.indexOf(p.id)>=0;
+    $('pkBal').textContent=st?'🪙 '+st.coins.toLocaleString()+' V Coins · '+PK[g].filter(function(p){return st.owned.indexOf(p.id)>=0}).length+' of '+PK[g].length+' packs owned':'';
+    PK[g].slice().sort(function(a,b){var oa=st&&st.owned.indexOf(a.id)>=0?1:0,ob=st&&st.owned.indexOf(b.id)>=0?1:0;return oa-ob}).forEach(function(p){var c=document.createElement('div');c.className='pkc';var own=st&&st.owned.indexOf(p.id)>=0;
       var h=document.createElement('h3');h.textContent=p.icon+' '+p.n;c.appendChild(h);
       var d=document.createElement('p');d.textContent=p.d;c.appendChild(d);
       var u=document.createElement('ul');p.f.forEach(function(x){var li=document.createElement('li');li.textContent=x;u.appendChild(li)});c.appendChild(u);
-      if(own){var o=document.createElement('div');o.className='own';o.textContent='✔ Owned. Open the game to use it.';c.appendChild(o)}
+      if(own){var o=document.createElement('div');o.className='own';o.textContent='✔ UNLOCKED. Open the game to use it.';c.appendChild(o)}
       else{var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=V.signedIn()?'Buy for '+p.price.toLocaleString()+' V Coins':'Sign in to buy';
         b.onclick=function(){if(!V.signedIn()){$('acctBtn').click();return}
           if(st&&st.coins<p.price){$('pkErr').textContent='You need '+p.price.toLocaleString()+' V Coins (you have '+st.coins.toLocaleString()+'). Earn more with daily rewards.';return}
