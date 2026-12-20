@@ -531,6 +531,20 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
       <input id="acW" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p class="note" id="acHint">3&ndash;20 letters, numbers, _ or -. Password: at least 8 characters.</p>
       <p class="warn" id="acWarn" hidden><b>No email is collected</b>, so a forgotten password can&rsquo;t be reset. Write it down somewhere safe.</p>
+      <div id="acTerms" hidden style="max-height:150px;overflow:auto;border:1px solid var(--line,#444);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;margin:8px 0">
+        <b>Terms of Service (summary)</b>
+        <ul style="margin:6px 0 0;padding-left:18px">
+          <li>Games are free for personal use. Do not copy, resell, overload or break the site.</li>
+          <li>You are responsible for your account and password. One person, one account (up to 5 linked accounts; a ban applies to all of them).</li>
+          <li>Be kind in comments and chat. No harassment, hate, spam, links or personal information. Moderators can delete comments and ban accounts.</li>
+          <li>No cheating or exploiting online. Items, coins, ranks and packs have no real-world value and can be reset.</li>
+          <li><b>Reports:</b> you can report bugs and players. False reports can get you banned.</li>
+          <li><b>Cheat monitoring:</b> a reported account can be watched for 7 days. An invisible watcher in Void Ops Arena (online and offline) can save a replay of the last 30 seconds of gameplay data when it detects teleporting or other cheating. Admins can watch the replay and ban the account.</li>
+          <li>Progress can be saved to your account online. The site is provided &ldquo;as is&rdquo; and saves can be lost.</li>
+        </ul>
+        <p style="margin:8px 0 0">Read everything in the <a href="/terms.html" target="_blank" rel="noopener">full Terms of Service</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+      </div>
+      <label id="acTL" hidden style="display:flex;gap:8px;align-items:flex-start;font-size:14px;font-weight:600;margin:6px 0"><input type="checkbox" id="acT" style="width:auto;margin-top:3px"><span>I have read and <b>agree to all</b> of the Terms of Service and the Privacy Policy.</span></label>
       <p class="err" id="acErr" role="alert"></p>
       <button class="btn" id="acGo" type="submit">Sign in</button>
       <p style="margin:12px 0 0"><button class="btn ghost" id="acForgot" type="button" style="font-size:13px">Forgot password?</button></p>
@@ -882,7 +896,9 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   V.config().then(function(c){EV=!!c.emailVerify;setMode(mode)});
   function paintBtn(){var u=V.user(),b=$('acctBtn');b.textContent=u?'☁ '+u:'Sign in';b.classList.toggle('signed',!!u)}
   function view(){var u=V.user();$('acctOut').hidden=!!u;$('acctIn').hidden=!u;if(u){$('acName').textContent=u;var at=V.status().at;$('acStat').textContent=at?'Last saved '+new Date(at).toLocaleString()+'. Progress saves automatically while you play.':'Progress saves automatically while you play.'}}
-  function setMode(m){mode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('acGo').textContent=m==='in'?'Sign in':'Create account';$('acWarn').hidden=m==='in'||EV;$('acHint').hidden=m==='in';$('acEmL').hidden=!(m==='up'&&EV);step=0;pend='';$('acUL').hidden=$('acPL').hidden=false;$('acCodeL').hidden=$('acCodeN').hidden=true;$('acU').required=$('acP').required=true;$('acP').setAttribute('autocomplete',m==='in'?'current-password':'new-password');$('acErr').textContent=''}
+  function setMode(m){mode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('acGo').textContent=m==='in'?'Sign in':'Create account';$('acWarn').hidden=m==='in'||EV;$('acHint').hidden=m==='in';$('acEmL').hidden=!(m==='up'&&EV);step=0;pend='';$('acUL').hidden=$('acPL').hidden=false;$('acCodeL').hidden=$('acCodeN').hidden=true;$('acU').required=$('acP').required=true;$('acP').setAttribute('autocomplete',m==='in'?'current-password':'new-password');$('acErr').textContent='';var tu=m==='up'&&step===0;$('acTerms').hidden=!tu;$('acTL').hidden=!tu;if(!tu)$('acT').checked=false;gTerms()}
+  function gTerms(){var gb=$('gBox'),need=mode==='up'&&!$('acT').checked;gb.style.pointerEvents=need?'none':'';gb.style.opacity=need?'.4':'';var n=$('gNote');if(need&&!gb.hidden){if(!n){n=document.createElement('p');n.id='gNote';n.className='note';n.style.cssText='text-align:center;margin:-6px 0 8px';n.textContent='Tick \u201cI agree\u201d below to sign up with Google.';gb.appendChild(n)}}else if(n)n.remove()}
+  $('acT').onchange=gTerms;
   $('tabIn').onclick=function(){fgClose();setMode('in')};$('tabUp').onclick=function(){fgClose();setMode('up')};
   /* forgot password: email -> 6-digit code -> new password */
   var fgStep=0,fgMail='';
@@ -908,7 +924,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   $('acctBtn').onclick=function(){view();setMode('in');dlg.showModal()};
   var dlg_dn=false;dlg.addEventListener('mousedown',function(e){dlg_dn=e.target===dlg});dlg.addEventListener('click',function(e){if(e.target===dlg&&dlg_dn)dlg.close();dlg_dn=false});
   $('acctForm').onsubmit=function(e){
-    e.preventDefault();var u=$('acU').value.trim(),p=$('acP').value,go=$('acGo');$('acErr').textContent='';go.disabled=true;go.textContent='Please wait...';
+    e.preventDefault();var u=$('acU').value.trim(),p=$('acP').value,go=$('acGo');$('acErr').textContent='';if(mode==='up'&&step===0&&!$('acT').checked){$('acErr').textContent='Please tick the box to agree to the Terms of Service and Privacy Policy.';$('acT').focus();return}go.disabled=true;go.textContent='Please wait...';
     var run;
     if(mode==='up'&&EV&&step===0){
       run=V.registerStart(u,p,$('acEm').value.trim(),$('acW').value).then(function(r){
