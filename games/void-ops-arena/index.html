@@ -386,7 +386,7 @@ var ADM={on:false,rank:'',ban:false,q:'',pl:null,msg:'',busy:false};
 let SV=defSave();
 try{const d=JSON.parse(localStorage.getItem('voa2')||'null');if(d){for(const k in SV){if(d[k]!==undefined)SV[k]=(typeof SV[k]==='object'&&!Array.isArray(SV[k]))?Object.assign(SV[k],d[k]):d[k]}}}catch(e){}
 const save=()=>{if(ADM.on&&SV.inf)SV.cr=999999999;try{localStorage.setItem('voa2',JSON.stringify(SV))}catch(e){}};
-const C=SV.cfg,S=SV.set,KB=SV.keys;if(KB.p1==='KeyZ'&&KB.p2==='KeyX'&&KB.p3==='KeyB'){KB.p1='Digit1';KB.p2='Digit2';KB.p3='Digit3'}if(typeof SV.xp!=='number')SV.xp=(SV.st&&SV.st.k||0)*12;if(!KB.view)KB.view='KeyV';delete KB.dash;if(!KB.use)KB.use='KeyE';if(KB.surge==='KeyE')KB.surge='KeyC';if(KB.crouch==='KeyC')KB.crouch='ShiftLeft';if(S.blood===undefined)S.blood=1;if(S.tmode===undefined)S.tmode=0;if(S.tauto===undefined)S.tauto=/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')?1:0;if(S.tsens===undefined)S.tsens=1;if(S.thap===undefined)S.thap=1;if(S.taa===undefined)S.taa=1;if(S.kcam===undefined)S.kcam=1;if(S.allyLap===undefined)S.allyLap=1;if(S.aslide===undefined)S.aslide=0;const VIEW=()=>S.view|0;
+const C=SV.cfg,S=SV.set,KB=SV.keys;if(KB.p1==='KeyZ'&&KB.p2==='KeyX'&&KB.p3==='KeyB'){KB.p1='Digit1';KB.p2='Digit2';KB.p3='Digit3'}if(typeof SV.xp!=='number')SV.xp=(SV.st&&SV.st.k||0)*12;if(!KB.view)KB.view='KeyV';delete KB.dash;if(!KB.use)KB.use='KeyE';if(KB.surge==='KeyE')KB.surge='KeyC';if(KB.crouch==='KeyC')KB.crouch='ShiftLeft';if(S.blood===undefined)S.blood=1;if(SV.tl&&SV.tl.ADS){SV.tl.AIM=SV.tl.ADS;delete SV.tl.ADS}if(S.tmode===undefined)S.tmode=0;if(S.tauto===undefined)S.tauto=/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')?1:0;if(S.tsens===undefined)S.tsens=1;if(S.thap===undefined)S.thap=1;if(S.taa===undefined)S.taa=1;if(S.kcam===undefined)S.kcam=1;if(S.allyLap===undefined)S.allyLap=1;if(S.aslide===undefined)S.aslide=0;const VIEW=()=>S.view|0;
 const KBL=[['fwd','Move forward'],['back','Move backward'],['left','Move left'],['right','Move right'],['jump','Jump'],['crouch','Crouch / slide'],['reload','Reload'],['view','Camera: 1st / 3rd / 2nd person'],['gren','Grenade'],['swap','Next weapon'],['s1','Primary weapon'],['s2','Secondary weapon'],['s3','Melee (knife / riot shield)'],['surge','Void Surge'],['use','Pick up dropped weapon'],['ks','Use killstreak'],['p1','Super power 1 (Super Heroes)'],['p2','Super power 2 (Super Heroes)'],['p3','Super power 3 (Super Heroes)'],['pause','Pause']];
 const normCode=c=>/^(Shift|Control|Alt)Right$/.test(c)?c.replace('Right','Left'):c;
 function kn(a){const c=KB[a]||'';return c==='Space'?'SPACE':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):c.replace('Left','').replace('Arrow','').toUpperCase()}
@@ -757,7 +757,7 @@ function startTut(){const sv={mode:C.mode};C.mode='tr';try{start()}finally{C.mod
   {t:'CROUCH AND SLIDE',d:T?'Tap CROUCH. Moving while you tap slides.':'Hold '+K('crouch')+' to crouch. Sprint forward and press it to slide.',ok:()=>p.crT===1||p.slide>0},
   {t:'SHOOT',d:T?'Hold FIRE (bottom right) and shoot at the dummy.':'Click the left mouse button to shoot. Aim at the dummy.',ok:()=>{const w=p.w[p.cur];if(st.ammo===null)st.ammo=w.ammo;return w.ammo<st.ammo-2}},
   {t:'RELOAD',d:T?'Tap RLD to reload.':'Press '+K('reload')+' to reload.',ok:()=>p.rel>0},
-  {t:'TAKE DOWN THE DUMMY',d:'Shoot the training dummy until it goes down. Headshots do more damage. Aim with right-click ('+(T?'ADS button':'hold right mouse')+') for accuracy.',ok:()=>p.kills>=1},
+  {t:'TAKE DOWN THE DUMMY',d:'Shoot the training dummy until it goes down. Headshots do more damage. Aim with right-click ('+(T?'AIM button':'hold right mouse')+') for accuracy.',ok:()=>p.kills>=1},
   {t:'SWITCH WEAPON',d:T?'Tap SWAP, or the 1 2 3 buttons at the top.':'Press '+K('swap')+', use the mouse wheel, or press 2.',ok:()=>p.cur!==st.cur},
   {t:'THROW A GRENADE',d:T?'Tap GRN to throw a grenade.':'Press '+K('gren')+' to throw a grenade.',ok:()=>p.gren<st.gr},
   {t:'MELEE',d:T?'Tap the 3 button at the top to equip your melee weapon.':'Press 3 to equip your melee weapon (knife or shield).',ok:()=>p.cur===2},
@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v341';
+const BUILD='v342';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -3039,7 +3039,7 @@ const act={swap(d){if(!G||!G.run)return;const p=G.pl;p.bq=0;p.cur=(p.cur+(d||1)+
 const lpCh=m=>{if(!G||!G.run)return;if(G.lp&&G.lp.ph==='choose')lapChoose(m);else if(!G.lp&&allyBot())allyChoose(m)},lpShow=()=>!!(G&&G.run&&((G.lp&&G.lp.ph==='choose')||(!G.lp&&allyBot())));
 const tbtn=[
  {l:'FIRE',x:()=>W-85,y:()=>H-85,r:40,hold:1},
- {l:'ADS',x:()=>W-85,y:()=>H-180,r:28,f:()=>{mouse.right=!mouse.right},on:()=>mouse.right},
+ {l:'AIM',x:()=>W-85,y:()=>H-180,r:28,f:()=>{mouse.right=!mouse.right},on:()=>mouse.right},
  {l:'RLD',x:()=>W-180,y:()=>H-70,r:28,f:()=>act.reload()},
  {l:'GRN',x:()=>W-175,y:()=>H-150,r:28,f:()=>act.gren()},
  {l:'SWAP',x:()=>W-255,y:()=>H-105,r:26,f:()=>act.swap()},
@@ -3059,7 +3059,7 @@ const tbtn=[
  {l:'II',x:()=>W-36,y:()=>44,r:22,f:()=>{if(!G||!G.run||G.over)return;G.paused=true;try{document.exitPointerLock()}catch(e){}show('pause')}},
  {l:'BOMB',x:()=>W/2-70,y:()=>H*.6,r:34,f:()=>lpCh('bomb'),show:lpShow},
  {l:'SABOTAGE',x:()=>W/2+70,y:()=>H*.6,r:34,f:()=>lpCh('sab'),show:lpShow}];
-for(const b of tbtn)if(['ADS','RLD','SWAP','KS','CROUCH','SURGE','1','2','3','JUMP'].includes(b.l)&&!b.show)b.show=()=>!(G&&G.pl&&G.pl.plane);
+for(const b of tbtn)if(['AIM','RLD','SWAP','KS','CROUCH','SURGE','1','2','3','JUMP'].includes(b.l)&&!b.show)b.show=()=>!(G&&G.pl&&G.pl.plane);
 const tlOf=b=>SV.tl[b.l]||{x:0,y:0,s:1};
 for(const b of tbtn){const x0=b.x,y0=b.y,r0=b.r||24;b.x=()=>x0()+(tlOf(b).x||0)*W;b.y=()=>y0()+(tlOf(b).y||0)*H;Object.defineProperty(b,'r',{get:()=>r0*(tlOf(b).s||1)})}
 function btnEditor(){
