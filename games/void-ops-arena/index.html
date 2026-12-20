@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v356';
+const BUILD='v361';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1719,6 +1719,15 @@ function wtStep(g,pl,dt){
   if(pl.maxhp>0&&pl.hp>pl.maxhp*1.6)wtSend('health','Health '+Math.round(pl.hp)+' is far above the maximum '+Math.round(pl.maxhp),g);
   WT.prev={x:pl.x,y:pl.y}}
  if(g.t-WT.s>=.25){WT.s=g.t;WT.trk.push([g.t,Math.round(pl.x),Math.round(pl.y),Math.round(pl.z*10)/10,Math.round(pl.ang*100)/100,pl.dead>0?1:0]);if(WT.trk.length>120)WT.trk.shift()}}
+/* Cheater test (admins only): F9 teleports you, F10 flies you up. It puts your own account on the watch list so you can check that the watcher raises an alert. */
+const CT={ok:null};
+function ctKey(e){if(e.code!=='F9'&&e.code!=='F10')return;if(!G||!G.run||G.paused||!G.pl||G.pl.dead>0)return;e.preventDefault();
+ const V=window.VoidSync;if(!V||!V.signedIn||!V.signedIn()){G.banner={t:2,txt:'CHEAT TEST: SIGN IN WITH AN ADMIN ACCOUNT'};return}
+ const go=()=>{const pl=G.pl;if(e.code==='F9'){pl.x+=Math.cos(yaw)*800;pl.y+=Math.sin(yaw)*800;G.banner={t:2.5,txt:'CHEAT TEST: TELEPORTED. CHECK THE ADMIN PAGE FOR AN ALERT'}}else{pl.z=80;pl.vz=0;G.banner={t:2.5,txt:'CHEAT TEST: FLYING. CHECK THE ADMIN PAGE FOR AN ALERT'}}};
+ if(CT.ok){go();return}
+ V.req('GET','/admin/watch/summary').then(r=>{if(!r||!r.ok){CT.ok=false;if(G)G.banner={t:2.5,txt:'CHEAT TEST IS FOR ADMINS ONLY'};return}
+  const u=V.user&&V.user(),nm=u&&u.username||u;return V.req('POST','/admin/watch/start',{username:String(nm)}).then(x=>{if(x&&x.ok){CT.ok=true;WT.on=true;if(G)G.banner={t:3,txt:'CHEAT TEST: YOU ARE NOW ON THE WATCH LIST (OFFLINE). ONLINE: REJOIN THE SERVER. PRESS AGAIN'}}})}).catch(()=>{})}
+addEventListener('keydown',ctKey);
 function step(dt){
  const g=G,pl=g.pl;g.t+=dt;if(WT.on&&!g.online)try{wtStep(g,pl,dt)}catch(e){}if(g.trn){const T=g.trn;T.t+=dt;g.shake=Math.max(g.shake,T.k==='sub'?1.2:.8);if(!T.done&&T.t>=T.d*.5){T.done=1;try{T.fn()}catch(e){}}if(T.t>=T.d)g.trn=null}if(g.shT>0)g.shT-=dt;shieldStep(g);mdStep(g,dt);twStep(g,dt);dpStep(g,dt);if(g.smB>0)g.smB-=dt;fpStep(g,dt);if(g.dog)dogStep(g,dt);if(g.hero){heroStep(g,dt);if(g.noGun>0)g.noGun-=dt}
  if(g.ctf&&!g.over)ctfStep(g,dt);
