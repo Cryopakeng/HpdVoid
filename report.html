@@ -37,7 +37,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   function show(id,c,t){var e=$(id);e.className='msg '+c;e.textContent=t}
   function tab(p){$('fB').hidden=p;$('fP').hidden=!p;$('tB').className=p?'':'on';$('tP').className=p?'on':''}
   $('tB').onclick=function(){tab(false)};$('tP').onclick=function(){tab(true)};
-  if(location.hash==='#player')tab(true);
+  function hs(){tab(location.hash==='#player')}hs();addEventListener('hashchange',hs);
   function send(btn,label,path,body,st,ok,reset){btn.disabled=true;btn.textContent='Sending...';
     V.req('POST',path,body).then(function(r){btn.disabled=false;btn.textContent=label;if(r.ok){show(st,'ok',ok);reset()}else show(st,'err',(r.body&&r.body.error)||'Could not send. Please try again.')}).catch(function(){btn.disabled=false;btn.textContent=label;show(st,'err','Could not reach the server. Check your connection.')})}
   $('fB').addEventListener('submit',function(e){e.preventDefault();$('bSt').className='';
