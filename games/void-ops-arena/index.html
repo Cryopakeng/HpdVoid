@@ -539,7 +539,7 @@ function setRows(){
  const mobRows='<div class="h2" style="margin-top:18px">TOUCH CONTROLS</div><div class="help">Move the on-screen buttons, make them bigger or smaller, and save your own layout.</div><button class="go" data-a="chbtn" style="max-width:320px">CHANGE BUTTONS</button> <button class="sm" data-a="chreset">RESET LAYOUT</button>',
  kbRows='<div class="h2" style="margin-top:18px">KEY BINDINGS</div>'+KBL.map(x=>'<div class="srow"><span>'+x[1]+'</span><button class="sm" data-kb="'+x[0]+'" style="min-width:110px">'+(rebind===x[0]?'PRESS A KEY…':kn(x[0]))+'</button></div>').join('')+'<div style="margin-top:8px"><button class="sm" data-kbreset="1">RESET KEYS TO DEFAULT</button> <span style="opacity:.6;font-size:11px">Mouse: click fire · right-click aim · middle or wheel switch</span></div>';
  return r('Mouse sensitivity',rg('sens',.3,2.5,.05))+r('Field of view',rg('fov',60,105,1))+r('Volume',rg('vol',0,100,1))+r('Render scale %',rg('scale',50,100,5))
-  +r('Shaders','<select data-k="shd"><option value="0"'+(SHD()==0?' selected':'')+'>Off</option><option value="1"'+(SHD()==1?' selected':'')+'>Standard (colour grade, vignette, grain)</option><option value="2"'+(SHD()==2?' selected':'')+'>Cinematic (adds bloom + lens fringe)</option></select>')+r('Invert look Y',ck('invy'))+r('Head bob and weapon sway',ck('bob'))+r('Blood physics',ck('blood'))+r('Killcam (kill footage)',ck('kcam'))+r('Choose laptop action for ally bots',ck('allyLap'))+r('Auto slide (crouch key slides instantly)',ck('aslide'))+r('Auto aim hit (just aim and your weapon fires its aimed shot by itself, no shoot button needed)',ck('aah'))+r('Hit markers',ck('hm'))+r('Damage flash',ck('dmg'))+r('Show FPS',ck('fps'))
+  +r('Shaders','<select data-k="shd"><option value="0"'+(SHD()==0?' selected':'')+'>Off</option><option value="1"'+(SHD()==1?' selected':'')+'>Standard (colour grade, vignette, grain)</option><option value="2"'+(SHD()==2?' selected':'')+'>Cinematic (adds bloom + lens fringe)</option></select>')+r('Invert look Y',ck('invy'))+r('Head bob and weapon sway',ck('bob'))+r('Blood physics',ck('blood'))+r('Killcam (kill footage)',ck('kcam'))+r('Choose laptop action for ally bots',ck('allyLap'))+r('Auto slide (crouch key slides instantly)',ck('aslide'))+r('Auto aim hit (aiming alone does the aim + shoot special: zombie staff summons, doctor pack heals, knife heavy stab)',ck('aah'))+r('Hit markers',ck('hm'))+r('Damage flash',ck('dmg'))+r('Show FPS',ck('fps'))
   +r('Crosshair colour','<input type="color" data-k="xh" value="'+S.xh+'">')
   +r('Touch controls (detected: '+(autoMobile()?'mobile device':'computer')+')','<select data-k="tmode"><option value="0"'+(S.tmode==0?' selected':'')+'>Automatic</option><option value="1"'+(S.tmode==1?' selected':'')+'>Always on</option><option value="2"'+(S.tmode==2?' selected':'')+'>Off (keyboard and mouse)</option></select>')
   +r('Crosshair style','<select data-k="xs"><option value="0"'+(S.xs==0?' selected':'')+'>Cross</option><option value="1"'+(S.xs==1?' selected':'')+'>Dot</option><option value="2"'+(S.xs==2?' selected':'')+'>Circle</option></select>')+(isTouch?r('Touch look sensitivity',rg('tsens',.4,2.5,.05))+r('Auto shoot (fires by itself when your crosshair is on an enemy, never on teammates, any weapon)',ck('tauto'))+r('Aim assist when firing',ck('taa'))+r('Vibrate when hit',ck('thap'))+mobRows:kbRows)}
@@ -1148,7 +1148,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v347';
+const BUILD='v348';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1700,7 +1700,12 @@ function step(dt){
    for(const q of g.ps)if(q!==pl&&chk(q)){autoF=true;break}
    if(!autoF&&g.zb)for(const q of g.zb)if(chk(q)){autoF=true;break}
    if(autoF&&!S1.auto&&touch.fire===null)pl._held=false}
-  if(S.aah&&mouse.right&&!pl.plane&&!pl.bus&&!pl.gl&&!(pl.zapS>0)){const S1=WPN[pl.w[pl.cur].k];if(!(S1.c4||S1.ebox||S1.tripwire||S1.zstaff||S1.dpack||S1.shield)){g.aahOn=true;if(!autoF&&!S1.auto&&touch.fire===null)pl._held=false;autoF=true}else g.aahOn=false}else g.aahOn=false;
+  g.aahOn=false;
+  if(S.aah&&mouse.right&&!pl.plane&&!pl.bus&&!pl.gl&&!(pl.zapS>0)&&pl.cd<=0){const S1=WPN[pl.w[pl.cur].k];let sp=false;
+   if(S1.zstaff)sp=pl.souls>0;
+   else if(S1.dpack)sp=!(pl.dpCd>0)&&(pl.hp<pl.maxhp||!!pl.psn);
+   else if(S1.melee&&!S1.swing&&!S1.shield&&!S1.c4&&!S1.ebox&&!S1.tripwire&&!S1.flame&&!pl.lodge)sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<88&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.7);
+   if(sp){g.aahOn=true;if(!autoF&&touch.fire===null)pl._held=false;autoF=true}}
   g.autoF=autoF;
   const wantFire=(mouse.down||touch.fire!==null||autoF)&&!pl.bus&&!pl.gl&&!(pl.zapS>0);
   if(wantFire){const S2=WPN[pl.w[pl.cur].k];if(S2.auto||!pl._held){fire(pl)}pl._held=true}else pl._held=false;
