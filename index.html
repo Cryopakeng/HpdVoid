@@ -218,7 +218,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   <main id="home" data-view="home" class="on">
     <section class="hero">
       <div class="yt"><h2>Links</h2><a class="btn" href="https://www.youtube.com/@HPD_void" target="_blank" rel="noopener">YouTube</a><a class="btn" href="/contact.html">Contact</a><a class="btn" href="/report.html">Report a bug</a><a class="btn" href="/report.html#player">Report a player</a></div>
-      <div><a class="btn ghost" href="#games">Browse games &darr;</a> <button class="btn ghost" id="pwaInstall" type="button" hidden>Install app</button> <button class="btn ghost" id="pwaOff" type="button" hidden>Save games for offline</button> <button class="btn ghost" id="pwaUpd" type="button" hidden>Update app</button></div>
+      <div><a class="btn ghost" href="#games">Browse games &darr;</a> <button class="btn ghost" id="pwaInstall" type="button">Download app</button> <button class="btn ghost" id="pwaOff" type="button" hidden>Save games for offline</button> <button class="btn ghost" id="pwaUpd" type="button" hidden>Update app</button></div>
       <p id="pwaMsg" aria-live="polite" style="min-height:1.4em;margin:6px 0 0;font-size:14px;opacity:.85"></p>
     </section>
     <div id="recentBox" hidden><div class="sec"><h2>Recently played</h2><small><a href="#home" id="clrRecent" style="text-decoration:underline">Clear</a></small></div><div class="grid" id="gridRecent"></div></div>
@@ -848,14 +848,15 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
 /* ---- installable + offline ---- */
 (function(){
   var inst=document.getElementById('pwaInstall'),off=document.getElementById('pwaOff'),msg=document.getElementById('pwaMsg'),ev=null;
-  if(!('serviceWorker' in navigator))return;
   var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(standalone)inst.hidden=true;
+  if(!('serviceWorker' in navigator))return;
   navigator.serviceWorker.register('sw.js').then(function(){off.hidden=false}).catch(function(){});
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;if(!standalone)inst.hidden=false});
   window.addEventListener('appinstalled',function(){inst.hidden=true;msg.textContent='Installed. Open Void Games from your home screen or desktop.'});
   var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  if(ios&&!standalone){inst.hidden=false}
-  inst.onclick=function(){if(ev){ev.prompt();ev=null;inst.hidden=true}else if(ios){msg.textContent='On iPhone/iPad: tap the Share button, then "Add to Home Screen".'}};
+  
+  inst.onclick=function(){if(ev){ev.prompt();ev=null}else if(ios){msg.textContent='On iPhone/iPad: tap the Share button, then "Add to Home Screen".'}else if(/firefox/i.test(navigator.userAgent)&&!/android/i.test(navigator.userAgent)){msg.textContent='Firefox on a computer cannot install apps. Open the site in Chrome or Edge to install it.'}else if(/android/i.test(navigator.userAgent)){msg.textContent='Tap the browser menu (three dots), then "Install app" or "Add to Home screen".'}else{msg.textContent='Click the install icon at the right end of the address bar, or open the browser menu and choose "Install Void Games" (Chrome and Edge).'}};
   var upd=document.getElementById('pwaUpd');
   navigator.serviceWorker.ready.then(function(){upd.hidden=false}).catch(function(){});
   upd.onclick=function(){upd.disabled=true;msg.textContent='Checking for updates...';
