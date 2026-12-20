@@ -11,8 +11,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 </style></head>
 <style>[hidden]{display:none!important}.tabs{display:flex;gap:8px;margin:18px 0 0}.tabs button{background:transparent;color:var(--fg);border:1px solid var(--line)}.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}</style>
 <body><main><nav><a href="/">&larr; Void Games</a> &middot; <a href="/contact.html">Contact</a></nav>
-<h1>Report</h1>
-<div class="tabs"><button type="button" id="tB" class="on">Report a bug</button><button type="button" id="tP">Report a player</button></div>
+<h1 id="h1">Report a bug</h1>
+
 <form id="fB" novalidate>
   <label>Which game was the bug in?<select id="bGame"><option value="">Choose a game...</option><option>Void Games website</option><option>Void Ops Arena</option><option>Void's Adventure</option><option>Void Brawl</option><option>Void Brawl 2</option><option>Void Brawl Universe</option><option>Void Brawl Universe HD</option><option>Void Brawl Tournament</option><option>Void City</option><option>Void Front</option><option>Void Front 1916</option><option>Void Front 3</option><option>Void Front: Nuclear War</option><option>Void Raider</option><option>Void Soccer</option><option>Voidborn</option><option>Gate Rush</option><option>Hide &amp; Seek</option><option>Jujutsu RPG</option><option>Tokyo Jujutsu Adventure</option><option>Shadow Warden</option><option>Sonic Run</option><option>Dodger 2D</option><option>Battle Front: Story Mode</option><option>Battle Front: Worldwide Warfare</option><option>Other</option></select></label>
   <label>What happened?<textarea id="bMsg" maxlength="2000" placeholder="Describe the bug: what you did, what you expected and what happened instead. Mention your device (phone, tablet or computer)."></textarea></label>
@@ -28,15 +28,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
   <div id="pSt" role="status" aria-live="polite"></div>
   <button id="pGo" type="submit">Send player report</button>
 </form>
-<p class="dim" style="margin-top:2em">Need something else? <a href="/contact.html">Contact us</a>. False reports can get you banned.</p>
+<p class="dim" style="margin-top:2em">Need something else? <a href="/contact.html">Contact us</a>. <a href="/report.html">Report a bug</a> &middot; <a href="/report.html#player">Report a player</a>. False reports can get you banned.</p>
 </main>
 <script src="/sync.js"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)},V=window.VoidSync;
   function show(id,c,t){var e=$(id);e.className='msg '+c;e.textContent=t}
-  function tab(p){$('fB').hidden=p;$('fP').hidden=!p;$('tB').className=p?'':'on';$('tP').className=p?'on':''}
-  $('tB').onclick=function(){tab(false)};$('tP').onclick=function(){tab(true)};
+  function tab(p){$('fB').hidden=p;$('fP').hidden=!p;$('h1').textContent=p?'Report a player':'Report a bug';document.title=(p?'Report a player':'Report a bug')+' - Void Games'}
+  
   function hs(){tab(location.hash==='#player')}hs();addEventListener('hashchange',hs);
   function send(btn,label,path,body,st,ok,reset){btn.disabled=true;btn.textContent='Sending...';
     V.req('POST',path,body).then(function(r){btn.disabled=false;btn.textContent=label;if(r.ok){show(st,'ok',ok);reset()}else show(st,'err',(r.body&&r.body.error)||'Could not send. Please try again.')}).catch(function(){btn.disabled=false;btn.textContent=label;show(st,'err','Could not reach the server. Check your connection.')})}
