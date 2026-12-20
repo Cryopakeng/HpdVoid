@@ -590,6 +590,37 @@ export default {
       return json({ error: 'Not found.' }, 404);
     }
 
+    // ---- Void Ops Arena callsigns: a name nobody else has (not another account's username, not another player's callsign) ----
+    if (u.pathname === '/name/check' || u.pathname === '/name/set') {
+      const t = await readToken(env, req); if (!t) return json({ error: 'Sign in with hpdvoid.com to choose a name.' }, 401);
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS callsigns (user_id INTEGER PRIMARY KEY, name TEXT NOT NULL, k TEXT NOT NULL UNIQUE)').run();
+      const verdict = async raw => {
+        const name = String(raw == null ? '' : raw).replace(/[^A-Za-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+        if (name.length < 3) return { error: 'Names need at least 3 letters or numbers.' };
+        const bad = badComment(name); if (bad) return { error: 'That name is not allowed.' };
+        const k = name.toLowerCase();
+        const own = await env.DB.prepare('SELECT 1 AS x FROM users WHERE LOWER(username) = ? AND id != ?').bind(k, t.id).first();
+        const cs = await env.DB.prepare('SELECT 1 AS x FROM callsigns WHERE k = ? AND user_id != ?').bind(k, t.id).first();
+        if (own || cs) return { error: 'That name is already taken. Try another one.' };
+        return { name: name.toUpperCase(), k };
+      };
+      if (u.pathname === '/name/check' && req.method === 'GET') {
+        const v = await verdict(u.searchParams.get('n'));
+        return v.error ? json({ ok: false, error: v.error }) : json({ ok: true, name: v.name });
+      }
+      if (u.pathname === '/name/set' && req.method === 'POST') {
+        { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.' }, 403); }
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        if (await tooMany(env, 'nm:' + t.id, 15, 864e5)) return json({ error: 'You changed your name a lot today. Try again tomorrow.' }, 429);
+        const v = await verdict(b.name); if (v.error) return json({ error: v.error }, 409);
+        await note(env, 'nm:' + t.id);
+        try { await env.DB.prepare('INSERT INTO callsigns (user_id, name, k) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, k = excluded.k').bind(t.id, v.name, v.k).run(); }
+        catch (e) { return json({ error: 'That name is already taken. Try another one.' }, 409); }
+        return json({ ok: true, name: v.name });
+      }
+      return json({ error: 'Not found.' }, 404);
+    }
+
     // ---- trading: spend V Coins on game currency (10 V Coins = 50 currency) ----
     if (u.pathname === '/trade/exchange' && req.method === 'POST') {
       const t = await readToken(env, req); if (!t) return json({ error: 'Sign in first.' }, 401);
