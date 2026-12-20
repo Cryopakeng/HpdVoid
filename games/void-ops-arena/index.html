@@ -783,6 +783,7 @@ function admAct(a,v){const V=window.VoidSync;
   V.req('POST','/admin/ban',{username:n,duration:d,reason:why}).then(x=>{ADM.msg=x&&x.ok?(x.body.requested?'Ban request for '+n+' sent to the owner for approval.':n+' is banned.'):((x&&x.body&&x.body.error)||'Could not ban.');admLoad()}).catch(()=>{ADM.msg='Could not reach the server.';renderMenu()});return}
  if(a==='admun'){if(!V)return;V.req('DELETE','/admin/ban?username='+encodeURIComponent(v)).then(x=>{ADM.msg=x&&x.ok?v+' was unbanned.':((x&&x.body&&x.body.error)||'Could not unban.');admLoad()}).catch(()=>{});return}
  if(a==='adminf'){SV.inf=SV.inf?0:1;if(SV.inf)SV.cr=999999999;save();renderMenu();return}
+ if(a==='admsetrank'){const sel=(($('admRk')||{}).value||'0');ADM.rkSel=sel;let nx;if(sel==='max'){const n=Math.floor(+(($('admMx')||{}).value||0));if(!(n>=1)){ADM.msg='Type the MAX number you want (1 or more).';renderMenu();return}ADM.mx=Math.min(n,9999);nx=mxAt(ADM.mx)}else nx=xpAt(Math.max(0,Math.min(32,+sel|0)));SV.xp=nx;SV.bd=-1;save();try{achMax()}catch(e){}ADM.msg='Rank set: you are now '+rankOf(SV.xp).n+'.';renderMenu();return}
  if(a==='admranks'){SV.xp=Math.max(SV.xp,xpAt(32));SV.bd=-1;save();ADM.msg='All ranks unlocked: you are now '+rankOf(SV.xp).n+'.';renderMenu();return}
  if(a==='admreset'){if(!confirm('Reset ALL Void Ops Arena data on this device (credits, weapons, ranks, campaign, settings)? This cannot be undone.'))return;
   try{localStorage.removeItem('voa2')}catch(e){}SV=defSave();ADM.msg='';save();location.reload();return}}
@@ -794,7 +795,7 @@ function admHTML(){const sw=(on,a,t)=>'<button class="go'+(on?'':' alt')+'" data
   if(ADM.msg)h+='<div class="help" style="color:#ffd84d">'+escH(ADM.msg)+'</div>';
   if(!ADM.pl)h+='<div class="help">Loading players...</div>';else h+='<div class="help">'+ADM.pl.length+' players shown.</div>'+ADM.pl.slice(0,60).map(p=>'<div class="srow"><span><b>'+escH(p.username)+'</b> <i style="opacity:.6">'+escH(p.rank)+(p.banned?' · BANNED'+(p.permanent?' (permanent)':''):'')+'</i></span>'+(p.banned?'<button class="sm" data-a="admun" data-v="'+escH(p.username)+'">UNBAN</button>':(p.rank==='owner'||p.rank==='retired'?'':'<button class="sm" data-a="admdo" data-v="'+escH(p.username)+'" style="color:#ff6a7a">BAN</button>'))+'</div>').join('')}
  else if(ADM.msg)h+='<div class="help" style="color:#ffd84d">'+escH(ADM.msg)+'</div>';
- h+='<div class="h2">THIS DEVICE</div>'+sw(SV.inf,'adminf','INFINITE CREDITS')+'<div style="margin-top:8px"><button class="go alt" data-a="admranks" style="max-width:260px">UNLOCK ALL RANKS</button></div><div style="margin-top:8px"><button class="go alt" data-a="admreset" style="max-width:260px;color:#ff6a7a">RESET GAME DATA</button></div>';
+ h+='<div class="h2">SELECT RANK</div><div class="help">Pick any rank and press GET RANK. Choose MAX and type the MAX number you want. This only changes this device\'s save (the job you are on now).</div><div class="srow"><span>Rank</span><select id="admRk">'+Array.from({length:33},(_,i)=>'<option value="'+i+'"'+(String(ADM.rkSel)===String(i)?' selected':'')+'>'+escH(rkName(i))+'</option>').join('')+'<option value="max"'+(ADM.rkSel==='max'?' selected':'')+'>MAX</option></select>'+(ADM.rkSel==='max'?' <input id="admMx" type="number" min="1" max="9999" step="1" value="'+(ADM.mx||1)+'" placeholder="MAX number" style="width:130px">':'')+' <button class="sm" data-a="admsetrank">GET RANK</button></div>'+'<div class="h2">THIS DEVICE</div>'+sw(SV.inf,'adminf','INFINITE CREDITS')+'<div style="margin-top:8px"><button class="go alt" data-a="admranks" style="max-width:260px">UNLOCK ALL RANKS</button></div><div style="margin-top:8px"><button class="go alt" data-a="admreset" style="max-width:260px;color:#ff6a7a">RESET GAME DATA</button></div>';
  return h}
 admCheck();if(window.VoidSync&&VoidSync.onchange)VoidSync.onchange(admCheck);
 
@@ -1148,7 +1149,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v364';
+const BUILD='v367';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1207,6 +1208,7 @@ function act1(a,v){
  save();sqInfo();renderMenu()}
 $('pane').addEventListener('input',e=>{if(e.target&&e.target.id==='sqUser')SQU=e.target.value;if(e.target&&e.target.id==='wsrch'){WQ=e.target.value;applyWQ()}});
 $('pane').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)act1(t.dataset.a,t.dataset.v)});
+$('pane').addEventListener('change',e=>{if(e.target&&e.target.id==='admRk'){ADM.rkSel=e.target.value;renderMenu()}});$('pane').addEventListener('input',e=>{if(e.target&&e.target.id==='admMx')ADM.mx=Math.floor(+e.target.value)||0});
 $('usr').addEventListener('click',e=>{if(e.target.closest('.cred'))openCredits()});
 $('nav').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)act1(t.dataset.a,t.dataset.v)});
 function onSet(e){const t=e.target,k=t.dataset.k;if(k){S[k]=t.type==='checkbox'?(t.checked?1:0):t.type==='range'?+t.value:t.type==='color'?t.value:+t.value;save();applySet();if(k==='tmode'){isTouch=detectTouch();renderMenu()}return}
@@ -3180,7 +3182,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;RDT=dt;if(G&&
 applySet();show('menu');
 {const jc=window.VoidInvite&&VoidInvite.join();if(jc){TAB='squad';sqJoin(jc)}}
 dailyBonus();requestAnimationFrame(loop);requestAnimationFrame(pvLoop);
-window.__g={achMax,mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
+window.__g={ADM,admSet,achMax,mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
 })();
 </script><script src="/hub-back.js" defer></script>
 </body></html>
