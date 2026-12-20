@@ -859,13 +859,11 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   inst.onclick=function(){if(ev){ev.prompt();ev=null}else if(ios){msg.textContent='On iPhone/iPad: tap the Share button, then "Add to Home Screen".'}else if(/firefox/i.test(navigator.userAgent)&&!/android/i.test(navigator.userAgent)){msg.textContent='Firefox on a computer cannot install apps. Open the site in Chrome or Edge to install it.'}else if(/android/i.test(navigator.userAgent)){msg.textContent='Tap the browser menu (three dots), then "Install app" or "Add to Home screen".'}else{msg.textContent='Click the install icon at the right end of the address bar, or open the browser menu and choose "Install Void Games" (Chrome and Edge).'}};
   var upd=document.getElementById('pwaUpd');
   navigator.serviceWorker.ready.then(function(){upd.hidden=false}).catch(function(){});
-  upd.onclick=function(){upd.disabled=true;msg.textContent='Checking for updates...';
-    navigator.serviceWorker.getRegistration().then(function(r){if(!r)throw 0;return r.update().then(function(){return r})}).then(function(r){
-      var w=r.installing||r.waiting;
-      if(!w){fetch('sw.js',{cache:'no-store'}).then(function(x){return x.text()}).then(function(t){var m=/VERSION = '([^']+)'/.exec(t);msg.textContent='You already have the latest version'+(m?' ('+m[1]+')':'')+'. Reloading to be sure...'}).catch(function(){msg.textContent='You already have the latest version. Reloading to be sure...'});setTimeout(function(){location.reload()},1500);return}
-      msg.textContent='Updating...';var done=false,go=function(){if(done)return;done=true;msg.textContent='Updated. Reloading...';setTimeout(function(){location.reload()},400)};
-      w.addEventListener('statechange',function(){if(w.state==='activated')go()});if(w.state==='activated')go();
-      setTimeout(function(){if(!done){upd.disabled=false;go()}},8000)}).catch(function(){msg.textContent='Could not check for updates. Check your connection.';upd.disabled=false})};
+  upd.onclick=function(){upd.disabled=true;msg.textContent='Updating to the latest version...';
+    var fin=function(){msg.textContent='Updated. Reloading...';setTimeout(function(){location.reload()},300)};
+    var fresh=function(){return Promise.all([location.href,location.pathname,'sw.js','games/void-ops-arena/index.html'].map(function(u){return fetch(u,{cache:'reload'}).catch(function(){})}))};
+    var clr=function(){return (window.caches?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}):Promise.resolve())};
+    navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(clr).then(fresh).then(fin,fin)};
   off.onclick=function(){navigator.serviceWorker.ready.then(function(r){off.disabled=true;msg.textContent='Saving games for offline play...';(r.active||navigator.serviceWorker.controller).postMessage({type:'cache-all'})})};
   navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};
     if(d.type==='cache-progress')msg.textContent='Saving games for offline play... '+Math.round(d.done/d.total*100)+'%';
