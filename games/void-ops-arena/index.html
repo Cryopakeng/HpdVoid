@@ -1198,7 +1198,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v398';
+const BUILD='v399';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2568,7 +2568,7 @@ function ebPlace(p){const g=G;if(p.cd>0)return false;if((p.ebCd||0)>0){if(p.isP)
  const id=++g.ebid;g.eb.push({key:(g.net?g.net.c.id:'L')+'_'+id,x,y,own:p,t0:g.t});if(g.eb.length>60)g.eb.shift();
  p.ebCd=10;p.cd=.5;p.stabT=1;snd(300,.15,'square',.06,200);if(g.net&&p.isP)g.net.c.send('e',{k:'ebp',i:id,x:Math.round(x),y:Math.round(y)});return true}
 // ---- force field: a box that projects a dome. Teammates walk through, enemies are blocked until they destroy it (200 HP) ----
-const FFR=62;
+const FFR=110;
 function ffAdd(key,x,y,own,team){const g=G;g.ff=g.ff.filter(f=>!(f.own===own));g.ff.push({key,x,y,own,team,hp:200,t0:g.t,r:FFR,fl:0});if(g.ff.length>40)g.ff.shift()}
 function ffPlace(p){const g=G;if(p.cd>0)return false;if((p.ffCd||0)>0){if(p.isP)g.banner={t:1,txt:'FORCE FIELD READY IN '+Math.ceil(p.ffCd)+'s'};p.cd=.3;return false}
  let x=p.x+Math.cos(p.ang)*48,y=p.y+Math.sin(p.ang)*48;if(solidAt(x,y,12)){x=p.x;y=p.y}
