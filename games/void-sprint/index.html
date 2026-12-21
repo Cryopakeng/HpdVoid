@@ -18,6 +18,14 @@ h1{margin:0 0 4px;font-size:34px;letter-spacing:3px;color:#37e6ff;text-shadow:0 
 button{font:inherit;background:#37e6ff;color:#06121a;border:0;border-radius:8px;padding:11px 22px;font-weight:700;cursor:pointer;margin:4px}
 button.alt{background:#2d1f55;color:#e8e0ff}
 label{font-size:13px;opacity:.85;margin:8px}
+.who{margin:0 0 14px;font-size:14px;color:#ffd84d}.who a{color:#37e6ff}
+.side{align-items:flex-start;justify-content:flex-start;text-align:left;background:linear-gradient(90deg,rgba(7,3,20,.96) 0,rgba(7,3,20,.9) 330px,rgba(7,3,20,0) 600px)}
+.panel{width:min(340px,100%)}.h2{margin:12px 0 6px;font-size:12px;letter-spacing:2px;color:#37e6ff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:5px 9px;border-radius:14px;border:2px solid #2d1f55;font-size:12px;cursor:pointer;background:#12082a}.chip:hover,.chip.sel{border-color:#37e6ff}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.cols label{display:flex;justify-content:space-between;align-items:center;margin:0;font-size:12px}
+.cols input{width:42px;height:26px;border:0;padding:0;background:none;cursor:pointer}
+#nameRow input[type=text]{font:inherit;background:#12082a;color:#e8e0ff;border:2px solid #2d1f55;border-radius:8px;padding:8px;width:150px}
+#nameRow button{padding:8px 12px;margin:0 0 0 6px}.nmsg{font-size:12px;color:#ffd84d;margin-top:4px}
 #hud{position:fixed;left:0;right:0;top:0;z-index:2;display:flex;justify-content:center;gap:18px;padding:10px;pointer-events:none;font-size:15px;text-shadow:0 2px 4px #000}
 #hud div{background:rgba(7,3,20,.55);padding:6px 12px;border-radius:8px}
 #time{font-size:22px;color:#ffd84d}
@@ -37,14 +45,26 @@ label{font-size:13px;opacity:.85;margin:8px}
 <div id="big"></div><div id="toast"></div><div id="fade"></div>
 <div id="tl"></div><div id="stick"><div id="knob"></div></div><div id="jump">JUMP</div><button id="pbtn" class="alt">☰</button>
 
-<div id="menu" class="ov">
+<div id="main" class="ov">
  <h1>VOID SPRINT</h1>
- <p class="sub">You are super fast. Race across floating courses as fast as you can. Fall off and you go back to your last checkpoint. Beat your best time and race your own ghost.</p>
+ <p class="sub">You are super fast. Race across floating courses. Fall off and you go back to your last checkpoint.</p>
+ <div class="who" id="who"></div>
+ <div><button id="bPlay">PLAY</button><button class="alt" id="bCust">CUSTOMIZE</button></div>
+ <p class="sub" id="ctl" style="margin-top:14px">W A S D move · Space jump · Mouse look (click the game first) · Esc pause</p>
+</div>
+<div id="menu" class="ov hide">
+ <h1>CHOOSE A MAP</h1>
  <div class="maps" id="maps"></div>
  <label><input type="checkbox" id="ghostOn" checked> Race my best-run ghost</label>
- <div><button id="go">START RACE</button></div>
- <p class="sub" id="ctl">W A S D move · Space jump · Mouse look (click the game first) · Esc pause</p>
+ <div><button id="go">START RACE</button><button class="alt" id="bBack1">BACK</button></div>
 </div>
+<div id="cust" class="ov side hide"><div class="panel">
+ <h1 style="font-size:26px">CUSTOMIZE</h1>
+ <div class="h2">CALLSIGN</div><div id="nameRow"></div>
+ <div class="h2">OUTFIT</div><div class="chips" id="presets"></div>
+ <div class="h2">COLOURS</div><div class="cols" id="cols"></div>
+ <div><button class="alt" id="bReset">RESET</button><button id="bBack2">DONE</button></div>
+</div></div>
 <div id="pause" class="ov hide"><h1>PAUSED</h1><div><button id="resume">RESUME</button><button class="alt" id="retryP">RESTART</button><button class="alt" id="menuP">MENU</button></div></div>
 <div id="end" class="ov hide"><h1 id="eh">FINISH!</h1><p class="sub" id="et"></p><div><button id="again">RACE AGAIN</button><button class="alt" id="nextM">NEXT MAP</button><button class="alt" id="menuE">MENU</button></div></div>
 
@@ -55,8 +75,15 @@ label{font-size:13px;opacity:.85;margin:8px}
 'use strict';
 const $=id=>document.getElementById(id),isTouch='ontouchstart' in window||navigator.maxTouchPoints>0;
 // ---------- save ----------
-let SAVE={best:{},ghost:{}};try{SAVE=Object.assign(SAVE,JSON.parse(localStorage.getItem('vsprint')||'{}'))}catch(e){}
+let SAVE={best:{},ghost:{},skin:null,name:''};try{SAVE=Object.assign(SAVE,JSON.parse(localStorage.getItem('vsprint')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('vsprint',JSON.stringify(SAVE))}catch(e){}};
+const APIB='https://api.hpdvoid.com',acct=()=>{try{return{t:localStorage.getItem('vg_token'),u:localStorage.getItem('vg_user')}}catch(e){return{}}};
+const cleanName=v=>(String(v||'').replace(/[^A-Za-z0-9_ ]/g,'').trim().slice(0,12)||'RUNNER').toUpperCase();
+const apiPost=(p,b)=>{const a=acct();if(!a.t)return Promise.reject('Sign in on the Void Games home page (hpdvoid.com) first.');return fetch(APIB+p,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.t},body:JSON.stringify(b)}).then(r=>r.json())};
+const SKD={body:'#37e6ff',vest:'#1b3a6b',helm:'#1b1b26',tone:'#d7a47a',pants:'#23233a',gun:'#2b2b36',pack:'#1d1d27',boots:'#0d0d14',gloves:'#15151d',goggles:'#a64ca6',gear:'#1b1b24',maskc:'#09090c'};
+const PRE=[['Void Blue',{}],['Ember',{body:'#ff8a3d',vest:'#5a1a0a',helm:'#2a1a12',pants:'#3a2418'}],['Toxic',{body:'#7dff9a',vest:'#12401f',helm:'#102a18',pants:'#1d2a1f'}],['Royal',{body:'#b36bff',vest:'#2e1466',helm:'#150a2e',pants:'#241a44'}],['Sandstorm',{body:'#d8c28a',vest:'#6a5a2a',helm:'#3a3220',pants:'#4a4228'}],['Midnight',{body:'#3a3a52',vest:'#0e0e1a',helm:'#05050a',pants:'#10101a'}],['Gold Rush',{body:'#ffd84d',vest:'#6a4a00',helm:'#3a2a00',pants:'#3a3010'}],['Crimson',{body:'#ff4d6a',vest:'#4a0a18',helm:'#1a0610',pants:'#2a1218'}]];
+if(!SAVE.skin){try{const d=JSON.parse(localStorage.getItem('voa2')||'null');if(d&&d.skin)SAVE.skin=d.skin;if(d&&d.name&&!SAVE.name)SAVE.name=d.name}catch(e){}}
+SAVE.skin=SAVE.skin||{};SAVE.name=cleanName(SAVE.name||acct().u||'RUNNER');
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 // ---------- courses (axis-aligned so collision stays simple) ----------
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
@@ -98,8 +125,7 @@ scene.add(new THREE.AmbientLight(0x8a82b8,.9));const sun=new THREE.DirectionalLi
 let world=null,pw=null;
 function stars(){const g=new THREE.BufferGeometry(),n=700,a=new Float32Array(n*3);for(let i=0;i<n;i++){const u=Math.random()*6.283,v=Math.acos(2*Math.random()-1),R=420;a[i*3]=R*Math.sin(v)*Math.cos(u);a[i*3+1]=R*Math.cos(v);a[i*3+2]=R*Math.sin(v)*Math.sin(u)}g.setAttribute('position',new THREE.BufferAttribute(a,3));return new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false}))}
 const STARS=stars();
-function skinOpts(){let k={};try{const d=JSON.parse(localStorage.getItem('voa2')||'null');if(d&&d.skin)k=d.skin}catch(e){}
- const D={body:'#37e6ff',vest:'#1b3a6b',helm:'#1b1b26',tone:'#d7a47a',pants:'#23233a',gun:'#2b2b36'},o={};for(const x of['body','vest','helm','tone','pants','gun','pack','boots','gloves','goggles','gear','hair','maskc'])o[x]=(typeof k[x]==='string'&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:D[x];o.mask=(k.mask|0);o.badge=-1;return o}
+function skinOpts(){const k=SAVE.skin||{},o={};for(const x in SKD)o[x]=(typeof k[x]==='string'&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:SKD[x];o.mask=0;o.badge=-1;return o}
 function man(col,ghost){
  const r=rig(skinOpts()),g=r.g;
  if(ghost){const gm=new THREE.MeshBasicMaterial({color:0x9ff4ff,transparent:true,opacity:.35,depthWrite:false});g.traverse(m=>{if(m.isMesh)m.material=gm})}
@@ -140,15 +166,21 @@ function mkWorld(m){
 // ---------- state ----------
 const S={mode:'menu',sel:0,t:0,run:0,falls:0,cp:0,respawn:null,paused:false,count:0};
 const pl={x:0,y:0,z:0,vx:0,vy:0,vz:0,gr:null,yaw:0,face:0,coy:0,jb:0,walk:0};
-let camYaw=0,camPitch=.32,keys={},hero=man(0x37e6ff),ghostM=man(0x9ff4ff,true),rec=[],recT=0,ghostRec=null;
+let camYaw=0,camPitch=.32,keys={},hero=man(0),ghostM=man(0,true),rec=[],recT=0,ghostRec=null;
 scene.add(hero);ghostM.visible=false;scene.add(ghostM);
+const PED=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.2,.15,32),new THREE.MeshLambertMaterial({color:0x1d1050}));PED.position.y=-.08;PED.visible=false;scene.add(PED);
+{const rg=new THREE.Mesh(new THREE.TorusGeometry(1.15,.03,8,48),new THREE.MeshBasicMaterial({color:0x37e6ff}));rg.rotation.x=Math.PI/2;rg.position.y=0;PED.add(rg)}
 const SPEED=24,JUMP=17.5,GRAV=50;
 // ---------- audio ----------
 let AC=null;function snd(f,d,t,v,sl){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;if(sl)o.frequency.linearRampToValueAtTime(f+sl,AC.currentTime+d);g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function toast(t,ms){const e=$('toast');e.textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>e.textContent='',ms||1500)}
 // ---------- flow ----------
-function menu(){S.mode='menu';$('menu').classList.remove('hide');$('hud').classList.add('hide');$('end').classList.add('hide');$('pause').classList.add('hide');$('big').textContent='';hero.visible=false;ghostM.visible=false;$('stick').style.display='none';$('jump').style.display='none';$('pbtn').style.display='none';if(document.pointerLockElement)document.exitPointerLock();
- $('maps').innerHTML=MAPS.map((m,i)=>'<div class="map'+(i===S.sel?' sel':'')+'" data-i="'+i+'"><b>'+m.name+'</b><i>'+m.d+'</i><span class="bt">'+(SAVE.best[m.id]?'Best '+fmt(SAVE.best[m.id]):'No time yet')+'</span></div>').join('');
+function scr(n){for(const i of['main','menu','cust'])$(i).classList.toggle('hide',i!==n);S.cust=n==='cust';if(world)world.g.visible=!S.cust;PED.visible=S.cust;if(S.cust){hero.visible=true;hero.position.set(0,0,0);ghostM.visible=false}else if(S.mode==='menu')hero.visible=false}
+function rebuildHero(){scene.remove(hero,ghostM);hero=man(0);ghostM=man(0,true);scene.add(hero,ghostM);hero.visible=!!S.cust||S.mode!=='menu';ghostM.visible=false;if(S.cust)hero.position.set(0,0,0)}
+function whoHtml(){const a=acct();return 'Callsign: <b>'+SAVE.name+'</b>'+(a.t?'':' · <a href="/">Sign in at hpdvoid.com</a> to choose your own name')}
+function menu(){S.mode='menu';scr('main');$('who').innerHTML=whoHtml();$('hud').classList.add('hide');$('end').classList.add('hide');$('pause').classList.add('hide');$('big').textContent='';hero.visible=false;ghostM.visible=false;$('stick').style.display='none';$('jump').style.display='none';$('pbtn').style.display='none';if(document.pointerLockElement)document.exitPointerLock();
+ mapsUI()}
+function mapsUI(){ $('maps').innerHTML=MAPS.map((m,i)=>'<div class="map'+(i===S.sel?' sel':'')+'" data-i="'+i+'"><b>'+m.name+'</b><i>'+m.d+'</i><span class="bt">'+(SAVE.best[m.id]?'Best '+fmt(SAVE.best[m.id]):'No time yet')+'</span></div>').join('');
  [].forEach.call($('maps').children,e=>e.onclick=()=>{S.sel=+e.dataset.i;menu()})}
 function startRace(){
  const m=MAPS[S.sel];mkWorld(m);const d=world.data;
@@ -224,6 +256,18 @@ if(isTouch){
  $('jump').addEventListener('touchend',()=>tj.jump=false);
  $('ctl').textContent='Left thumb: move · Right thumb: look · JUMP button · ☰ pause'}
 $('pbtn').onclick=()=>pause(true);
+$('bPlay').onclick=()=>scr('menu');$('bBack1').onclick=()=>scr('main');
+$('bCust').onclick=()=>{scr('cust');custUI()};$('bBack2').onclick=()=>{scr('main');$('who').innerHTML=whoHtml()};
+$('bReset').onclick=()=>{SAVE.skin={};save();rebuildHero();custUI()};
+const COLN=[['body','Suit'],['vest','Vest'],['helm','Helmet'],['pants','Pants'],['boots','Boots'],['gloves','Gloves'],['goggles','Goggles'],['pack','Backpack'],['gear','Gear'],['maskc','Face']];
+let NMSG='',rbT=0;
+function custUI(){const o=skinOpts(),a=acct();
+ $('presets').innerHTML=PRE.map((p,i)=>'<div class="chip" data-p="'+i+'">'+p[0]+'</div>').join('');
+ [].forEach.call($('presets').children,e=>e.onclick=()=>{SAVE.skin=Object.assign({},PRE[+e.dataset.p][1]);save();rebuildHero();custUI()});
+ $('cols').innerHTML=COLN.map(c=>'<label>'+c[1]+'<input type="color" data-s="'+c[0]+'" value="'+o[c[0]]+'"></label>').join('');
+ [].forEach.call($('cols').querySelectorAll('input'),e=>e.oninput=()=>{SAVE.skin[e.dataset.s]=e.value;save();clearTimeout(rbT);rbT=setTimeout(rebuildHero,60)});
+ $('nameRow').innerHTML=(a.t?'<input type="text" id="nameIn" maxlength="12" value="'+SAVE.name+'" autocomplete="off" spellcheck="false"><button id="setN">SET NAME</button>':'<input type="text" value="'+SAVE.name+'" disabled style="opacity:.6"><div class="nmsg">Sign in with HPDVOID.com to choose a name. <a href="/" style="color:#37e6ff">Go sign in</a></div>')+(NMSG?'<div class="nmsg">'+NMSG+'</div>':'');
+ const sb=$('setN');if(sb)sb.onclick=()=>{NMSG='Checking...';custUI();apiPost('/name/set',{name:$('nameIn').value}).then(j=>{if(j&&j.ok){SAVE.name=cleanName(j.name);save();NMSG='Name set to '+SAVE.name+'.'}else NMSG=(j&&j.error)||'Could not set the name.';custUI()}).catch(m=>{NMSG=typeof m==='string'?m:'Could not set the name.';custUI()})}}
 $('go').onclick=startRace;$('resume').onclick=()=>pause(false);$('retryP').onclick=()=>{pause(false);startRace()};$('menuP').onclick=()=>{S.paused=false;menu()};
 $('again').onclick=startRace;$('menuE').onclick=menu;$('nextM').onclick=()=>{S.sel=(S.sel+1)%MAPS.length;startRace()};
 // ---------- loop ----------
@@ -250,7 +294,8 @@ function frame(now){
   const D=7.5,tx=pl.x,ty=pl.y+1.5,tz=pl.z,cp=Math.cos(camPitch),spp=Math.sin(camPitch);
   cam.position.set(tx-Math.sin(camYaw)*cp*D,ty+spp*D,tz+Math.cos(camYaw)*cp*D);
   cam.lookAt(tx,ty,tz);const tf=72+Math.min(14,sp*.45);cam.fov+=(tf-cam.fov)*.1;cam.updateProjectionMatrix()}
- else{cam.position.set(Math.sin(now/4000)*40,18,Math.cos(now/4000)*40);cam.lookAt(0,4,0);if(!world){scene.background=new THREE.Color(0x0a0620)}}
+ else if(S.cust){hero.rotation.y=now/1600;animMan(hero,0,true,0,0);hero.position.set(0,0,0);cam.position.set(0,1.5,4.4);cam.lookAt(-.85,1.0,0);if(!world||!world.g.visible)scene.background=new THREE.Color(0x0a0620);scene.fog=null}
+ else{if(world)scene.background=new THREE.Color(world.m.sky);cam.position.set(Math.sin(now/4000)*40,18,Math.cos(now/4000)*40);cam.lookAt(0,4,0);if(!world){scene.background=new THREE.Color(0x0a0620)}}
  STARS.position.copy(cam.position);
  renderer.render(scene,cam)}
 menu();requestAnimationFrame(frame);
