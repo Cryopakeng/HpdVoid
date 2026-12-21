@@ -38,19 +38,20 @@ label{font-size:13px;opacity:.85;margin:8px}
 #stick{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid #37e6ff88;background:#37e6ff18;z-index:2;display:none}
 #knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:#37e6ffaa}
 #jump{position:fixed;right:22px;bottom:30px;width:92px;height:92px;border-radius:50%;background:#ffd84dcc;color:#2a1a00;font-weight:800;z-index:3;display:none;align-items:center;justify-content:center;font-size:15px}
+#ab{position:fixed;right:130px;bottom:50px;width:72px;height:72px;border-radius:50%;background:#37e6ffcc;color:#06121a;font-weight:800;z-index:3;display:none;align-items:center;justify-content:center;font-size:11px}
 #pbtn{position:fixed;right:10px;top:10px;z-index:3;display:none;padding:8px 12px}
 </style></head><body>
 <canvas id="gl"></canvas>
-<div id="hud" class="hide"><div id="time">0:00.00</div><div id="cpi">CP 0/0</div><div id="fl">Falls 0</div><div id="spd">0 u/s</div></div>
+<div id="hud" class="hide"><div id="time">0:00.00</div><div id="cpi">CP 0/0</div><div id="fl">Falls 0</div><div id="spd">0 u/s</div><div id="abi"></div></div>
 <div id="big"></div><div id="toast"></div><div id="fade"></div>
-<div id="tl"></div><div id="stick"><div id="knob"></div></div><div id="jump">JUMP</div><button id="pbtn" class="alt">☰</button>
+<div id="tl"></div><div id="stick"><div id="knob"></div></div><div id="jump">JUMP</div><div id="ab">ABILITY</div><button id="pbtn" class="alt">☰</button>
 
 <div id="main" class="ov">
  <h1>VOID SPRINT</h1>
  <p class="sub">You are super fast. Race across floating courses. Fall off and you go back to your last checkpoint.</p>
  <div class="who" id="who"></div>
  <div><button id="bPlay">PLAY</button><button class="alt" id="bCust">CUSTOMIZE</button></div>
- <p class="sub" id="ctl" style="margin-top:14px">W A S D move · Space jump · Mouse look (click the game first) · Esc pause</p>
+ <p class="sub" id="ctl" style="margin-top:14px">W A S D move · Space jump · R ability · T restart · Mouse look (click the game first) · Esc pause</p>
 </div>
 <div id="menu" class="ov hide">
  <h1>CHOOSE A MAP</h1>
@@ -62,6 +63,8 @@ label{font-size:13px;opacity:.85;margin:8px}
  <h1 style="font-size:26px">CUSTOMIZE</h1>
  <div class="h2">CALLSIGN</div><div id="nameRow"></div>
  <div class="h2">OUTFIT</div><div class="chips" id="presets"></div>
+ <div class="h2">ACTIVE ABILITY (press R)</div><div class="chips" id="acts"></div><div class="nmsg" id="actd" style="color:#bfb2ff"></div>
+ <div class="h2">PASSIVE ABILITY</div><div class="chips" id="pass"></div><div class="nmsg" id="passd" style="color:#bfb2ff"></div>
  <div class="h2">COLOURS</div><div class="cols" id="cols"></div>
  <div><button class="alt" id="bReset">RESET</button><button id="bBack2">DONE</button></div>
 </div></div>
@@ -75,7 +78,7 @@ label{font-size:13px;opacity:.85;margin:8px}
 'use strict';
 const $=id=>document.getElementById(id),isTouch='ontouchstart' in window||navigator.maxTouchPoints>0;
 // ---------- save ----------
-let SAVE={best:{},ghost:{},skin:null,name:''};try{SAVE=Object.assign(SAVE,JSON.parse(localStorage.getItem('vsprint')||'{}'))}catch(e){}
+let SAVE={best:{},ghost:{},skin:null,name:'',act:'dash',pas:'longjump'};try{SAVE=Object.assign(SAVE,JSON.parse(localStorage.getItem('vsprint')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('vsprint',JSON.stringify(SAVE))}catch(e){}};
 const APIB='https://api.hpdvoid.com',acct=()=>{try{return{t:localStorage.getItem('vg_token'),u:localStorage.getItem('vg_user')}}catch(e){return{}}};
 const cleanName=v=>(String(v||'').replace(/[^A-Za-z0-9_ ]/g,'').trim().slice(0,12)||'RUNNER').toUpperCase();
@@ -171,6 +174,14 @@ scene.add(hero);ghostM.visible=false;scene.add(ghostM);
 const PED=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.2,.15,32),new THREE.MeshLambertMaterial({color:0x1d1050}));PED.position.y=-.08;PED.visible=false;scene.add(PED);
 {const rg=new THREE.Mesh(new THREE.TorusGeometry(1.15,.03,8,48),new THREE.MeshBasicMaterial({color:0x37e6ff}));rg.rotation.x=Math.PI/2;rg.position.y=0;PED.add(rg)}
 const SPEED=24,JUMP=17.5,GRAV=50;
+const ACTS={dash:{n:'Dash',cd:3.5,d:'A fast burst forward.'},leap:{n:'Super Leap',cd:6,d:'A huge jump, works in mid-air too.'},blink:{n:'Blink',cd:7,d:'Teleport a short way forward.'},none:{n:'None',cd:0,d:'No active ability.'}};
+const PASS={longjump:{n:'Long Jumps',d:'Jump higher and further.'},swift:{n:'Swift',d:'Run 20% faster.'},glide:{n:'Glide',d:'Hold Jump in the air to fall slowly.'},none:{n:'None',d:'No passive.'}};
+function useAbility(){if(S.mode!=='play'||S.cd>0||!ACTS[SAVE.act]||SAVE.act==='none')return;const a=SAVE.act,fx=Math.sin(pl.face),fz=-Math.cos(pl.face);
+ if(a==='dash'){S.dashT=.24;S.dx=fx;S.dz=fz;snd(300,.25,'sawtooth',.05,500)}
+ else if(a==='leap'){pl.vy=JUMP*1.7;pl.gr=null;pl.coy=0;snd(420,.3,'triangle',.06,700)}
+ else if(a==='blink'){let d=0;const hit=(x,z)=>{for(const b of world.data.plats){if(pl.y>=b.y+b.h/2-.08||pl.y+PH<=b.y-b.h/2+.08)continue;if(Math.abs(x-b.x)<b.w/2+HW&&Math.abs(z-b.z)<b.d/2+HW)return true}return false};
+  while(d<15&&!hit(pl.x+fx*(d+1),pl.z+fz*(d+1)))d++;pl.x+=fx*d;pl.z+=fz*d;S.blinkT=.25;snd(900,.2,'sine',.06,-600)}
+ S.cd=S.cdMax=ACTS[a].cd}
 // ---------- audio ----------
 let AC=null;function snd(f,d,t,v,sl){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;if(sl)o.frequency.linearRampToValueAtTime(f+sl,AC.currentTime+d);g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function toast(t,ms){const e=$('toast');e.textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>e.textContent='',ms||1500)}
@@ -178,17 +189,17 @@ function toast(t,ms){const e=$('toast');e.textContent=t;clearTimeout(toast.h);to
 function scr(n){for(const i of['main','menu','cust'])$(i).classList.toggle('hide',i!==n);S.cust=n==='cust';if(world)world.g.visible=!S.cust;PED.visible=S.cust;if(S.cust){hero.visible=true;hero.position.set(0,0,0);ghostM.visible=false}else if(S.mode==='menu')hero.visible=false}
 function rebuildHero(){scene.remove(hero,ghostM);hero=man(0);ghostM=man(0,true);scene.add(hero,ghostM);hero.visible=!!S.cust||S.mode!=='menu';ghostM.visible=false;if(S.cust)hero.position.set(0,0,0)}
 function whoHtml(){const a=acct();return 'Callsign: <b>'+SAVE.name+'</b>'+(a.t?'':' · <a href="/">Sign in at hpdvoid.com</a> to choose your own name')}
-function menu(){S.mode='menu';scr('main');$('who').innerHTML=whoHtml();$('hud').classList.add('hide');$('end').classList.add('hide');$('pause').classList.add('hide');$('big').textContent='';hero.visible=false;ghostM.visible=false;$('stick').style.display='none';$('jump').style.display='none';$('pbtn').style.display='none';if(document.pointerLockElement)document.exitPointerLock();
+function menu(){S.mode='menu';scr('main');$('who').innerHTML=whoHtml();$('hud').classList.add('hide');$('end').classList.add('hide');$('pause').classList.add('hide');$('big').textContent='';hero.visible=false;ghostM.visible=false;$('stick').style.display='none';$('jump').style.display='none';$('ab').style.display='none';$('pbtn').style.display='none';if(document.pointerLockElement)document.exitPointerLock();
  mapsUI()}
 function mapsUI(){ $('maps').innerHTML=MAPS.map((m,i)=>'<div class="map'+(i===S.sel?' sel':'')+'" data-i="'+i+'"><b>'+m.name+'</b><i>'+m.d+'</i><span class="bt">'+(SAVE.best[m.id]?'Best '+fmt(SAVE.best[m.id]):'No time yet')+'</span></div>').join('');
  [].forEach.call($('maps').children,e=>e.onclick=()=>{S.sel=+e.dataset.i;menu()})}
 function startRace(){
  const m=MAPS[S.sel];mkWorld(m);const d=world.data;
- S.mode='count';S.count=3.2;S.run=0;S.falls=0;S.cp=0;S.respawn=Object.assign({},d.start);rec=[];recT=0;
+ S.cd=0;S.dashT=0;S.blinkT=0;S.mode='count';S.count=3.2;S.run=0;S.falls=0;S.cp=0;S.respawn=Object.assign({},d.start);rec=[];recT=0;
  ghostRec=$('ghostOn').checked&&SAVE.ghost[m.id]?SAVE.ghost[m.id]:null;ghostM.visible=!!ghostRec;
  place(S.respawn);camYaw=S.respawn.yaw;camPitch=.32;
  $('menu').classList.add('hide');$('end').classList.add('hide');$('pause').classList.add('hide');$('hud').classList.remove('hide');hero.visible=true;
- if(isTouch){$('jump').style.display='flex';$('pbtn').style.display='block'}
+ if(isTouch){$('ab').style.display=SAVE.act==='none'?'none':'flex';$('jump').style.display='flex';$('pbtn').style.display='block'}
  else{try{gl.requestPointerLock&&gl.requestPointerLock()}catch(e){}}
  upHud()}
 function place(p){pl.x=p.x;pl.y=p.y+1;pl.z=p.z;pl.vx=pl.vy=pl.vz=0;pl.gr=null;pl.yaw=p.yaw||0;pl.face=pl.yaw}
@@ -200,7 +211,7 @@ function finish(){
  $('et').innerHTML=m.name+'<br>Time <b>'+fmt(t)+'</b> · Falls '+S.falls+(old&&!nb?'<br>Best '+fmt(old):'');
  $('end').classList.remove('hide');if(document.pointerLockElement)document.exitPointerLock()}
 function fall(){
- S.falls++;snd(140,.4,'sawtooth',.07,-100);const f=$('fade');f.style.opacity=1;
+ S.cd=0;S.dashT=0;S.falls++;snd(140,.4,'sawtooth',.07,-100);const f=$('fade');f.style.opacity=1;
  setTimeout(()=>{place(S.respawn);camYaw=S.respawn.yaw;f.style.opacity=0},220);upHud();toast('You fell! Back to your last checkpoint',1400);S.fallT=.3}
 // ---------- physics ----------
 const HW=.45,PH=1.8;
@@ -209,13 +220,15 @@ function physics(dt){
  let ix=mx,iz=mz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
  const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
  const wx=ix*cy+iz*sy,wz=ix*sy-iz*cy; // right=(cos,sin), forward=(sin,-cos)
- const tvx=wx*SPEED,tvz=wz*SPEED,ac=pl.gr?60:26;
- pl.vx+=(tvx-pl.vx)*Math.min(1,ac*dt);pl.vz+=(tvz-pl.vz)*Math.min(1,ac*dt);
+ const SP=SPEED*(SAVE.pas==='swift'?1.2:1)*(SAVE.pas==='longjump'&&!pl.gr?1.12:1),tvx=wx*SP,tvz=wz*SP,ac=pl.gr?60:26;
+ if(S.cd>0)S.cd-=dt;
+ if(S.dashT>0){S.dashT-=dt;pl.vx=S.dx*SPEED*2.5;pl.vz=S.dz*SPEED*2.5;if(pl.vy<0)pl.vy*=.4}
+ else{pl.vx+=(tvx-pl.vx)*Math.min(1,ac*dt);pl.vz+=(tvz-pl.vz)*Math.min(1,ac*dt)}
  if(Math.hypot(wx,wz)>.1)pl.face=Math.atan2(wx,-wz);
  pl.coy=pl.gr?.12:pl.coy-dt;pl.jb-=dt;
  if((keys.Space||tj.jump)&&!pl.jh){pl.jb=.12}pl.jh=!!(keys.Space||tj.jump);
- if(pl.jb>0&&pl.coy>0){pl.vy=JUMP;pl.gr=null;pl.coy=0;pl.jb=0;snd(520,.1,'square',.03,200)}
- pl.vy-=GRAV*dt;
+ if(pl.jb>0&&pl.coy>0){pl.vy=JUMP*(SAVE.pas==='longjump'?1.14:1);pl.gr=null;pl.coy=0;pl.jb=0;snd(520,.1,'square',.03,200)}
+ pl.vy-=GRAV*dt;if(SAVE.pas==='glide'&&!pl.gr&&pl.vy<-7&&(keys.Space||tj.jump))pl.vy=-7;
  // x
  const px=pl.y,py=pl.y;const B=world.data.plats;
  pl.x+=pl.vx*dt;
@@ -235,7 +248,7 @@ const tj={x:0,y:0,jump:false};
 function movers(t){for(const b of world.data.plats)if(b.mv){const k=Math.sin(t*b.mv.spd+b.mv.ph)*b.mv.amp,nx=b.x0+b.mv.ax*k,nz=b.z0+b.mv.az*k;b.dx=nx-b.x;b.dz=nz-b.z;b.x=nx;b.z=nz;b.mesh.position.x=nx;b.mesh.position.z=nz}}
 // ---------- input ----------
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
- if(e.code==='Escape'&&S.mode==='play')pause(true);if(e.code==='KeyR'&&(S.mode==='play'||S.mode==='count')){startRace()}});
+ if(e.code==='Escape'&&S.mode==='play')pause(true);if(e.code==='KeyR')useAbility();if(e.code==='KeyT'&&(S.mode==='play'||S.mode==='count')){startRace()}});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{keys={}});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===gl||(e.buttons&1&&S.mode!=='menu')){camYaw+=e.movementX*.0026;camPitch=Math.max(-.2,Math.min(1.2,camPitch+e.movementY*.0026))}});
@@ -253,7 +266,7 @@ if(isTouch){
   else if(t.identifier===lId){camYaw+=(t.clientX-lx)*.006;camPitch=Math.max(-.2,Math.min(1.2,camPitch+(t.clientY-ly)*.005));lx=t.clientX;ly=t.clientY}}e.preventDefault()},{passive:false});
  const te=e=>{for(const t of e.changedTouches){if(t.identifier===tId){tId=null;tj.x=tj.y=0;stick.style.display='none'}if(t.identifier===lId)lId=null}if(!e.touches.length)tj.jump=false};
  addEventListener('touchend',te);addEventListener('touchcancel',te);
- $('jump').addEventListener('touchend',()=>tj.jump=false);
+ $('jump').addEventListener('touchend',()=>tj.jump=false);$('ab').addEventListener('touchstart',e=>{e.preventDefault();useAbility()});
  $('ctl').textContent='Left thumb: move · Right thumb: look · JUMP button · ☰ pause'}
 $('pbtn').onclick=()=>pause(true);
 $('bPlay').onclick=()=>scr('menu');$('bBack1').onclick=()=>scr('main');
@@ -262,6 +275,9 @@ $('bReset').onclick=()=>{SAVE.skin={};save();rebuildHero();custUI()};
 const COLN=[['body','Suit'],['vest','Vest'],['helm','Helmet'],['pants','Pants'],['boots','Boots'],['gloves','Gloves'],['goggles','Goggles'],['pack','Backpack'],['gear','Gear'],['maskc','Face']];
 let NMSG='',rbT=0;
 function custUI(){const o=skinOpts(),a=acct();
+ const chips=(el,T,key,dEl)=>{$(el).innerHTML=Object.keys(T).map(k=>'<div class="chip'+(SAVE[key]===k?' sel':'')+'" data-k="'+k+'">'+T[k].n+'</div>').join('');$(dEl).textContent=T[SAVE[key]].d+(T[SAVE[key]].cd?' Cooldown '+T[SAVE[key]].cd+'s.':'');
+  [].forEach.call($(el).children,e=>e.onclick=()=>{SAVE[key]=e.dataset.k;save();custUI()})};
+ chips('acts',ACTS,'act','actd');chips('pass',PASS,'pas','passd');
  $('presets').innerHTML=PRE.map((p,i)=>'<div class="chip" data-p="'+i+'">'+p[0]+'</div>').join('');
  [].forEach.call($('presets').children,e=>e.onclick=()=>{SAVE.skin=Object.assign({},PRE[+e.dataset.p][1]);save();rebuildHero();custUI()});
  $('cols').innerHTML=COLN.map(c=>'<label>'+c[1]+'<input type="color" data-s="'+c[0]+'" value="'+o[c[0]]+'"></label>').join('');
@@ -283,7 +299,8 @@ function frame(now){
    pl.vx=pl.vz=0}
   if(S.mode==='play'){S.run+=dt;$('time').textContent=fmt(S.run);const n=Math.ceil(dt*120);for(let i=0;i<n;i++)if(S.mode==='play')physics(dt/n);
    recT+=dt;if(recT>=.1){recT=0;rec.push([+pl.x.toFixed(2),+pl.y.toFixed(2),+pl.z.toFixed(2),+pl.face.toFixed(2)])}
-   $('spd').textContent=Math.round(Math.hypot(pl.vx,pl.vz))+' u/s'}
+   $('spd').textContent=Math.round(Math.hypot(pl.vx,pl.vz))+' u/s';
+   {const a=ACTS[SAVE.act];$('abi').textContent=SAVE.act==='none'?'':(isTouch?'':'[R] ')+a.n+(S.cd>0?' '+S.cd.toFixed(1)+'s':' READY');$('abi').style.color=S.cd>0?'#ff8a8a':'#7dff9a';$('ab').style.opacity=S.cd>0?.4:1}}
   else if(S.mode==='count'){/* stand still */}
   // hero
   hero.position.set(pl.x,pl.y,pl.z);hero.rotation.y=Math.PI/2-pl.face;
@@ -293,7 +310,7 @@ function frame(now){
   // camera
   const D=7.5,tx=pl.x,ty=pl.y+1.5,tz=pl.z,cp=Math.cos(camPitch),spp=Math.sin(camPitch);
   cam.position.set(tx-Math.sin(camYaw)*cp*D,ty+spp*D,tz+Math.cos(camYaw)*cp*D);
-  cam.lookAt(tx,ty,tz);const tf=72+Math.min(14,sp*.45);cam.fov+=(tf-cam.fov)*.1;cam.updateProjectionMatrix()}
+  cam.lookAt(tx,ty,tz);const tf=72+Math.min(14,sp*.45)+(S.dashT>0?18:0)+(S.blinkT>0?10:0);if(S.blinkT>0)S.blinkT-=dt;cam.fov+=(tf-cam.fov)*.1;cam.updateProjectionMatrix()}
  else if(S.cust){hero.rotation.y=now/1600;animMan(hero,0,true,0,0);hero.position.set(0,0,0);cam.position.set(0,1.5,4.4);cam.lookAt(-.85,1.0,0);if(!world||!world.g.visible)scene.background=new THREE.Color(0x0a0620);scene.fog=null}
  else{if(world)scene.background=new THREE.Color(world.m.sky);cam.position.set(Math.sin(now/4000)*40,18,Math.cos(now/4000)*40);cam.lookAt(0,4,0);if(!world){scene.background=new THREE.Color(0x0a0620)}}
  STARS.position.copy(cam.position);
