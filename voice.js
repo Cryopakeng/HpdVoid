@@ -18,6 +18,13 @@
   function level(an, buf) { an.getByteTimeDomainData(buf); var m = 0; for (var i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i] - 128)); return m / 128; }
   function idNum(id) { return parseInt(String(id).replace(/\D/g, ''), 10) || 0; }
   function keyName(c) { return String(c).replace(/^Key/, '').replace(/^Digit/, ''); }
+  var tt = null, tel = null;
+  function toast(text) {
+    try {
+      if (!tel) { tel = document.createElement('div'); tel.setAttribute('data-voicetoast', '1'); tel.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147482002;background:rgba(10,5,25,.92);color:#fff;border:1px solid #b36bff;border-radius:10px;padding:9px 16px;font:bold 14px/1.2 monospace;pointer-events:none;text-align:center;max-width:90%'; document.body.appendChild(tel); }
+      tel.textContent = text; tel.style.display = ''; clearTimeout(tt); tt = setTimeout(function () { if (tel) tel.style.display = 'none'; }, 1800);
+    } catch (e) {}
+  }
   function notify() { ls.forEach(function (f) { try { f(S); } catch (e) {} }); }
 
   function start(o) {
@@ -78,14 +85,14 @@
     s.micOn = function () { return !!s.mic; };
     s.toggle = function () {
       if (s.dead) return; load(); if (!S.on) { o.onMsg && o.onMsg('Voice chat is turned off in the hub Settings.'); return; }
-      if (s.mic) { s.mic.getTracks().forEach(function (t) { t.stop(); }); s.mic = null; s.track = null; s.meAn = null; for (var k in s.VC) if (s.VC[k].snd) s.VC[k].snd.replaceTrack(null).catch(function () {}); paint(); o.onState && o.onState(false); return; }
+      if (s.mic) { s.mic.getTracks().forEach(function (t) { t.stop(); }); s.mic = null; s.track = null; s.meAn = null; for (var k in s.VC) if (s.VC[k].snd) s.VC[k].snd.replaceTrack(null).catch(function () {}); paint(); o.onState && o.onState(false); toast('Voice chat muted'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { o.onMsg && o.onMsg('Voice chat is not supported in this browser.'); return; }
       navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
         if (s.dead) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
         s.mic = st; s.track = st.getAudioTracks()[0];
         for (var k in s.VC) if (s.VC[k].snd) s.VC[k].snd.replaceTrack(s.track).catch(function () {});
         var c = acx(); if (c) { try { var src = c.createMediaStreamSource(st); s.meAn = c.createAnalyser(); s.meAn.fftSize = 256; s.meBuf = new Uint8Array(256); src.connect(s.meAn); } catch (e) {} }
-        paint(); o.onState && o.onState(true); o.onMsg && o.onMsg('Mic on. Players near you can hear you. Press ' + keyName(S.key) + ' to mute.');
+        paint(); o.onState && o.onState(true); toast('Voice chat unmuted');
       }).catch(function () { o.onMsg && o.onMsg('Could not use the microphone. Allow it in your browser settings and try again.'); });
     };
     s.stop = function () {
