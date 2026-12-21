@@ -39,7 +39,7 @@ function rig(o){
  const GOG=[];
  {const hmat=new THREE.MeshLambertMaterial({color:new THREE.Color(SK),side:THREE.DoubleSide});const hmh=new THREE.Mesh(loomisGeo(),hmat);head.add(hmh)}   // Loomis head model (from the user's Blender file)
  {const em=new THREE.MeshBasicMaterial({color:0xffffff});for(const e of [-1,1]){const ey=E(.012,.011,.026,em,.17,.282,e*.05);ey.rotation.y=e*.35}}   // eyes
- {const hm=new THREE.Mesh(new THREE.SphereGeometry(1,22,12,0,Math.PI*2,0,.95),M(o.helm||'#1b1b26'));hm.scale.set(.2,.19,.15);hm.position.set(0,.278,0);head.add(hm);   // helmet
+ {const hm=new THREE.Mesh(new THREE.SphereGeometry(1,22,12,0,Math.PI*2,0,.95),M(o.maskc||o.helm||'#1b1b26'));hm.scale.set(.2,.19,.15);hm.position.set(0,.278,0);head.add(hm);   // helmet
   const gm=M(o.goggles||'#a64ca6'),gs=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.045,20,1,true,Math.PI/2-1.15,2.3),gm);gs.scale.set(.193,1,.145);gs.position.set(0,.36,0);gs.material=new THREE.MeshLambertMaterial({color:new THREE.Color(o.goggles||'#a64ca6'),side:THREE.DoubleSide});head.add(gs);   // goggle strap
   const gl=new THREE.Mesh(bx(.05,.05,.19),new THREE.MeshBasicMaterial({color:0x3a1a55,transparent:true,opacity:.55}));gl.position.set(.172,.362,0);head.add(gl);GOG.push(gs,gl);}   // goggle lens
  const arms=[];
