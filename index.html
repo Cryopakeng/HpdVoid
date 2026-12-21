@@ -224,7 +224,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
     <div id="recentBox" hidden><div class="sec"><h2>Recently played</h2><small><a href="#home" id="clrRecent" style="text-decoration:underline">Clear</a></small></div><div class="grid" id="gridRecent"></div></div>
     <div id="favBox" hidden><div class="sec"><h2>Your favourites</h2></div><div class="grid" id="gridFav"></div></div>
     <div class="sec" id="games"><h2>All games</h2><small id="count"></small></div>
-    <div class="finder"><input id="q" type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off"><div class="chips" id="chips" role="group" aria-label="Filter by type"></div></div>
+    <div class="finder"><input id="q" name="game-filter" type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off" autocapitalize="off" spellcheck="false" readonly data-lpignore="true" data-1p-ignore data-form-type="other" onfocus="this.removeAttribute('readonly')" onpointerdown="this.removeAttribute('readonly')"><div class="chips" id="chips" role="group" aria-label="Filter by type"></div></div>
     <div class="grid" id="grid"></div>
     <p id="none" hidden style="text-align:center;color:var(--dim);margin:30px 0">No games match. <a href="#games" id="clr" style="text-decoration:underline">Clear filters</a></p>
   </main>
@@ -802,7 +802,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
         +'<button type="button" class="fav'+(on?' on':'')+'" data-id="'+g.id+'" aria-pressed="'+on+'" aria-label="'+(on?'Remove from favourites':'Add to favourites')+': '+g.name.replace(/"/g,'')+'">'+(on?'\u2665':'\u2661')+'</button></div>';
     }).join('');
   }
-  var qEl=document.getElementById('q'),chipsEl=document.getElementById('chips'),noneEl=document.getElementById('none'),tagSel='All',cnt=document.getElementById('count');
+  var qEl=document.getElementById('q');(function(){var un='';try{un=localStorage.getItem('vg_user')||''}catch(e){}function wipe(){if(un&&qEl.value===un&&document.activeElement!==qEl){qEl.value='';qEl.dispatchEvent(new Event('input'))}}[0,300,1000,2500].forEach(function(t){setTimeout(wipe,t)});addEventListener('pageshow',wipe)})();var chipsEl=document.getElementById('chips'),noneEl=document.getElementById('none'),tagSel='All',cnt=document.getElementById('count');
   var tags=['All','New'];GAMES.forEach(function(g){if(tags.indexOf(g.tag)<0)tags.push(g.tag)});
   chipsEl.innerHTML=tags.map(function(t){var n=t==='All'?GAMES.length:t==='New'?GAMES.filter(isNew).length:GAMES.filter(function(g){return g.tag===t}).length;return '<button type="button" class="chip'+(t==='All'?' on':'')+'" data-t="'+t+'" aria-pressed="'+(t==='All')+'">'+t+' <small>'+n+'</small></button>'}).join('');
   function filt(){
