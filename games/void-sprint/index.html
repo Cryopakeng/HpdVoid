@@ -104,15 +104,24 @@ function man(col,ghost){
  const r=rig(skinOpts()),g=r.g;
  if(ghost){const gm=new THREE.MeshBasicMaterial({color:0x9ff4ff,transparent:true,opacity:.35,depthWrite:false});g.traverse(m=>{if(m.isMesh)m.material=gm})}
  g.scale.setScalar(1.05);const w=new THREE.Group();w.add(g);g.rotation.y=0;w.userData.rg=r;return w}
-function animMan(w,sp,gr,ph,vy){const r=w.userData.rg,run=Math.min(1,sp/10),A=gr?.95*run:0;
- if(gr){r.legs[0].th.rotation.z=Math.sin(ph)*A;r.legs[1].th.rotation.z=-Math.sin(ph)*A;
-  r.legs[0].sh.rotation.z=-Math.max(0,-Math.cos(ph))*(A*1.3+.9*run)-.04;r.legs[1].sh.rotation.z=-Math.max(0,Math.cos(ph))*(A*1.3+.9*run)-.04;
-  r.hips.position.y=.95-.04+Math.abs(Math.sin(ph))*.07*run;
-  r.torso.rotation.z=-.1-.2*run;r.torso.rotation.y=Math.sin(ph)*.18*run;
-  const sw=Math.sin(ph)*.7*run;r.arms[0].up.rotation.set(0,0,-.2+sw*1+.55*run);r.arms[1].up.rotation.set(0,0,-.2-sw*1+.55*run);r.arms[0].el.rotation.z=.4+.7*run;r.arms[1].el.rotation.z=.4+.7*run}
- else{r.legs[0].th.rotation.z=.7;r.legs[1].th.rotation.z=-.2;r.legs[0].sh.rotation.z=-1.1;r.legs[1].sh.rotation.z=-.5;r.hips.position.y=.95;r.torso.rotation.z=-.15;r.torso.rotation.y=0;
-  r.arms[0].up.rotation.set(0,0,2.2);r.arms[1].up.rotation.set(0,0,2.0);r.arms[0].el.rotation.z=.3;r.arms[1].el.rotation.z=.3}
- r.head.rotation.z=-r.torso.rotation.z*.6}
+function animMan(w,sp,gr,ph,vy){const r=w.userData.rg,run=Math.min(1,sp/9),U=r.arms,t=ph;
+ if(gr){
+  for(let i=0;i<2;i++){const p=ph+i*Math.PI,c=Math.cos(p),sn=Math.sin(p);
+   r.legs[i].th.rotation.z=sn*(.25+.95*run);
+   r.legs[i].sh.rotation.z=-(.1+.12*run)-Math.max(0,c)*(.3+1.75*run);
+   const al=-sn*(.15+.95*run);  // arm opposes the same-side leg
+   U[i].up.rotation.set(0,0,.1+.55*run+al);
+   U[i].el.rotation.z=.25+(1.0+.35*Math.max(0,al))*run}
+  r.hips.position.y=.95-.05-.07*run+Math.abs(Math.cos(ph))*.11*run;
+  r.torso.rotation.z=-.06-.32*run;r.torso.rotation.y=Math.sin(ph)*.3*run;r.torso.rotation.x=Math.cos(ph)*.05*run;
+  r.g.rotation.z=0;
+  r.head.rotation.z=.16*run+(-r.torso.rotation.z)*.35;r.head.rotation.y=-r.torso.rotation.y*.7}
+ else{
+  const up=vy>0?1:0,fl=Math.sin(t*.7)*.08;
+  r.legs[0].th.rotation.z=1.05;r.legs[0].sh.rotation.z=-.55-fl;
+  r.legs[1].th.rotation.z=-.55;r.legs[1].sh.rotation.z=-1.75+fl;
+  U[0].up.rotation.set(0,0,up?2.5:1.9+fl);U[1].up.rotation.set(0,0,up?2.2:1.5-fl);U[0].el.rotation.z=.35;U[1].el.rotation.z=.6;
+  r.hips.position.y=.95;r.torso.rotation.z=-.22*run-.05;r.torso.rotation.y=.12;r.torso.rotation.x=0;r.head.rotation.z=.1;r.head.rotation.y=0}}
 function clearWorld(){if(world){scene.remove(world.g)}}
 function mkWorld(m){
  clearWorld();const data=build(m),G=new THREE.Group();
@@ -245,7 +254,7 @@ function frame(now){
  STARS.position.copy(cam.position);
  renderer.render(scene,cam)}
 menu();requestAnimationFrame(frame);
-window.__vs={S,pl,keys,get world(){return world},startRace,physics,finish,get cam(){return{camYaw}},setYaw(y){camYaw=y},MAPS};
+window.__vs={S,pl,keys,get world(){return world},startRace,physics,finish,get cam(){return{camYaw}},CAM:cam,get hero(){return hero},setYaw(y){camYaw=y},MAPS};
 })();
 </script>
 <script src="/hub-back.js" defer></script>
