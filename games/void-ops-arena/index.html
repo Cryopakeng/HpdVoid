@@ -785,11 +785,12 @@ function startTut(){const sv={mode:C.mode};C.mode='tr';try{start()}finally{C.mod
 
 // ---- admin tab: only for hub accounts the server says are admins ----
 function admCheck(){const V=window.VoidSync;if(!V||!V.signedIn||!V.signedIn()){admSet(false,'');return}
- V.req('GET','/auth/me').then(x=>{const rk=x&&x.ok&&x.body&&x.body.rank;admSet(!!rk,rk||'')}).catch(()=>{})}
+ V.req('GET','/auth/me').then(x=>{const rk=x&&x.ok&&x.body&&x.body.rank;admSet(rk==='owner','owner')}).catch(()=>{})}
 function admSet(on,rk){const ch=ADM.on!==on;ADM.on=on;ADM.rank=rk;if(!on){ADM.ban=false;ADM.pl=null}if(ch){if(!on&&TAB==='adm')TAB='play';try{renderMenu()}catch(e){}}}
 function admLoad(){const V=window.VoidSync;if(!V||ADM.busy)return;ADM.busy=true;V.req('GET','/admin/players?q='+encodeURIComponent(ADM.q)).then(x=>{ADM.busy=false;if(x&&x.ok&&x.body){ADM.pl=x.body.players||[];ADM.msg=''}else ADM.msg=(x&&x.body&&x.body.error)||'Could not load players.';renderMenu()}).catch(()=>{ADM.busy=false;ADM.msg='Could not reach the server.';renderMenu()})}
 function admAct(a,v){const V=window.VoidSync;
  if(a==='admban'){ADM.ban=!ADM.ban;if(ADM.ban&&!ADM.pl)admLoad();renderMenu();return}
+ if(a==='admgive'){const n=(($('admGu')||{}).value||'').trim();if(!n||!V)return;ADM.gmsg='Working...';V.req('POST','/admin/admins',{username:n,rank:'admin'}).then(x=>{ADM.gmsg=x&&x.ok?n+' is now an admin.':((x&&x.body&&x.body.error)||'Could not give admin.');renderMenu()}).catch(()=>{ADM.gmsg='Could not reach the server.';renderMenu()});renderMenu();return}
  if(a==='admsearch'){ADM.q=(($('admQ')||{}).value||'').trim();admLoad();return}
  if(a==='admdo'){const n=v,d=+(($('admD')||{}).value||0),why=(($('admR')||{}).value||'').trim();if(!V)return;ADM.msg='Banning '+n+'...';renderMenu();
   V.req('POST','/admin/ban',{username:n,duration:d,reason:why}).then(x=>{ADM.msg=x&&x.ok?(x.body.requested?'Ban request for '+n+' sent to the owner for approval.':n+' is banned.'):((x&&x.body&&x.body.error)||'Could not ban.');admLoad()}).catch(()=>{ADM.msg='Could not reach the server.';renderMenu()});return}
@@ -807,6 +808,7 @@ function admHTML(){const sw=(on,a,t)=>'<button class="go'+(on?'':' alt')+'" data
   if(ADM.msg)h+='<div class="help" style="color:#ffd84d">'+escH(ADM.msg)+'</div>';
   if(!ADM.pl)h+='<div class="help">Loading players...</div>';else h+='<div class="help">'+ADM.pl.length+' players shown.</div>'+ADM.pl.slice(0,60).map(p=>'<div class="srow"><span><b>'+escH(p.username)+'</b> <i style="opacity:.6">'+escH(p.rank)+(p.banned?' · BANNED'+(p.permanent?' (permanent)':''):'')+'</i></span>'+(p.banned?'<button class="sm" data-a="admun" data-v="'+escH(p.username)+'">UNBAN</button>':(p.rank==='owner'||p.rank==='retired'?'':'<button class="sm" data-a="admdo" data-v="'+escH(p.username)+'" style="color:#ff6a7a">BAN</button>'))+'</div>').join('')}
  else if(ADM.msg)h+='<div class="help" style="color:#ffd84d">'+escH(ADM.msg)+'</div>';
+ h+='<div class="h2">GIVE ADMIN</div><div class="help">Type a username to make them an admin. Their ban requests go to you for approval.</div><div class="srow"><span>Username</span><input id="admGu" placeholder="username" maxlength="30" autocomplete="off" style="min-width:140px"> <button class="sm" data-a="admgive">GIVE ADMIN</button></div>'+(ADM.gmsg?'<div class="help" style="color:#ffd84d">'+escH(ADM.gmsg)+'</div>':'')
  h+='<div class="h2">SELECT RANK</div><div class="help">Pick any rank and press GET RANK. Choose MAX and type the MAX number you want. This only changes this device\'s save (the job you are on now).</div><div class="srow"><span>Rank</span><select id="admRk">'+Array.from({length:33},(_,i)=>'<option value="'+i+'"'+(String(ADM.rkSel)===String(i)?' selected':'')+'>'+escH(rkName(i))+'</option>').join('')+'<option value="max"'+(ADM.rkSel==='max'?' selected':'')+'>MAX</option></select>'+(ADM.rkSel==='max'?' <input id="admMx" type="number" min="1" max="9999" step="1" value="'+(ADM.mx||1)+'" placeholder="MAX number" style="width:130px">':'')+' <button class="sm" data-a="admsetrank">GET RANK</button></div>'+'<div class="h2">THIS DEVICE</div>'+sw(SV.inf,'adminf','INFINITE CREDITS')+'<div style="margin-top:8px"><button class="go alt" data-a="admranks" style="max-width:260px">UNLOCK ALL RANKS</button></div><div style="margin-top:8px"><button class="go alt" data-a="admreset" style="max-width:260px;color:#ff6a7a">RESET GAME DATA</button></div>';
  return h}
 admCheck();if(window.VoidSync&&VoidSync.onchange)VoidSync.onchange(admCheck);
@@ -1245,7 +1247,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v457';
+const BUILD='v459';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1974,7 +1976,7 @@ function wtStep(g,pl,dt){
  if(g.t-WT.s>=.25){WT.s=g.t;WT.trk.push([g.t,Math.round(pl.x),Math.round(pl.y),Math.round(pl.z*10)/10,Math.round(pl.ang*100)/100,pl.dead>0?1:0]);if(WT.trk.length>120)WT.trk.shift()}}
 /* Cheater test (admins only): F9 teleports you, F10 flies you up. It puts your own account on the watch list so you can check that the watcher raises an alert. */
 const CT={ok:null};
-function ctKey(e){if(e.code!=='F9'&&e.code!=='F10')return;if(!G||!G.run||G.paused||!G.pl||G.pl.dead>0)return;e.preventDefault();
+function ctKey(e){if(e.code!=='F9'&&e.code!=='F10')return;if(!ADM.on||ADM.rank!=='owner')return;if(!G||!G.run||G.paused||!G.pl||G.pl.dead>0)return;e.preventDefault();
  const V=window.VoidSync;if(!V||!V.signedIn||!V.signedIn()){G.banner={t:2,txt:'CHEAT TEST: SIGN IN WITH AN ADMIN ACCOUNT'};return}
  const go=()=>{const pl=G.pl;if(e.code==='F9'){pl.x+=Math.cos(yaw)*800;pl.y+=Math.sin(yaw)*800;G.banner={t:2.5,txt:'CHEAT TEST: TELEPORTED. CHECK THE ADMIN PAGE FOR AN ALERT'}}else{pl.z=80;pl.vz=0;G.banner={t:2.5,txt:'CHEAT TEST: FLYING. CHECK THE ADMIN PAGE FOR AN ALERT'}}};
  if(CT.ok){go();return}
