@@ -23,6 +23,7 @@ export class OpsRoom {
       let t = 0;
       if (mode === 'tdm') { const c = [0, 0]; for (const p of this.peers.values()) if (p.team < 2) c[p.team]++; t = c[1] < c[0] ? 1 : 0; }
       else if (mode === 'sur' || mode === 'sv') t = 0;
+      else if (mode === 'tbr') { const c = new Map(); for (const p of this.peers.values()) c.set(p.team, (c.get(p.team) || 0) + 1); while ((c.get(t) || 0) >= 2) t++; }
       else if (mode === '') t = 0;
       else { const used = new Set([...this.groups.values()].map(x => x.team)); while (used.has(t)) t++; }
       grp = { team: t, n: 0 }; this.groups.set(g, grp);
@@ -30,7 +31,7 @@ export class OpsRoom {
     grp.n++;
     const peer = { ws: server, uid, name: uname, g, team: grp.team, order: this.seq, info: null, count: 0, win: Date.now(), watch: u.searchParams.get('w') === '1', trk: [], last: null, ev: [] };
     this.peers.set(id, peer);
-    server.send(JSON.stringify({ t: 'hi', id, team: peer.team, cfg: this.cfg }));
+    server.send(JSON.stringify({ t: 'hi', id, team: peer.team, cfg: this.cfg, now: Date.now() }));
     server.addEventListener('message', ev => {
       if (typeof ev.data !== 'string' || ev.data.length > 6000) return;
       const now = Date.now();
@@ -40,11 +41,12 @@ export class OpsRoom {
       if (!m || typeof m !== 'object') return;
       if (m.t === 'cfg' && this.dyn()) {   // the room leader picks (or the vote decides) the game mode and the map
         const d = m.d || {}, lead = this.lead();
-        if (lead === id && ['tdm', 'ffa', 'gg', 'sv'].includes(d.mode) && Number.isInteger(d.map) && d.map >= 0 && d.map < 64) {
-          const fresh = !this.cfg || this.cfg.mode !== d.mode;
+        if (lead === id && ['tdm', 'ffa', 'gg', 'sv', 'br', 'tbr'].includes(d.mode) && Number.isInteger(d.map) && d.map >= 0 && d.map < 64) {
+          const fresh = !this.cfg || this.cfg.mode !== d.mode || d.mode === 'tbr';
           this.cfg = { mode: d.mode, map: d.map };
+          if (d.mode === 'br' || d.mode === 'tbr') { this.cfg.seed = 1 + Math.floor(Math.random() * 2000000000); this.cfg.t0 = Date.now() + 12000; }   // battle royale: everyone derives the helicopter, storm and chests from this seed and start time
           if (fresh) this.retea();
-          const out = JSON.stringify({ t: 'cfg', cfg: this.cfg });
+          const out = JSON.stringify({ t: 'cfg', cfg: this.cfg, now: Date.now() });
           this.list();
           for (const q of this.peers.values()) try { q.ws.send(out); } catch (e) {}
         }
@@ -67,10 +69,11 @@ export class OpsRoom {
   lead() { let lead = null, lo = 1e18; for (const [id, p] of this.peers) if (p.order < lo) { lo = p.order; lead = id; } return lead; }
   /* A new game mode was chosen: deal everyone into teams again. */
   retea() {
-    const mode = this.cfg && this.cfg.mode, c = [0, 0]; let i = 0;
+    const mode = this.cfg && this.cfg.mode, c = [0, 0]; let i = 0;   // for tbr: c[0] = members in the open team, c[1] = its number
     for (const grp of this.groups.values()) {
       if (mode === 'tdm') { const t = c[1] < c[0] ? 1 : 0; grp.team = t; c[t] += grp.n; }
       else if (mode === 'sv') grp.team = 0;
+      else if (mode === 'tbr') { if (c[0] > 0 && c[0] + grp.n > 2) { c[1]++; c[0] = 0; } grp.team = c[1]; c[0] += grp.n; if (c[0] >= 2) { c[1]++; c[0] = 0; } }
       else grp.team = i++;
     }
     for (const p of this.peers.values()) { const g = this.groups.get(p.g); if (g) p.team = g.team; }
