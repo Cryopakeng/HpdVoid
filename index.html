@@ -1755,6 +1755,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
       var kb=el('button','btn ghost',cap?'Press a key... (Esc to cancel)':'Mute / unmute key: '+V.keyName(st.key));kb.type='button';kb.disabled=!st.on;
       kb.onclick=function(){cap=true;paint('')};
       var w=el('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center';w.appendChild(on);w.appendChild(kb);box.appendChild(w);
+      var vr=el('div');vr.style.cssText='display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap';
+      var vl=el('label',null,'Voice chat volume');vl.setAttribute('for','vcVol');var vs=el('input');vs.type='range';vs.id='vcVol';vs.min='0';vs.max='100';vs.step='5';vs.value=String(Math.round(st.vol*100));vs.style.cssText='flex:1;min-width:140px;max-width:240px';
+      var vt=el('span',null,vs.value+'%');vt.style.minWidth='44px';
+      vs.oninput=function(){vt.textContent=vs.value+'%';V.set({vol:(+vs.value)/100})};
+      vr.appendChild(vl);vr.appendChild(vs);vr.appendChild(vt);box.appendChild(vr);
     }
     box.appendChild(el('p','note',msg||''));
     var tb=document.getElementById('vcTest');if(tb)tb.hidden=!st.ok;

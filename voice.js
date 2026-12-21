@@ -16,8 +16,8 @@
     var p = b.split('-').map(Number), t12 = new Date(p[0] + 12, p[1] - 1, p[2]);
     return { set: true, ok: new Date() >= t12, turns: t12 };
   }
-  var S = { on: false, want: false, key: 'KeyM' };
-  function load() { var o = jget(LS, {}); S.want = o.on === true; S.on = S.want && ageInfo().ok; S.key = typeof o.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(o.key) ? o.key : 'KeyM'; }
+  var S = { on: false, want: false, key: 'KeyM', vol: 1 };
+  function load() { var o = jget(LS, {}); S.want = o.on === true; S.on = S.want && ageInfo().ok; S.vol = typeof o.vol === 'number' && o.vol >= 0 && o.vol <= 1 ? o.vol : 1; S.key = typeof o.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(o.key) ? o.key : 'KeyM'; }
   load();
   var muted = {}; jget(MU, []).forEach(function (n) { muted[String(n).toLowerCase()] = 1; });
   function saveMu() { try { localStorage.setItem(MU, JSON.stringify(Object.keys(muted).slice(0, 200))); } catch (e) {} }
@@ -85,7 +85,7 @@
       for (var id in s.VC) { var p = find(id); if (!p || isMuted(p) || dist(me, p) > range + (range === Infinity ? 0 : range * .6)) close(id); }
       for (var id2 in s.VC) {
         var v = s.VC[id2], p2 = find(id2); if (!p2) continue; var d2 = dist(me, p2);
-        if (v.audio) v.audio.volume = range === Infinity ? 1 : Math.max(0, Math.min(1, 1 - (d2 - range * .15) / (range * .85)));
+        if (v.audio) v.audio.volume = S.vol * (range === Infinity ? 1 : Math.max(0, Math.min(1, 1 - (d2 - range * .15) / (range * .85))));
         v.sp = v.an && level(v.an, v.buf) > .06 ? .4 : Math.max(0, v.sp - dt);
         var on = v.sp > 0 ? 1 : 0; if (on !== (s.spk[id2] || 0)) { s.spk[id2] = on; o.onSpeak && o.onSpeak(id2, !!on); }
       }
@@ -126,9 +126,10 @@
     if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
     if (e.code === S.key && S.on) { cur.toggle(); }
   });
+  addEventListener('storage', function (e) { if (e.key === LS) load(); });
   window.VoidVoice = {
     start: start,
-    settings: function () { load(); var a = ageInfo(); return { on: S.on, want: S.want, key: S.key, bd: bdGet(), set: a.set, ok: a.ok, turns: a.turns }; },
+    settings: function () { load(); var a = ageInfo(); return { on: S.on, want: S.want, key: S.key, vol: S.vol, bd: bdGet(), set: a.set, ok: a.ok, turns: a.turns }; },
     set: function (p) {
       load(); var res = { ok: true };
       if (p && typeof p.bd === 'string') {
@@ -139,7 +140,8 @@
       }
       if (p && typeof p.on === 'boolean') S.want = p.on && ageInfo().ok;
       if (p && typeof p.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(p.key)) S.key = p.key;
-      try { localStorage.setItem(LS, JSON.stringify({ on: S.want, key: S.key })); } catch (e) {}
+      if (p && typeof p.vol === 'number' && p.vol >= 0 && p.vol <= 1) S.vol = Math.round(p.vol * 100) / 100;
+      try { localStorage.setItem(LS, JSON.stringify({ on: S.want, key: S.key, vol: S.vol })); } catch (e) {}
       load(); notify(); return res;
     },
     keyName: keyName,
