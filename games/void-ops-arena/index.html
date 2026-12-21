@@ -382,7 +382,7 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{dbl:{xp:0,cr:0},name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,ek:0,sk:0,bd:-1,wc:{},wk:{},gc:{},packs:{},sp:{},spq:[],
+function defSave(){return{dbl:{xp:0,cr:0},name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,ek:0,sk:0,bd:-1,wc:{},wk:{},gc:{},packs:{},sp:{},spq:[],fr:{on:0},
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP',p1:'Digit1',p2:'Digit2',p3:'Digit3'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
@@ -423,7 +423,7 @@ const BUNDLES=[
  {id:'all',n:'Arsenal Bundle',d:'Every weapon and grenade in the game at a big discount.',i:null,off:.4}];
 const bItems=b=>b.i||Object.keys(WPN).filter(k=>WPN[k].pr>0).concat(Object.keys(GRENS).filter(k=>GRENS[k].pr)),
  bCost=b=>Math.round(bItems(b).filter(k=>!SV.own[k]).reduce((a,k)=>a+((WPN[k]||GRENS[k]).pr||0),0)*(1-b.off));
-const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['camp','CAMPAIGN'],['miss','CHALLENGES'],['online','ONLINE'],['load','LOADOUT'],['arm','ARMORY'],['bundle','SHOP'],['hero','SUPER POWERS'],['cust','CUSTOMIZE'],['set','SETTINGS']];
+const TABS=[['play','PLAY'],['squad','SQUAD'],['ranks','RANKS'],['camp','CAMPAIGN'],['miss','CHALLENGES'],['online','ONLINE'],['load','LOADOUT'],['arm','ARMORY'],['bundle','SHOP'],['hero','SUPER POWERS'],['cust','CUSTOMIZE'],['friend','CREATE A FRIEND'],['set','SETTINGS']];
 const wStat=k=>{const w=WPN[k];if(w.swing)return k==='sledge'?'Slow heavy swing: '+w.sw+' damage to everyone in front, knocks them back and staggers them':'Fast swing: '+w.sw+' damage to everyone in front, head hits hurt more, causes bleeding';if(w.flame)return 'Sprays a stream of fire up to 9 m. Burns everything in the cone and sets enemies on fire (120 fuel)';if(w.dpack)return 'Click: stab with a poison syringe (12 + poison over 6 s). Aim: heal yourself and cure poison';if(w.tripwire)return 'Click to weld a stick, walk away, click again to weld the second: an enemy who hits the wire trips and dies on spikes (offline)';if(w.pmed)return 'Place a medkit: teammates in the small area around it heal over time (100 HP, enemies can break it)';if(w.ffield)return 'Place a force field box: your team walks in and out, enemies are blocked until they destroy it (500 HP)';if(w.ebox)return 'Place a mystery box every 10 s · touch = random good or bad effect';if(w.zstaff)return 'Collect souls from dead bodies · aim + click raises zombies (1 per soul)';if(w.c4)return 'BLAST 170 · '+w.mag+' charges · sticks to walls and enemies';return (w.blast?'BLAST '+w.bdmg:'DMG '+w.dmg+(w.pel>1?'x'+w.pel:'')+(w.burst?' x'+w.burst+' burst':''))+' · '+(1/w.rate).toFixed(1)+'/s · MAG '+w.mag+' · '+w.rng+'m'.replace('m','')+(w.pierce?' · PIERCES '+w.pierce+' ENEMIES'+(w.wall?' + WALLS':'')+(w.head>1?' · HEADSHOT x'+w.head:''):'')};
 function wBars(k){const w=WPN[k];if(!w||w.melee||!(w.dmg>0||w.bdmg))return '';const dm=clamp(Math.sqrt(((w.bdmg||w.dmg)*(w.pel>1?w.pel*.55:1))/110),.08,1),rt=clamp((1/Math.max(.03,w.rate))/16,.05,1),rg=clamp((w.rng||300)/1500,.05,1),b=(n,v)=>'<div><span>'+n+'</span><u><s style="width:'+Math.round(v*100)+'%"></s></u></div>';return '<div class="bars">'+b('DMG',dm)+b('RATE',rt)+b('RNG',rg)+'</div>'}
 function wTier(k){const p=(WPN[k]&&WPN[k].pr)||0,c=p>=3000?'#ff4d6a':p>=2000?'#ffd84d':p>=1000?'#b36bff':p>0?'#37e6ff':'#6a6a80';return '<span class="tier" style="background:'+c+'"></span>'}
@@ -537,7 +537,7 @@ function mapImg(i){if(MAPIMG[i])return MAPIMG[i];const m=i==='br'?BRMAP:MAPS[i],
  if(m.sp2){x.fillStyle=m.nav?'#15508a':'#3f78c0';x.fillRect(0,0,c.width,c.height);for(const q of m.mm){x.fillStyle=q[1];x.fillRect(q[0][0]*k,q[0][1]*k,q[0][2]*k,q[0][3]*k)}}
  for(const b of m.r){if(b.dr!==undefined)continue;x.fillStyle='#6a3de0';x.fillRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k);x.strokeStyle='#b99bff';x.lineWidth=1.5;x.strokeRect(b[0]*k,b[1]*k,b[2]*k,b[3]*k)}
  x.strokeStyle='#37e6ff';x.lineWidth=3;x.strokeRect(1.5,1.5,c.width-3,c.height-3);return MAPIMG[i]=c.toDataURL()}
-const MODEIC={hero:'🦸',tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',pp:'🎖',ctf:'🚩',tr:'🎯',br:'🌪',dog:'✈',sea:'🚢',v1:'🥊',v2:'👥',v3:'⚔'},TABIC={hero:'⚡',adm:'🛠',camp:'🎖',miss:'📋',ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',arm:'🔧',shop:'◈',bundle:'🎁',cust:'✦',set:'⚙'};
+const MODEIC={hero:'🦸',tdm:'⚔',ffa:'☠',gg:'🔫',sv:'🛡',pp:'🎖',ctf:'🚩',tr:'🎯',br:'🌪',dog:'✈',sea:'🚢',v1:'🥊',v2:'👥',v3:'⚔'},TABIC={hero:'⚡',adm:'🛠',camp:'🎖',miss:'📋',ranks:'★',squad:'👥',online:'🌐',play:'▶',load:'✚',arm:'🔧',shop:'◈',bundle:'🎁',cust:'✦',friend:'🤝',set:'⚙'};
 const TIPS=['Crouch to move silently: enemies cannot hear your footsteps.','Aim where your crosshair is: bullets follow it exactly, up and down too.','Riot Shield blocks bullets from the front, and from behind while on your back.','Bots hear you when you walk. Sneak past them with C.','A heavy stab (aim + click) from behind with the knife does 150 damage.','Look up to lob grenades farther and over walls.','Slide with C while running to cut round corners.','Earn credits by playing, then buy new weapons right in the Loadout tab.'];
 let TIPN=Math.floor(Math.random()*TIPS.length);
 function wCard(k,a,sel){const w=WPN[k],own=!!SV.own[k];return card(own?a:'goshop',k,sel===k,'<img class="wi" src="'+wIconURL(k)+'" alt=""><b>'+w.n+'</b><i>'+w.cls+(w.pack?' · '+PACKN[w.pack]:'')+'</i><div class="st">'+wStat(k)+'</div>'+wBars(k)+wTier(k)+(own?'':'<span class="pr">LOCKED · '+w.pr+'</span>'),own?'':'lock')}
@@ -581,6 +581,7 @@ else if(TAB==='squad'){h+=squadHTML()+rkHTML();rkLoad()}
   if(C.mode==='gg')h+='<div class="help">Gun Game ignores your loadout weapons and uses the ladder.</div>';
   h+='<div style="margin:22px 0 8px"><button class="go" data-a="bestpage" style="max-width:340px">SEE BEST WEAPONS FOR YOU</button></div>'}
  else if(TAB==='best'){h+=BESTK==='all'?bestHTML():bestStatHTML(BESTK)}
+ else if(TAB==='friend'){h+=friendHTML()}
  else if(TAB==='arm'){h+=armTabHTML()}
  else if(TAB==='hero'){
   h+='<div class="h2">YOUR SUPER POWERS</div><div class="help">Buy powers with credits, then equip up to 3. In the SUPER HEROES mode press '+kn('p1')+' / '+kn('p2')+' / '+kn('p3')+' (or the P1 P2 P3 buttons) to use them. Powers only work in that mode.</div>';
@@ -1205,7 +1206,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v426';
+const BUILD='v427';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1266,6 +1267,58 @@ function bestStatHTML(k){
   h+=L.map((r,i)=>row(i,wi(r[0]),WPN[r[0]].n,WPN[r[0]].cls,t[k](r[1]))).join('')}
  h+='</div><div style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-a="bestpage" style="max-width:260px">PICK ANOTHER</button><button class="go alt" data-a="tab" data-v="load" style="max-width:260px">BACK TO LOADOUT</button></div>';
  return h}
+
+/* ---- Create a Friend: your own AI teammate ---- */
+const FRMEL=['knife','shield','zstaff','ebox','dpack','tripwire','sledge','ffield','pmed','jetpack','eknife'];
+function frRank(f){const r=rankOf(f.xp),L=Math.min(32,r.L),job=(f.job==='navy'||f.job==='af')&&SV.packs[f.job]?f.job:'mil';return Object.assign({},r,{n:r.mx?'MAX '+r.mx:rkName(L,job),job,ic:r.mx?rankIcon(33,r.mx):rankIcon(L,0,job)})}
+function frOk(o){return!(o.pack&&!SV.packs[o.pack])&&!(o.rk&&rankOf(SV.fr.xp).L<o.rk)}
+function mkFriend(team,idx){const f=SV.fr,r=rankOf(f.xp),L=Math.min(33,r.L+(r.mx>0?1:0)),t=Math.min(1,L/32);
+ let op=OPS[f.op]&&frOk(OPS[f.op])?f.op:0;const pri=WPN[f.pri]&&PKW(f.pri)?f.pri:'rifle',sec=WPN[f.sec]&&PKW(f.sec)?f.sec:'pistol',mel=FRMEL.includes(f.mel)&&(f.mel!=='jetpack'||SV.packs.af)?f.mel:'knife';
+ const p=newPlayer(team,false,op,pri,sec,cleanName(f.name),idx);p.fr=1;p.perk=PERKS[f.perk]?f.perk:0;if(p.perk===1){p.maxhp+=30;p.hp=p.maxhp}
+ p.role={ffield:'guardian',pmed:'medic',jetpack:'jetblade'}[mel]||'assault';if(mel!=='knife')p.w[2].k=mel;if(mel==='eknife')p.w[2].ammo=1;
+ if(GRENS[f.gt]&&(!GRENS[f.gt].pack||SV.packs[GRENS[f.gt].pack]))p.gt=f.gt;
+ p.sk=Object.assign({},p.sk,f.skin,{mask:f.skin.mask|0});
+ const fx=rankFx(Math.min(32,L));p.bd=Math.min(33,L);p.dmgM=fx.dmg;p.maxhp=Math.round(p.maxhp*fx.hp);p.hp=p.maxhp;
+ p.dfo={n:'FRIEND',aim:.35+(.025-.35)*t,react:.55+(.07-.55)*t,spd:.85+(1.2-.85)*t,cr:1};p.ai.pers='normal';return p}
+function frAct(a,v){const f=SV.fr;
+ if(a==='fr_new'){SV.fr={on:1,name:'BUDDY',skin:Object.assign({},SKINS[1]||SKINS[0]),xp:0,job:'mil',own:{smg:1,rifle:1,pistol:1},pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,op:0,sq:0,k:0,m:0};save();renderMenu();return}
+ if(!f||!f.on)return;
+ if(a==='fr_name'){const el=$('frNameIn');if(el)f.name=cleanName(el.value);save();renderMenu();return}
+ if(a==='fr_job'){if(v==='mil'||(SV.packs[v]&&(v==='navy'||v==='af')))f.job=v;save();renderMenu();return}
+ if(a==='fr_sq'){f.sq=f.sq?0:1;save();renderMenu();return}
+ if(a==='fr_skin'){const s=SKINS[+v];if(s&&!(s.pk&&!SV.packs[s.pk])){Object.assign(f.skin,s)}save();renderMenu();return}
+ if(a==='fr_rand'){const hx=()=>'#'+((Math.random()*0xffffff)|0).toString(16).padStart(6,'0');['body','vest','pants','gun','helm','pack','boots','gloves','goggles','gear'].forEach(k=>f.skin[k]=hx());save();renderMenu();return}
+ if(a==='fr_op'){const o=OPS[+v];if(o&&frOk(o))f.op=+v;save();renderMenu();return}
+ if(a==='fr_perk'){const p=PERKS[+v];if(p&&!(p[2]&&!SV.packs[p[2]]))f.perk=+v;save();renderMenu();return}
+ if(a==='fr_buy'){const w=WPN[v]||GRENS[v];if(!w||f.own[v]||(w.pack&&!SV.packs[w.pack])||SV.cr<(w.pr||0))return;SV.cr-=w.pr||0;f.own[v]=1;frEq(v);save();renderMenu();return}
+ if(a==='fr_eq'){frEq(v);save();renderMenu();return}
+ if(a==='fr_del'){if(confirm('Delete '+f.name+'? Their rank and weapons will be lost.')){SV.fr={on:0};save();renderMenu()}return}}
+function frEq(k){const f=SV.fr;if(GRENS[k])f.gt=k;else if(WPN[k]){if(WPN[k].sec)f.sec=k;else if(WPN[k].melee)f.mel=k;else f.pri=k}}
+function friendHTML(){const f=SV.fr;
+ if(!f||!f.on)return '<div class="h2">CREATE A FRIEND</div><div class="help">Make your own AI friend. Give him a name and a look, buy him weapons, and he ranks up like a real player, starting at the first rank. The higher his rank, the better he plays. Add him to your squad and he fights on your team in offline matches.</div><div style="margin:18px 0"><button class="go" data-a="fr_new" style="max-width:300px">CREATE FRIEND</button></div>';
+ const r=frRank(f),own=k=>f.own[k]||k==='knife',sk=f.skin,cp=(k,l)=>'<div class="srow"><span>'+l+'</span><input type="color" data-fs="'+k+'" value="'+(sk[k]||SKX[k]||'#888888')+'"></div>';
+ const t=Math.min(1,Math.min(33,r.L)/32),skill=Math.round(t*100);
+ let h='<div class="h2">YOUR FRIEND</div><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:rgba(10,5,25,.75);border:2px solid '+(f.sq?'#7dff9a':'#7a2cff')+';border-radius:10px;padding:12px;max-width:640px"><img id="frFace" src="'+faceURL(sk)+'" width="96" height="96" style="border-radius:8px" alt=""><div style="flex:1;min-width:220px"><div class="srow"><span>Name</span><input type="text" id="frNameIn" maxlength="12" value="'+escH(f.name)+'" autocomplete="off" spellcheck="false"> <button class="sm" data-a="fr_name">SET NAME</button></div>'
+  +'<div style="margin:6px 0"><img src="'+r.ic+'" width="26" height="26" style="vertical-align:middle;margin-right:6px" alt=""><b>'+escH(r.n)+'</b> &middot; '+(r.mx?'MAX':'next rank in '+Math.round(r.next)+' XP')+'</div><div style="height:8px;background:#241048;border-radius:4px;overflow:hidden;max-width:260px"><i style="display:block;height:100%;width:'+Math.round(r.p*100)+'%;background:linear-gradient(90deg,#7a2cff,#37e6ff)"></i></div>'
+  +'<div class="help" style="margin:6px 0">Skill '+skill+'% &middot; '+(f.k||0)+' kills in '+(f.m||0)+' matches. He earns XP in every offline match he plays with you.</div>'
+  +'<button class="go'+(f.sq?'':' alt')+'" data-a="fr_sq" style="max-width:300px">'+(f.sq?'IN YOUR SQUAD (click to remove)':'ADD TO MY SQUAD')+'</button></div></div>'
+  +'<div class="help">In your squad he plays on your team in Team Deathmatch, Survival, Protect the President, Capture the Flag, Super Heroes and the Sky and Sea duels. He does not join online matches.</div>';
+ h+='<div class="h2">JOB</div><div class="grid">'+[['mil','Military'],['navy','Navy'],['af','Air Force']].filter(j=>j[0]==='mil'||SV.packs[j[0]]).map(j=>card('fr_job',j[0],r.job===j[0],'<b>'+j[1]+'</b><i>His rank names and badge follow this job.</i>')).join('')+'</div>';
+ h+='<div class="h2">LOOK</div><div class="sw">'+SKINS.map((s,i)=>(s.pk&&!SV.packs[s.pk])?'':'<span data-a="fr_skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.pants+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
+  +cp('body','Suit')+cp('vest','Vest')+cp('pants','Pants')+cp('helm','Helmet')+cp('gun','Weapon camo')+cp('pack','Backpack')+cp('boots','Boots')+cp('gloves','Gloves')+cp('goggles','Forehead band')+cp('gear','Pouches, belt &amp; pads')+'<div style="margin-top:8px"><button class="sm" data-a="fr_rand">RANDOMISE</button></div>';
+ h+='<div class="h2">OPERATIVE</div><div class="grid">'+OPS.map((o,i)=>(o.pack&&!SV.packs[o.pack])?'':!frOk(o)?card('x',i,false,svgIc(o.id,'#8a8aa0')+'<b>'+o.name+'</b><i>Needs a higher rank</i>','lock'):card('fr_op',i,f.op===i,svgIc(o.id,o.col)+'<b>'+o.name+'</b><i>'+o.desc+'</i>')).join('')+'</div>';
+ h+='<div class="h2">PERK</div><div class="grid">'+PERKS.map((p,i)=>p[2]&&!SV.packs[p[2]]?'':card('fr_perk',i,f.perk===i,svgIc(PIC[i][0],PIC[i][1])+'<b>'+p[0]+'</b><i>'+p[1]+'</i>')).join('')+'</div>';
+ h+='<div class="help" style="margin-top:14px">You have <b>'+SV.cr+'</b> credits. Weapons you buy for your friend are his own: you pay with your credits, and they do not change your loadout.</div>'+srchBox();
+ const wcard=(k,cur,slot)=>{const w=WPN[k]||GRENS[k],ico=WPN[k]?'<img class="wi" src="'+wIconURL(k)+'" alt="">':svgIc(k,GIC[k]||'#ffd84d');
+  if(own(k)||!(w.pr>0))return card('fr_eq',k,cur===k,ico+'<b>'+w.n+'</b><i>'+(w.cls||w.d||'')+'</i>');
+  return '<div class="card lock" data-n="'+escH(((w.n||'')+' '+(w.cls||'')).toLowerCase())+'">'+ico+'<b>'+w.n+'</b><i>'+(w.cls||w.d||'')+'</i><span class="pr">'+w.pr+' CR</span><button class="buy" data-a="fr_buy" data-v="'+k+'"'+(SV.cr>=w.pr?'':' disabled')+'>BUY</button></div>'};
+ const okp=k=>PKW(k);
+ h+='<div class="h2">PRIMARY WEAPON</div><div class="grid">'+PRIM.filter(okp).map(k=>wcard(k,f.pri)).join('')+'</div>';
+ h+='<div class="h2">SECONDARY WEAPON</div><div class="grid">'+SECS.filter(okp).map(k=>wcard(k,f.sec)).join('')+'</div>';
+ h+='<div class="h2">MELEE</div><div class="grid">'+FRMEL.filter(k=>WPN[k]&&okp(k)&&(k!=='jetpack'||SV.packs.af)).map(k=>wcard(k,f.mel)).join('')+'</div>';
+ h+='<div class="h2">GRENADE</div><div class="grid">'+Object.keys(GRENS).filter(k=>!GRENS[k].pack||SV.packs[GRENS[k].pack]).map(k=>wcard(k,f.gt)).join('')+'</div>';
+ h+='<div style="margin:24px 0"><button class="sm" data-a="fr_del">DELETE FRIEND</button></div>';
+ return h}
 let BESTMSG='';
 function bestEquip(){const P=bestPicks();if(P.pri)C.pri=P.pri.k;if(P.sec)C.sec=P.sec.k;if(P.mel)C.mel=P.mel;if(P.gt)C.gt=P.gt;if(P.op>=0)C.op=P.op;C.perk=P.pk;try{fixCfg()}catch(e){}save();BESTMSG='Equipped your best loadout. Good luck!';renderMenu()}
 function renderMenu(){if(TAB==='shop')TAB='load';
@@ -1274,6 +1327,7 @@ function renderMenu(){if(TAB==='shop')TAB='load';
  if(TAB==='cust')pvAttach();
 }
 function act1(a,v){
+ if(a.slice(0,3)==='fr_'){frAct(a,v);return}
  if(a==='bestpage'){bestAsk();return}
  if(a==='bestequip'){bestEquip();return}
  if(a==='setname'){const el=$('nameIn');if(!el||!acct().t)return;const want=el.value;NMSG='Checking...';renderMenu();apiPost('/name/set',{name:want}).then(j=>{if(j&&j.ok){SV.name=cleanName(j.name);save();hdr();NMSG='Name set to '+SV.name+'.'}else NMSG=(j&&j.error)||'Could not set the name.';renderMenu()}).catch(m=>{NMSG=typeof m==='string'?m:'Could not set the name.';renderMenu()});return}
@@ -1328,7 +1382,7 @@ $('pane').addEventListener('change',e=>{if(e.target&&e.target.id==='admRk'){ADM.
 $('usr').addEventListener('click',e=>{if(e.target.closest('.cred'))openCredits()});
 $('nav').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t)act1(t.dataset.a,t.dataset.v)});
 function onSet(e){const t=e.target,k=t.dataset.k;if(k){S[k]=t.type==='checkbox'?(t.checked?1:0):t.type==='range'?+t.value:t.type==='color'?t.value:+t.value;save();applySet();if(k==='tmode'){isTouch=detectTouch();renderMenu()}return}
- if(t.dataset.s){SV.skin[t.dataset.s]=t.value;save();pvSkin()}else if(t.id==='nameIn'){NMSG=''}}
+ if(t.dataset.fs&&SV.fr&&SV.fr.on){SV.fr.skin[t.dataset.fs]=t.value;save();const im=$('frFace');if(im)im.src=faceURL(SV.fr.skin)}else if(t.dataset.s){SV.skin[t.dataset.s]=t.value;save();pvSkin()}else if(t.id==='nameIn'){NMSG=''}}
 $('pane').addEventListener('input',onSet);$('pane').addEventListener('change',onSet);
 function refreshSet(){if(!$('pause').classList.contains('hide'))$('pset').innerHTML=setRows();else if(TAB==='set'){const p=$('pane'),y=p.scrollTop;renderMenu();$('pane').scrollTop=y}}
 function onKb(e){const b=e.target.closest('[data-kb],[data-kbreset]');if(!b)return;if(b.dataset.kbreset){Object.assign(KB,defSave().keys);rebind=null;save();refreshSet();return}rebind=b.dataset.kb;refreshSet()}
@@ -1451,6 +1505,7 @@ function start0(on){wtInit();WT.trk=[];WT.prev=null;WT.s=0;touch.crouch=false;mo
  else if(mode==='ffa'||mode==='gg'){for(let i=1;i<8;i++)mk(i,i)}
  else if(pp){const b0=G.ps.length;for(let i=0;i<5;i++)mk(0,i);const pr=G.ps[b0+((Math.random()*5)|0)];pr.pres=1;pr.maxhp=pr.hp=200;pr.name='PRESIDENT';pr.sk=Object.assign({},pr.sk,{body:'#1a1a2a',vest:'#ffd84d',helm:'#ffd84d',pants:'#1a1a2a'});G.pres=pr}
  else{for(let i=0;i<3;i++)mk(0,i)}
+ if(!on&&SV.fr&&SV.fr.on&&SV.fr.sq&&(mode==='tdm'||mode==='sv'||pp)){const ti=G.ps.map((p,i)=>(!p.isP&&p.team===0&&!p.pres)?i:-1).filter(i=>i>=0).pop();if(ti!==undefined&&ti>=0){const fp=mkFriend(0,ti);G.ps[ti]=fp;G.frp=fp}}
  if(dog)G.ps.forEach(p=>{p.plane=1;p.boat=sea?1:0;p.r=sea?52:44;p.maxhp=p.hp=sea?160:120;p.w[0]={k:sea?'bcn':'pmg',ammo:9999,res:0};p.w[1]={k:sea?'bcn':'pmg',ammo:9999,res:0};p.cur=0;p.gren=0;p.pv=sea?300:560});
  G.ps.forEach(p=>spawn(p));
  if(dog)G.ps.forEach(p=>{p.ang=p.team?Math.PI:0});
@@ -1518,7 +1573,7 @@ function gzStep(g,dt){for(let i=g.ez.length-1;i>=0;i--){const z=g.ez[i];z.t-=dt;
 function shoot(p){
  const w=p.w[p.cur],S2=WPN[w.k];if(w.ammo<=0||p.dep>.6)return false;
  w.ammo--;const SIL=p.isP&&gcA(w.k).sil;p.ping=SIL?.4:1.5;p.fl=1;let nbs=null;
- for(let i=0;i<S2.pel;i++){const a=p.ang+rnd(-S2.spr,S2.spr)*gcMul(p,w.k)*(p.isP?(mouse.right?.4:1):1+DIFF[C.dif].aim*2)*(p.z>.05&&!p.plane?1.8:1)*(p.cr>.7?(p.slide>0?1.4:.75):1);
+ for(let i=0;i<S2.pel;i++){const a=p.ang+rnd(-S2.spr,S2.spr)*gcMul(p,w.k)*(p.isP?(mouse.right?.4:1):1+(p.dfo||DIFF[C.dif]).aim*2)*(p.z>.05&&!p.plane?1.8:1)*(p.cr>.7?(p.slide>0?1.4:.75):1);
   let pe=0,off=null,y0=EYE-.1-.6*p.cr+p.z;
   if(p.isP){pe=clamp(pitch+rnd(-S2.spr,S2.spr)*(mouse.right?.4:1)*.7,-1.3,1.3);y0=EYE-.62*p.cr+p.z+Math.tan(pe)*.56;
    const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),ad=mouse.right&&!S2.melee,mx=ad?0:.2,my=ad?-.1:-.2,mz=(ad?.5:.62)+.62*(.15+.3*S2.len)+.1;
@@ -1597,6 +1652,7 @@ function hurt(t,d,by,k,fn){
  if(!sv&&!G.net&&G.target>0&&G.score[by.team]>=G.target){if(G.M.air&&G.mode==='tdm')airFin(by.team);else endGame(by.team===G.pl.team)}}
 function endGame(win){
  if(G.over)return;G.over=true;G.run=false;try{document.exitPointerLock()}catch(e){}const pl=G.pl;
+ try{if(G.frp&&SV.fr&&SV.fr.on&&!G.online){const f=SV.fr,r0=rankOf(f.xp),gx=Math.max(10,matchXp(G.frp,win));f.xp+=gx;f.k=(f.k||0)+G.frp.kills;f.m=(f.m||0)+1;const r1=rankOf(f.xp);G.frx=gx;if(r1.L>r0.L)setTimeout(()=>quitToast(f.name+' RANKED UP',frRank(f).n),1500)}}catch(e){}
  const _d=dblUse(),rk0=rankOf(SV.xp),xpg=matchXp(pl,win)*(_d.xp?2:1),dm=G.online?1:(G.dcr||1),earn=(_d.cr?2:1)*(G.pp?Math.max(10,Math.round((pl.kills*12+(G.wcl||0)*60-pl.deaths*5)*rk0.mult*dm)):Math.round((pl.kills*(G.mode==='sv'?10:15)+(win?150:40))*rk0.mult*dm));SV.cr+=earn;SV.xp+=xpg;const rk1=rankOf(SV.xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;if(win)SV.st.w++;save();try{if(G.camp)campEnd(win,pl);msEv('match');if(win){msEv('win');msEv('win_'+G.mode);if(pl.deaths===0)msEv('flaw')}if(G.mode==='sv'&&!G.pp)msEv('wave',G.wave);if(G.pp)msEv('ppw',G.wcl||0);if(G.mode==='br'&&(win||(pl.place||99)<=3))msEv('brtop')}catch(e){}try{achEnd(win,pl);if(G.mode==='br'&&(win||(pl.place||99)<=3))ACH('br_top3')}catch(e){}G.banked=1;if(G.net){try{G.net.c.close()}catch(e){}}
  if(G.ranked&&!G.online&&acct().t){apiPost('/ranked/report'+(curJob()==='mil'?'':'?job='+curJob()),{win:!!win,dif:G.rkDif|0}).then(j=>{if(j&&j.ok){RNK.me=j;quitToast('RANKED '+(j.delta>=0?'+':'')+j.delta,tierOf(j.rating)[0]+' '+j.rating);rkLoad(true)}else quitToast('RANKED NOT SAVED',(j&&j.error)||'Try again later.')}).catch(()=>{})}
  $('resT').textContent=win?'VICTORY':'DEFEAT';$('resT').style.color=win?'#7dff9a':'#ff4d6a';
@@ -2269,7 +2325,7 @@ function bot(p,dt){
  if(p.pres){presAI(p,dt);return}
  if(p.bl){p.ai.tgt=null;return}
  if(p.knifedBy&&p.knifedBy.dead<=0){const a=p.knifedBy;p.ai.tgt=null;p.ang=Math.atan2(a.y-p.y,a.x-p.x);p.pc=(p.pc||0)-dt;if(p.pc<=0){p.pc=.8;if(dist(p.x,p.y,a.x,a.y)<115){a.flinch=.3;p.stabT=1;hurt(a,8,p,'punch')}}return}
- const a=p.ai,D=DIFF[C.dif];a.t-=dt;a.sT-=dt;
+ const a=p.ai,D=p.dfo||DIFF[C.dif];a.t-=dt;a.sT-=dt;
  if(a.t<=0){a.t=D.react*rnd(.6,1.3);
   let best=null,bd=1e9;for(const q of G.ps){if(q.dead>0||q.team===p.team||q.net||q.dep>1||q.invis>0)continue;const d=dist(p.x,p.y,q.x,q.y)*(q.pres?.7:1);if(d<bd&&d<720&&los(p.x,p.y,q.x,q.y)){bd=d;best=q}}
   a.tgt=best;
