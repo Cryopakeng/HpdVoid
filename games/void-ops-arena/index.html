@@ -1240,11 +1240,11 @@ function voiceStop(){if(VSN){VSN.stop();VSN=null;VSC=null}}
 const DSGX={seen:''};
 function dsgPoll(){const V=window.VoidSync;if(!V||!V.signedIn||!V.signedIn())return;
  if(DSG){if(Date.now()-DSG.t>25000&&!(G&&G.run)){DSG=null;V.req('DELETE','/admin/disguise').catch(()=>{})}return}
- if(!G||!G.run||!G.online||G.online.sx||DSGX.busy)return;
- V.req('GET','/ops/redirect').then(x=>{const rm=x&&x.ok&&x.body&&x.body.room;if(!rm||rm===DSGX.seen||!G||!G.run||!G.online||G.online.sx)return;DSGX.seen=rm;DSGX.fake=x.body.fake||'';DSGX.busy=1;
+ if(!G||!G.run||(G.online&&G.online.sx)||DSGX.busy)return;
+ V.req('GET','/ops/redirect').then(x=>{const rm=x&&x.ok&&x.body&&x.body.room;if(!rm||rm===DSGX.seen||!G||!G.run||(G.online&&G.online.sx))return;DSGX.seen=rm;DSGX.fake=x.body.fake||'';DSGX.busy=1;
   const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(5,3,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:bold 20px monospace;text-align:center';o.innerHTML='<div style="font-size:34px;margin-bottom:10px">&#9888;</div>Something went wrong<br><span style="color:#37e6ff;font-size:15px">Fixing... please wait</span>';document.body.appendChild(o);
   try{document.exitPointerLock()}catch(e){}
-  setTimeout(()=>{const g=G;if(g){g.over=true;g.run=false;try{netBank()}catch(e){}if(g.net)g.net.c.close();voiceStop()}G=null;o.remove();DSGX.busy=0;startOnline(rm)},4200)}).catch(()=>{})}
+  setTimeout(()=>{const g=G;if(g){g.over=true;g.run=false;if(g.online){try{netBank()}catch(e){}}if(g.net)g.net.c.close();voiceStop()}G=null;o.remove();DSGX.busy=0;startOnline(rm)},4200)}).catch(()=>{})}
 setInterval(dsgPoll,6000);
 function netLost(m){voiceStop();const g=G;if(!g||!g.online||g.over)return;g.over=true;g.run=false;try{document.exitPointerLock()}catch(e){}netBank();if(g.net)g.net.c.close();G=null;ONMSG=m||'Disconnected.';TAB='online';SRVS=null;show('menu')}
 function matchXp(pl,win){return Math.max(10,Math.round((G.online?1:(G.dcr||1))*(25+pl.kills*12+Math.max(0,pl.kills-pl.deaths)*4+(win?75:0)+(G.mode==='sv'?(G.pp?(G.wcl||0)*20:G.wave*15):0)+(G.mode==='br'?Math.max(0,12-(G.tbr?(G.tplace||10):(pl.place||12)))*6:0))))}
@@ -1260,7 +1260,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v460';
+const BUILD='v461';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
