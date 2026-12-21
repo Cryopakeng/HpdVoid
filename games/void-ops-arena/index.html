@@ -1203,7 +1203,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v414';
+const BUILD='v415';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2421,7 +2421,7 @@ function rig(o){
  const kn=mkKnife();kn.rotation.y=-Math.PI/2;kn.position.set(.42,.38,.02);kn.scale.setScalar(1.7);kn.visible=false;torso.add(kn);
  const ebx=mkEBox(.22);ebx.position.set(.5,.32,.02);ebx.visible=false;torso.add(ebx);const ffx=mkFFBox(.24);ffx.position.set(.5,.32,.02);ffx.visible=false;torso.add(ffx);const pmx=mkMedkit();pmx.scale.setScalar(.3);pmx.position.set(.5,.32,.02);pmx.visible=false;torso.add(pmx);
  const twm=mkStick(1.3);twm.position.set(.5,.3,.02);twm.visible=false;torso.add(twm);
- const dpm=mkSyringe(0xff2a2a,.6);dpm.rotation.z=-1.45;dpm.position.set(.36,.26,.2);dpm.visible=false;torso.add(dpm);const sym=mkSyringe(0x4dff6a,.6);sym.visible=false;sym.rotation.z=-1.45;sym.position.set(.36,.26,-.2);torso.add(sym);const slm=mkSledge(1.25);slm.visible=false;slm.position.set(.5,.3,.1);slm.rotation.z=.4;torso.add(slm);const axm=mkAxe(1.25);axm.visible=false;axm.position.set(.5,.3,.1);axm.rotation.z=.4;torso.add(axm);const jbm=mkJetBlade(1.25);jbm.visible=false;jbm.position.set(.5,.3,.1);jbm.rotation.z=.4;torso.add(jbm);
+ const dpm=mkSyringe(0xff2a2a,.6);dpm.rotation.z=-1.45;dpm.position.set(.36,.26,-.2);dpm.visible=false;torso.add(dpm);const sym=mkSyringe(0x4dff6a,.6);sym.visible=false;sym.rotation.z=-1.45;sym.position.set(.36,.26,.2);torso.add(sym);const slm=mkSledge(1.25);slm.visible=false;slm.position.set(.5,.3,.1);slm.rotation.z=.4;torso.add(slm);const axm=mkAxe(1.25);axm.visible=false;axm.position.set(.5,.3,.1);axm.rotation.z=.4;torso.add(axm);const jbm=mkJetBlade(1.25);jbm.visible=false;jbm.position.set(.5,.3,.1);jbm.rotation.z=.4;torso.add(jbm);
  const stf=mkStaff(0);stf.position.set(.46,.2,.02);stf.visible=false;torso.add(stf);
  const mkH=()=>{const h=new THREE.Group(),b=new THREE.Mesh(bx(1,.1,.09),M(o.gun)),gr=new THREE.Mesh(bx(.2,.2,.08),M(o.gun));b.position.x=.5;gr.position.set(.1,-.1,0);h.add(b,gr);h.userData={b,gr};h.visible=false;torso.add(h);return h};
  const hp=mkH();hp.position.set(-.1,.14,-.34);hp.rotation.z=-1.2;
@@ -3028,9 +3028,9 @@ P.c4.visible=false;P.det.visible=false;
  if(on){const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},st=Math.max(0,pl.stabT||0),th=Math.sin(st*Math.PI),hot=pl.hot?pl.hot.t:0,q=hot>0?1-hot/1.2:-1;
   const idleSy=[-.5,-.27,-.36],aim=-Math.PI/2+.15;
   if(q<0){ // idle / attack: red syringe in the right hand, green one held in the left
-   P.dp.visible=true;P.dp.rotation.set(aim-.35*th,.12,0);syrPush(P.dp,0);holdW(P,P.dp,-.22,.3,-.3+.03*th,-.4-.34*th);
-   P.sy.visible=true;syrPush(P.sy,0);P.sy.rotation.set(aim,0,-.25);P.sy.position.set(idleSy[0],idleSy[1],idleSy[2]);
-   P.hand2.visible=P.arm2.visible=true;P.hand2.position.set(idleSy[0],idleSy[1]-.0,idleSy[2]+.16);limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}
+   P.dp.visible=true;syrPush(P.dp,0);P.dp.rotation.set(aim-.35*th,0,-.25);P.dp.position.set(idleSy[0]+.1*th,idleSy[1]+.03*th,idleSy[2]-.34*th);
+   P.hand2.visible=P.arm2.visible=true;P.hand2.position.set(idleSy[0]+.1*th,idleSy[1],idleSy[2]-.34*th+.16);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);
+   P.sy.visible=true;syrPush(P.sy,0);P.sy.rotation.set(aim,.12,0);holdW(P,P.sy,-.22,.3,-.3,-.4)}
   else{ // heal: the green syringe goes into the left forearm, the plunger pushes the green liquid in
    P.dp.visible=false;const a1=q<.28?sm(q/.28):q>.88?1-sm((q-.88)/.12):1,ins=q<.28?0:q<.42?sm((q-.28)/.14):q<.86?1:1-sm((q-.86)/.1),pu=sm((q-.46)/.38);
    const hx=-.28+(-.5+.28)*(1-a1),hy=-.3+(-.27+.3)*(1-a1),hz=-.58+(-.2+.58)*(1-a1);
@@ -3038,7 +3038,7 @@ P.c4.visible=false;P.det.visible=false;
    const site=[hx-.2,hy-.157,hz+.466],ph=2.498,dx=-.6,dy=-.8,reach=.655+.25*(1-ins);
    const org=[site[0]-dx*reach,site[1]-dy*reach,site[2]],hand=[org[0]+dx*.16,org[1]+dy*.16,org[2]];
    const rh=[.3+(hand[0]-.3)*a1,-.3+(hand[1]+.3)*a1,-.4+(hand[2]+.4)*a1];
-   P.sy.visible=true;P.sy.rotation.set(aim*(1-a1),0,-.25+(ph+.25)*a1);syrPush(P.sy,pu);holdW(P,P.sy,-.16,rh[0],rh[1],rh[2])}}}
+   P.sy.visible=true;P.sy.rotation.set(aim*(1-a1),.12*(1-a1),ph*a1);syrPush(P.sy,pu);holdW(P,P.sy,-.22+.06*a1,rh[0],rh[1],rh[2])}}}
  if(Wd.zstaff&&!KC&&!lpv&&!gt){const zt=pl.zsT>0?pl.zsT:0,q=zt>0?1-zt/1.2:0,sm=x=>x*x*(3-2*x);let up=mr?.3:0,sl=0;if(zt>0){up=q<.45?sm(q/.45):q<.6?1:Math.max(0,1-sm((q-.6)/.4));sl=q>=.45&&q<.6?sm((q-.45)/.15):q>=.6?1-sm((q-.6)/.4):0}
   const rx=-1+.7*up-.75*sl;P.zs.position.set(.02*sl,-.08+.14*up-.32*sl,-.05-.12*sl);P.zs.rotation.set(rx,0,0);vm.rotation.set(0,0,0);
   P.hand.visible=P.hand2.visible=P.arm.visible=P.arm2.visible=true;
