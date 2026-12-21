@@ -195,7 +195,7 @@ function spark(x,y,z,n,sp){for(let k=0;k<n;k++){const i=spI++%SPN,a=Math.random(
  spVel[i*3]=Math.cos(a)*sp*(.4+Math.random());spVel[i*3+1]=(Math.random()-.3)*sp;spVel[i*3+2]=Math.sin(a)*sp*(.4+Math.random());spCol[i*3]=c[0];spCol[i*3+1]=c[1];spCol[i*3+2]=c[2];spLife[i]=.5+Math.random()*.5}}
 function sparkStep(dt){for(let i=0;i<SPN;i++){if(spLife[i]>0){spLife[i]-=dt;spPos[i*3]+=spVel[i*3]*dt;spPos[i*3+1]+=spVel[i*3+1]*dt;spPos[i*3+2]+=spVel[i*3+2]*dt;spVel[i*3+1]-=6*dt;const f=Math.pow(.05,dt);spCol[i*3]*=f;spCol[i*3+1]*=f;spCol[i*3+2]*=f;if(spLife[i]<=0)spPos[i*3+1]=-9999}}
  spGeo.attributes.position.needsUpdate=true;spGeo.attributes.color.needsUpdate=true}
-const TRK=[['BACKFLIP!',0],['FRONTFLIP!',1],['SPIN!',2]];
+const TRK=[['BACKFLIP!',0],['FRONTFLIP!',1],['360 SPIN!',2],['BARREL ROLL!',3],['CORKSCREW!',4]];
 const f1=n=>n.toFixed(1);
 const AB={
  none:{n:'None',t:'x',cost:0,d:()=>'Nothing equipped.'},
@@ -205,7 +205,7 @@ const AB={
  longjump:{n:'Long Jumps',t:'p',cost:0,d:L=>'Jump '+Math.round((.10+.03*(L-1))*100)+'% higher and run '+Math.round((.08+.03*(L-1))*100)+'% faster in the air.'},
  swift:{n:'Swift',t:'p',cost:100,d:L=>'Run '+Math.round((.10+.05*(L-1))*100)+'% faster.'},
  glide:{n:'Glide',t:'p',cost:100,d:L=>'Hold Jump in the air to fall slowly (max fall speed '+f1(7-.7*(L-1))+').'},
- tricks:{n:'Air Tricks',t:'p',cost:150,d:L=>'Double jump in the air. '+(20+5*(L-1))+'% of double jumps are a trick: a flip, a higher jump and sparkles.'}};
+ tricks:{n:'Air Tricks',t:'p',cost:150,d:L=>'Double jump in the air. Every double jump is a random trick (5 different ones) with sparkles. Jump '+(3*(L-1))+'% higher.'}};
 const UPC=[0,50,100,150,200]; // cost to reach level 2,3,4,5 is UPC[1..4]
 const LV=id=>(SAVE.ab[id]|0),AL=()=>Math.max(1,LV(SAVE.act)),PLV=()=>Math.max(1,LV(SAVE.pas));
 if(SAVE.act!=='none'&&!LV(SAVE.act))SAVE.act='none';if(SAVE.pas!=='none'&&!LV(SAVE.pas))SAVE.pas='none';
@@ -263,9 +263,7 @@ function physics(dt){
  const jp=!!(keys.Space||tj.jump)&&!pl.jh;if(jp){pl.jb=.12}pl.jh=!!(keys.Space||tj.jump);
  if(pl.jb>0&&pl.coy>0){pl.vy=JUMP*(SAVE.pas==='longjump'?1.1+.03*(PLV()-1):1);pl.gr=null;pl.coy=0;pl.jb=0;snd(520,.1,'square',.03,200);pl.dj=false;pl.jmp=true}else pl.jmp=false;
  if(pl.gr)pl.dj=false;
- if(jp&&SAVE.pas==='tricks'&&!pl.jmp&&!pl.gr&&pl.coy<=0&&!pl.dj){pl.dj=true;pl.jb=0;const tr=Math.random()<.2+.05*(PLV()-1);
-  if(tr){pl.vy=JUMP*(1.12+.02*(PLV()-1));const k=TRK[(Math.random()*3)|0];S.trick={t:0,dur:.65,kind:k[1]};toast(k[0],900);snd(700,.35,'triangle',.07,900);spark(pl.x,pl.y,pl.z,70,5)}
-  else{pl.vy=JUMP*(.92+.02*(PLV()-1));S.trick=null;snd(480,.12,'square',.03,260);spark(pl.x,pl.y,pl.z,6,2)}}
+ if(jp&&SAVE.pas==='tricks'&&!pl.jmp&&!pl.gr&&pl.coy<=0&&!pl.dj){pl.dj=true;pl.jb=0;pl.vy=JUMP*(1+.03*(PLV()-1));const k=TRK[(Math.random()*5)|0];S.trick={t:0,dur:.65,kind:k[1]};toast(k[0],900);snd(700,.35,'triangle',.07,900);spark(pl.x,pl.y,pl.z,70,5)}
  pl.vy-=GRAV*dt;if(SAVE.pas==='glide'&&!pl.gr&&pl.vy<-(7-.7*(PLV()-1))&&(keys.Space||tj.jump))pl.vy=-(7-.7*(PLV()-1));
  // x
  const px=pl.y,py=pl.y;const B=world.data.plats;
@@ -353,7 +351,7 @@ function frame(now){
   hero.position.set(pl.x,pl.y,pl.z);hero.rotation.y=Math.PI/2-pl.face;
   const sp=Math.hypot(pl.vx,pl.vz);pl.walk+=dt*(5+sp*.45);animMan(hero,sp,!!pl.gr,pl.walk,pl.vy);
   {const pv=hero.userData.piv,tr=S.trick;pv.rotation.set(0,0,0);
-   if(tr&&!pl.gr&&S.mode==='play'){tr.t+=dt;const u=Math.min(1,tr.t/tr.dur),e=u*u*(3-2*u)*2*Math.PI;if(tr.kind===0)pv.rotation.z=e;else if(tr.kind===1)pv.rotation.z=-e;else pv.rotation.y=e*1.5;
+   if(tr&&!pl.gr&&S.mode==='play'){tr.t+=dt;const u=Math.min(1,tr.t/tr.dur),e=u*u*(3-2*u)*2*Math.PI;pv.rotation.order='YXZ';if(tr.kind===0)pv.rotation.z=e;else if(tr.kind===1)pv.rotation.z=-e;else if(tr.kind===2)pv.rotation.y=e*1.5;else if(tr.kind===3)pv.rotation.x=e;else{pv.rotation.y=e;pv.rotation.z=e*.5}
     if(tr.t<tr.dur+.25&&Math.random()<dt*70)spark(pl.x,pl.y,pl.z,2,3)}
    else if(pl.gr)S.trick=null}
   // ghost
