@@ -604,7 +604,7 @@ const NETB='wss://api.hpdvoid.com/ops/',APIB='https://api.hpdvoid.com';
 let SQ=null,SQMSG='',ONMSG='',SRVS=null,SQADD=false,SRVBUSY=0,SQU='';
 const acct=()=>{try{return{t:localStorage.getItem('vg_token'),u:localStorage.getItem('vg_user')}}catch(e){return{}}};
 const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const myInfo=()=>({op:C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel]&&C.mel!=='tripwire')?C.mel:'knife',gt:GRENS[C.gt]&&!(C.gt==='elec'&&!SV.own.elec)?C.gt:'frag',pk:C.perk|0,bd:badgeL(rankOf(SV.xp))+1,sk:SV.skin});
+const myInfo=()=>({op:C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel]&&true)?C.mel:'knife',gt:GRENS[C.gt]&&!(C.gt==='elec'&&!SV.own.elec)?C.gt:'frag',pk:C.perk|0,bd:badgeL(rankOf(SV.xp))+1,sk:SV.skin});
 function conn(room,grp,h){
  const a=acct();if(!a.t){h.err('Sign in on the Void Games home page first. Online play uses your hub account.');return null}
  let ws;try{ws=new WebSocket((window.__OPS_BASE||NETB)+room+'?t='+encodeURIComponent(a.t)+(grp?'&g='+grp:''))}catch(e){h.err('Could not connect.');return null}
@@ -931,27 +931,26 @@ function mkStick(s){const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({c
 function twPt(x1,y1,x2,y2,px,py){const dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy||1,t=clamp(((px-x1)*dx+(py-y1)*dy)/l2,0,1);return dist(px,py,x1+dx*t,y1+dy*t)}
 function twClear(a,b){if(solidAt(a.x,a.y,5)||solidAt(b.x,b.y,5)||!los(a.x,a.y,b.x,b.y))return false;const n=Math.ceil(dist(a.x,a.y,b.x,b.y)/8);for(let i=0;i<=n;i++){const t=i/n;if(solidAt(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,3))return false}return true}
 function twPlace(p){const g=G;if(p.cd>0)return false;
- if(g.net){if(p.isP)g.banner={t:2,txt:'TRIP WIRE WORKS OFFLINE ONLY'};p.cd=.6;return false}
  const x=p.x+Math.cos(p.ang)*26,y=p.y+Math.sin(p.ang)*26;
  if(!p.twA){if(solidAt(x,y,6)){if(p.isP)g.banner={t:1.2,txt:'CANNOT WELD A STICK INTO A WALL'};p.cd=.3;return false}p.twA={x,y};p.cd=.5;p.stabT=1;snd(420,.12,'square',.06,300);if(p.isP)g.banner={t:2,txt:'FIRST STICK WELDED. WALK TO WHERE THE WIRE SHOULD END AND CLICK AGAIN'};return true}
  const A=p.twA,B={x,y},L=dist(A.x,A.y,B.x,B.y);
  if(L<50||L>750){if(p.isP)g.banner={t:1.6,txt:L<50?'WIRE TOO SHORT':'WIRE TOO LONG (MAX '+Math.round(750*K)+' m)'};p.cd=.3;return false}
  if(!twClear(A,B)){if(p.isP)g.banner={t:1.8,txt:'WIRE GOES THROUGH A WALL: CANNOT PLACE'};p.cd=.3;snd(150,.1,'sawtooth',.06,-50);return false}
- g.tw.push({a:A,b:B,own:p,team:p.team,t0:g.t,state:0});p.twA=null;let n=0;for(let i=g.tw.length-1;i>=0;i--)if(g.tw[i].own===p&&++n>4){const o=g.tw.splice(i,1)[0];twFree(o)}
+ const wid=p.twN=(p.twN||0)+1;g.tw.push({a:A,b:B,own:p,team:p.team,t0:g.t,state:0,id:wid});if(g.net&&p.isP)g.net.c.send('e',{k:'twp',i:wid,ax:Math.round(A.x),ay:Math.round(A.y),bx:Math.round(B.x),by:Math.round(B.y)});p.twA=null;let n=0;for(let i=g.tw.length-1;i>=0;i--)if(g.tw[i].own===p&&++n>4){const o=g.tw.splice(i,1)[0];twFree(o)}
  p.cd=.6;p.stabT=1;snd(520,.15,'triangle',.07,200);if(p.isP)g.banner={t:2,txt:'TRIP WIRE ARMED'};return true}
 function twFree(w){for(const m of w.ms||[])if(m.parent)m.parent.remove(m);w.ms=null}
 function twMesh(w){const m=new THREE.MeshBasicMaterial({color:0xff4d6a,transparent:true,opacity:.85}),L=dist(w.a.x,w.a.y,w.b.x,w.b.y),an=Math.atan2(w.b.y-w.a.y,w.b.x-w.a.x),wr=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,5),m);wr.scale.y=L*K;wr.position.set((w.a.x+w.b.x)/2*K,.22,(w.a.y+w.b.y)/2*K);wr.rotation.set(0,-an,Math.PI/2);MAPG.add(wr);const s1=mkStick(1),s2=mkStick(1);s1.position.set(w.a.x*K,0,w.a.y*K);s2.position.set(w.b.x*K,0,w.b.y*K);MAPG.add(s1,s2);w.ms=[wr,s1,s2];w.wm=m}
 function twSpikes(x,y){const g=G,gr=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:0xb8c0cc});for(let i=0;i<9;i++){const a=i*Math.PI*2/9+rnd(-.2,.2),r=i?rnd(.25,.7):0,c=new THREE.Mesh(new THREE.ConeGeometry(.1,1.5,6),m);c.position.set(Math.cos(a)*r,0,Math.sin(a)*r);c.userData.h=rnd(.8,1.3);gr.add(c)}gr.position.set(x*K,0,y*K);MAPG.add(gr);g.tsp.push({m:gr,t:0})}
 function twStep(g,dt){if(!g.tw)return;
- for(const p of g.ps)if(p.twA&&(p.dead>0||g.net))p.twA=null;
+ for(const p of g.ps)if(p.twA&&p.dead>0)p.twA=null;
  // preview wire while welding the second stick
  const pl=g.pl;if(pl.twA&&pl.dead<=0){if(!g.twp){g.twp=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));const st=mkStick(1);g.twp.userData.st=st;MAPG.add(g.twp,st)}
   const A=pl.twA,B={x:pl.x+Math.cos(pl.ang)*26,y:pl.y+Math.sin(pl.ang)*26},L=dist(A.x,A.y,B.x,B.y),ok=L>=50&&L<=750&&twClear(A,B),an=Math.atan2(B.y-A.y,B.x-A.x);g.twp.visible=true;g.twp.userData.st.visible=true;g.twp.material.color.setHex(ok?0x7dff9a:0xff4d6a);g.twp.scale.y=Math.max(.001,L*K);g.twp.position.set((A.x+B.x)/2*K,.22,(A.y+B.y)/2*K);g.twp.rotation.set(0,-an,Math.PI/2);g.twp.userData.st.position.set(A.x*K,0,A.y*K)}
  else if(g.twp){g.twp.visible=false;g.twp.userData.st.visible=false}
- for(let i=g.tw.length-1;i>=0;i--){const w=g.tw[i];if(!w.ms)twMesh(w);const age=g.t-w.t0;w.wm.opacity=age<1.2?.3+.3*Math.sin(age*20):.35+.2*Math.sin(g.t*3);
-  if(w.state===0&&age>1.2){for(const v of g.ps){if(v.dead>0||v.team===w.team||v.z-(g.M.nav?floorAt(v.x,v.y):0)>.55||v.bl||v.bus||v.gl)continue;if(twPt(w.a.x,w.a.y,w.b.x,w.b.y,v.x,v.y)<v.r*.7){w.state=1;w.v=v;w.tt=0;if(v.isP){v.zapS=1.3;g.banner={t:2,txt:'YOU TRIPPED A WIRE!'};g.shake=Math.max(g.shake||0,4)}else v.stunT=Math.max(v.stunT||0,1.3);snd(200,.2,'sawtooth',.08,-120);break}}}
+ for(let i=g.tw.length-1;i>=0;i--){const w=g.tw[i];if(g.net&&w.own!==pl&&!g.ps.includes(w.own)){twFree(w);g.tw.splice(i,1);continue}if(!w.ms)twMesh(w);const age=g.t-w.t0;w.wm.opacity=age<1.2?.3+.3*Math.sin(age*20):.35+.2*Math.sin(g.t*3);
+  if(w.state===0&&age>1.2&&(!g.net||w.own===pl)){for(const v of g.ps){if(v.dead>0||v.team===w.team||v.z-(g.M.nav?floorAt(v.x,v.y):0)>.55||v.bl||v.bus||v.gl)continue;if(twPt(w.a.x,w.a.y,w.b.x,w.b.y,v.x,v.y)<v.r*.7){w.state=1;w.v=v;w.tt=0;if(g.net)g.net.c.send('e',{k:'twt',i:w.id,v:v.isP?g.net.c.id:v.net});if(v.isP){v.zapS=1.3;g.banner={t:2,txt:'YOU TRIPPED A WIRE!'};g.shake=Math.max(g.shake||0,4)}else v.stunT=Math.max(v.stunT||0,1.3);snd(200,.2,'sawtooth',.08,-120);break}}}
   if(w.state===1){w.tt+=dt;const v=w.v;if(v&&v.dead<=0){v.crT=1;v.vx=v.vy=0}
-   if(w.tt>.55){w.state=2;if(v&&v.dead<=0){twSpikes(v.x,v.y);snd(120,.3,'square',.1,-60);g.shake=Math.max(g.shake||0,5);hurt(v,999,w.own,'tripwire')}else twSpikes(w.a.x+(w.b.x-w.a.x)/2,w.a.y+(w.b.y-w.a.y)/2);twFree(w);g.tw.splice(i,1)}}}
+   if(w.tt>.55){w.state=2;if(v&&v.dead<=0){twSpikes(v.x,v.y);snd(120,.3,'square',.1,-60);g.shake=Math.max(g.shake||0,5);{if(!g.net||w.own===pl)hurt(v,999,w.own,'tripwire')}}else twSpikes(w.a.x+(w.b.x-w.a.x)/2,w.a.y+(w.b.y-w.a.y)/2);if(g.net&&w.own===pl)g.net.c.send('e',{k:'twx',i:w.id});twFree(w);g.tw.splice(i,1)}}}
  for(let i=g.tsp.length-1;i>=0;i--){const s=g.tsp[i];s.t+=dt;const u=s.t<.15?s.t/.15:s.t<2.2?1:Math.max(0,1-(s.t-2.2)/.5);s.m.children.forEach(c=>{c.scale.y=Math.max(.001,u*c.userData.h);c.position.y=.75*c.userData.h*u});if(s.t>2.7){MAPG.remove(s.m);g.tsp.splice(i,1)}}}
 
 // ---- doctor pack: poison syringe stab / self heal ----
@@ -1157,6 +1156,9 @@ function netEv(from,d){const g=G;if(!g||!g.net||!d)return;const p=g.net.rem[from
  else if(d.k==='ebp'&&p&&isFinite(+d.x)&&isFinite(+d.y)){g.eb.push({key:p.net+'_'+d.i,x:+d.x,y:+d.y,own:p,t0:g.t});if(g.eb.length>60)g.eb.shift()}
  else if(d.k==='fl'&&p&&isFinite(+d.a)){p.fl=1;p.ping=1.5;flPart(p,+d.a,clamp(+d.v||0,-2,2));if(dist(p.x,p.y,pl.x,pl.y)<600&&Math.random()<.4)snd(80+Math.random()*30,.1,'sawtooth',.05,-20)}
  else if(d.k==='cu'&&p){p.psn=null;p.hot={t:1.2,a:0}}
+ else if(d.k==='twp'&&p&&[d.ax,d.ay,d.bx,d.by].every(x=>isFinite(+x))){const A={x:+d.ax,y:+d.ay},B={x:+d.bx,y:+d.by};if(dist(A.x,A.y,B.x,B.y)<=800){g.tw.push({a:A,b:B,own:p,team:p.team,t0:g.t,state:0,id:+d.i});let n=0;for(let i=g.tw.length-1;i>=0;i--)if(g.tw[i].own===p&&++n>4){const o=g.tw.splice(i,1)[0];twFree(o)}snd(520,.1,'triangle',.04,200)}}
+ else if(d.k==='twt'&&p){const w=g.tw.find(q=>q.own===p&&q.id===+d.i);const v=d.v===g.net.c.id?pl:g.net.rem[d.v];if(w&&v&&w.state===0){w.state=1;w.v=v;w.tt=0;if(v===pl){pl.zapS=1.3;g.banner={t:2,txt:'YOU TRIPPED A WIRE!'};g.shake=Math.max(g.shake||0,4)}snd(200,.2,'sawtooth',.08,-120)}}
+ else if(d.k==='twx'&&p){const i=g.tw.findIndex(q=>q.own===p&&q.id===+d.i);if(i>=0){const w=g.tw[i];twSpikes(w.v?w.v.x:(w.a.x+w.b.x)/2,w.v?w.v.y:(w.a.y+w.b.y)/2);twFree(w);g.tw.splice(i,1)}}
  else if(d.k==='ebx'){g.eb=g.eb.filter(b=>b.key!==String(d.key))}
  else if(d.k==='zb'&&p&&Array.isArray(d.z)){const list=d.z.slice(0,40),seen=new Set();
   for(const e of list){if(!Array.isArray(e))continue;const id=+e[0],x=+e[1],y=+e[2];if(!isFinite(id)||!isFinite(x)||!isFinite(y))continue;seen.add(id);let z=g.zb.find(q=>q.rem&&q.own===p&&q.id===id);const st=+e[5]|0;
@@ -1206,7 +1208,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v435';
+const BUILD='v436';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
