@@ -8,7 +8,7 @@ export class OpsRoom {
   async fetch(req) {
     const u = new URL(req.url), name = u.searchParams.get('room') || '';
     this.room = name;
-    const cap = name.startsWith('sq-') ? 4 : 10;
+    const cap = name.startsWith('sq-') ? 4 : name.startsWith('mfp') ? 30 : name.startsWith('mf-') ? 40 : 10;   // Make Friends: public rooms mfp1-20 (30 players each), private rooms mf-CODE (40)
     if (req.headers.get('Upgrade') !== 'websocket') return new Response(JSON.stringify({ n: this.peers.size, cap, mode: this.cfg ? this.cfg.mode : null, map: this.cfg ? this.cfg.map : null }), { headers: { 'content-type': 'application/json' } });
     const uname = str(u.searchParams.get('u'), 14), uid = str(u.searchParams.get('i'), 20);
     for (const [pid, q] of this.peers) if (q.uid === uid) { try { q.ws.send(JSON.stringify({ t: 'kick', msg: 'Joined from another tab' })); q.ws.close(); } catch (e) {} this.drop(pid); }

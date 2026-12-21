@@ -228,7 +228,7 @@ export default {
     }
 
     if (u.pathname === '/ops/servers') {   // Void Ops Arena: how many players are on each public server
-      const ids = []; for (let i = 1; i <= 8; i++) ids.push('srv' + i);
+      const ids = [], mf = u.searchParams.get('p') === 'mf'; for (let i = 1; i <= (mf ? 20 : 8); i++) ids.push((mf ? 'mfp' : 'srv') + i);
       const out = await Promise.all(ids.map(async n => {
         try { const r = await env.OPS.get(env.OPS.idFromName(n)).fetch('https://ops/?room=' + n); return Object.assign({ id: n }, await r.json()); } catch (e) { return { id: n, n: 0, cap: 10 }; }
       }));
@@ -238,7 +238,7 @@ export default {
       const origin = req.headers.get('Origin');
       if (origin !== SITE && origin !== 'https://www.hpdvoid.com' && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
       const room = decodeURIComponent(u.pathname.slice(5));
-      if (!/^((tdm|ffa|gg|sur|sv)[1-4]|srv[1-8]|spr[1-7]|sq-[A-Z2-9]{4,5})$/.test(room)) return new Response('Bad room', { status: 400 });
+      if (!/^((tdm|ffa|gg|sur|sv)[1-4]|srv[1-8]|spr[1-7]|mfp([1-9]|1[0-9]|20)|mf-[A-Z2-9]{5}|sq-[A-Z2-9]{4,5})$/.test(room)) return new Response('Bad room', { status: 400 });
       const t = await readToken(env, { headers: { get: () => 'Bearer ' + (u.searchParams.get('t') || '') } });
       if (!t) return new Response('Sign in first', { status: 401 });
       { const bn = await activeBan(env, t.id); if (bn) return new Response('Banned', { status: 403 }); }
@@ -1429,7 +1429,7 @@ export default {
         }
         if (P === '/friends/invite') {
           const game = String(b.game || ''), code = String(b.code || '').toUpperCase();
-          if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-brawl-2', 'void-soccer', 'void-ops-arena'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
+          if (!['hide-and-seek', 'void-adventure', 'void-brawl', 'void-brawl-universe', 'void-brawl-universe-hd', 'void-brawl-2', 'void-soccer', 'void-ops-arena', 'make-friends'].includes(game)) return json({ error: 'That game has no online rooms.' }, 400);
           if (!/^[A-Z2-9]{4,5}$/.test(code)) return json({ error: 'Bad room code.' }, 400);
           { const bn = await activeBan(env, t.id); if (bn) return json({ error: 'You are banned.', banned: true }, 403); }
           if (!(await areFriends(t.id, other.id))) {   // squads can invite anyone by username, unless they refuse strangers
