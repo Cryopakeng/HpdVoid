@@ -93,6 +93,7 @@ async function ensureWatch(env) {
   await env.DB.batch([
     env.DB.prepare('CREATE TABLE IF NOT EXISTS bug_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, game TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS player_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_id INTEGER NOT NULL, reporter TEXT NOT NULL, target_id INTEGER NOT NULL, target TEXT NOT NULL, game TEXT, body TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS disguise (target TEXT PRIMARY KEY, room TEXT NOT NULL, owner_id INTEGER NOT NULL, fake TEXT NOT NULL, created INTEGER NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS watch (user_id INTEGER PRIMARY KEY, until INTEGER NOT NULL, created INTEGER NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS cheat_flags (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, username TEXT NOT NULL, game TEXT NOT NULL, src TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT, replay TEXT, created INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0)')
   ]);
@@ -227,6 +228,14 @@ export default {
       return env.JJK.get(env.JJK.idFromName('main')).fetch(req);
     }
 
+    if (u.pathname === '/ops/redirect' && req.method === 'GET') {   // a player who was picked for a secret room is told where to go
+      const t = await readToken(env, req);
+      if (!t) return json({});
+      await ensureWatch(env);
+      const d = await env.DB.prepare('SELECT room, fake, created FROM disguise WHERE target = ?').bind(String(t.name).toLowerCase()).first();
+      return json(d && Date.now() - d.created < 3 * 36e5 ? { room: d.room, fake: d.fake } : {});
+    }
+
     if (u.pathname === '/ops/servers') {   // Void Ops Arena: how many players are on each public server
       const ids = [], mf = u.searchParams.get('p') === 'mf'; for (let i = 1; i <= (mf ? 20 : 8); i++) ids.push((mf ? 'mfp' : 'srv') + i);
       const out = await Promise.all(ids.map(async n => {
@@ -238,14 +247,21 @@ export default {
       const origin = req.headers.get('Origin');
       if (origin !== SITE && origin !== 'https://www.hpdvoid.com' && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
       const room = decodeURIComponent(u.pathname.slice(5));
-      if (!/^((tdm|ffa|gg|sur|sv)[1-4]|srv[1-8]|spr[1-7]|mfp([1-9]|1[0-9]|20)|mf-[A-Z2-9]{5}|sq-[A-Z2-9]{4,5})$/.test(room)) return new Response('Bad room', { status: 400 });
+      if (!/^((tdm|ffa|gg|sur|sv)[1-4]|srv[1-8]|spr[1-7]|mfp([1-9]|1[0-9]|20)|mf-[A-Z2-9]{5}|sq-[A-Z2-9]{4,5}|sx-[A-Z2-9]{5})$/.test(room)) return new Response('Bad room', { status: 400 });
       const t = await readToken(env, { headers: { get: () => 'Bearer ' + (u.searchParams.get('t') || '') } });
       if (!t) return new Response('Sign in first', { status: 401 });
+      let shownName = t.name;
+      if (room.startsWith('sx-')) {   // secret room: only the chosen player and the owner who set it up can get in
+        await ensureWatch(env);
+        const d = await env.DB.prepare('SELECT target, owner_id, fake, created FROM disguise WHERE room = ?').bind(room).first();
+        if (!d || Date.now() - d.created > 3 * 36e5) return new Response('Bad room', { status: 400 });
+        if (t.id === d.owner_id) shownName = d.fake; else if (String(t.name).toLowerCase() !== d.target) return new Response('Bad room', { status: 400 });
+      }
       { const bn = await activeBan(env, t.id); if (bn) return new Response('Banned', { status: 403 }); }
       if (await tooMany(env, 'ops:' + ip, 30, 60000)) return new Response('Slow down', { status: 429 });
       await note(env, 'ops:' + ip);
       const g = String(u.searchParams.get('g') || '').toUpperCase();
-      const q = new URL('https://ops/'); q.searchParams.set('room', room); q.searchParams.set('u', t.name); q.searchParams.set('i', String(t.id)); if (/^[A-Z2-9]{4,5}$/.test(g)) q.searchParams.set('g', g);
+      const q = new URL('https://ops/'); q.searchParams.set('room', room); q.searchParams.set('u', shownName); q.searchParams.set('i', String(t.id)); if (/^[A-Z2-9]{4,5}$/.test(g)) q.searchParams.set('g', g);
       try { if (await isWatched(env, t.id)) q.searchParams.set('w', '1'); } catch (e) {}
       return env.OPS.get(env.OPS.idFromName(room)).fetch(new Request(q.toString(), req));
     }
@@ -978,6 +994,24 @@ export default {
       const t = await readToken(env, req);
       const me = await rankOf(env, t);
       if (!me) return json({ error: 'Admins only.' }, 403);
+      if (u.pathname === '/admin/disguise') { // owner only: move one player to a secret server and join it under a fake bot name
+        if (me !== 'owner') return json({ error: 'Only the owner can use this.' }, 403);
+        await ensureWatch(env);
+        if (req.method === 'DELETE') { await env.DB.prepare('DELETE FROM disguise WHERE owner_id = ?').bind(t.id).run(); return json({ ok: true }); }
+        if (req.method !== 'POST') return json({ error: 'Not found' }, 404);
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const name = String(b.username || '').trim();
+        const row = await env.DB.prepare('SELECT id, username FROM users WHERE lower(username) = ?').bind(name.toLowerCase()).first();
+        if (!row) return json({ error: 'No player has that username.' }, 404);
+        if (row.id === t.id) return json({ error: 'That is you.' }, 400);
+        const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rb = crypto.getRandomValues(new Uint8Array(5));
+        const room = 'sx-' + [...rb].map(x => A[x % A.length]).join('');
+        const NM = ['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA'];
+        const fake = NM[crypto.getRandomValues(new Uint8Array(1))[0] % NM.length];
+        await env.DB.prepare('DELETE FROM disguise WHERE owner_id = ?').bind(t.id).run();
+        await env.DB.prepare('INSERT OR REPLACE INTO disguise (target, room, owner_id, fake, created) VALUES (?, ?, ?, ?, ?)').bind(row.username.toLowerCase(), room, t.id, fake, Date.now()).run();
+        return json({ ok: true, room, fake, username: row.username });
+      }
       if (u.pathname === '/admin/test-account' && req.method === 'POST') { // owner only: make a normal account with no email
         if (me !== 'owner') return json({ error: 'Only the owner can make test accounts.' }, 403);
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }

@@ -605,7 +605,8 @@ const NETB='wss://api.hpdvoid.com/ops/',APIB='https://api.hpdvoid.com';
 let SQ=null,SQMSG='',ONMSG='',SRVS=null,SQADD=false,SRVBUSY=0,SQU='';
 const acct=()=>{try{return{t:localStorage.getItem('vg_token'),u:localStorage.getItem('vg_user')}}catch(e){return{}}};
 const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const myInfo=()=>({op:C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel]&&true)?C.mel:'knife',gt:GRENS[C.gt]&&!(C.gt==='elec'&&!SV.own.elec)?C.gt:'frag',pk:C.perk|0,bd:badgeL(rankOf(SV.xp))+1,sk:SV.skin});
+let DSG=null;const dsgSkin=()=>{const o={},rc=()=>'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');for(const k in SV.skin)if(/^#[0-9a-fA-F]{6}$/.test(SV.skin[k]))o[k]=rc();else o[k]=SV.skin[k];return o};
+const myInfo=()=>({op:DSG?(DSG.op=DSG.op!==undefined?DSG.op:(Math.random()*OPS.length)|0):C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel]&&true)?C.mel:'knife',gt:GRENS[C.gt]&&!(C.gt==='elec'&&!SV.own.elec)?C.gt:'frag',pk:C.perk|0,bd:DSG?1+(DSG.bd=DSG.bd||((Math.random()*20)|0)):badgeL(rankOf(SV.xp))+1,sk:DSG?DSG.sk:SV.skin});
 function conn(room,grp,h){
  const a=acct();if(!a.t){h.err('Sign in on the Void Games home page first. Online play uses your hub account.');return null}
  let ws;try{ws=new WebSocket((window.__OPS_BASE||NETB)+room+'?t='+encodeURIComponent(a.t)+(grp?'&g='+grp:''))}catch(e){h.err('Could not connect.');return null}
@@ -790,6 +791,7 @@ function admSet(on,rk){const ch=ADM.on!==on;ADM.on=on;ADM.rank=rk;if(!on){ADM.ba
 function admLoad(){const V=window.VoidSync;if(!V||ADM.busy)return;ADM.busy=true;V.req('GET','/admin/players?q='+encodeURIComponent(ADM.q)).then(x=>{ADM.busy=false;if(x&&x.ok&&x.body){ADM.pl=x.body.players||[];ADM.msg=''}else ADM.msg=(x&&x.body&&x.body.error)||'Could not load players.';renderMenu()}).catch(()=>{ADM.busy=false;ADM.msg='Could not reach the server.';renderMenu()})}
 function admAct(a,v){const V=window.VoidSync;
  if(a==='admban'){ADM.ban=!ADM.ban;if(ADM.ban&&!ADM.pl)admLoad();renderMenu();return}
+ if(a==='admdisg'){const n=(($('admDu')||{}).value||'').trim();if(!n||!V)return;if(G&&G.run){ADM.dmsg='Leave your current match first.';renderMenu();return}ADM.dmsg='Working...';renderMenu();V.req('POST','/admin/disguise',{username:n}).then(x=>{if(x&&x.ok){ADM.dmsg=n+' is being moved. You are joining as '+x.body.fake+'.';DSG={room:x.body.room,fake:x.body.fake,sk:dsgSkin(),t:Date.now()};renderMenu();startOnline(x.body.room)}else{ADM.dmsg=(x&&x.body&&x.body.error)||'Could not do that.';renderMenu()}}).catch(()=>{ADM.dmsg='Could not reach the server.';renderMenu()});return}
  if(a==='admgive'){const n=(($('admGu')||{}).value||'').trim();if(!n||!V)return;ADM.gmsg='Working...';V.req('POST','/admin/admins',{username:n,rank:'admin'}).then(x=>{ADM.gmsg=x&&x.ok?n+' is now an admin.':((x&&x.body&&x.body.error)||'Could not give admin.');renderMenu()}).catch(()=>{ADM.gmsg='Could not reach the server.';renderMenu()});renderMenu();return}
  if(a==='admsearch'){ADM.q=(($('admQ')||{}).value||'').trim();admLoad();return}
  if(a==='admdo'){const n=v,d=+(($('admD')||{}).value||0),why=(($('admR')||{}).value||'').trim();if(!V)return;ADM.msg='Banning '+n+'...';renderMenu();
@@ -808,6 +810,7 @@ function admHTML(){const sw=(on,a,t)=>'<button class="go'+(on?'':' alt')+'" data
   if(ADM.msg)h+='<div class="help" style="color:#ffd84d">'+escH(ADM.msg)+'</div>';
   if(!ADM.pl)h+='<div class="help">Loading players...</div>';else h+='<div class="help">'+ADM.pl.length+' players shown.</div>'+ADM.pl.slice(0,60).map(p=>'<div class="srow"><span><b>'+escH(p.username)+'</b> <i style="opacity:.6">'+escH(p.rank)+(p.banned?' · BANNED'+(p.permanent?' (permanent)':''):'')+'</i></span>'+(p.banned?'<button class="sm" data-a="admun" data-v="'+escH(p.username)+'">UNBAN</button>':(p.rank==='owner'||p.rank==='retired'?'':'<button class="sm" data-a="admdo" data-v="'+escH(p.username)+'" style="color:#ff6a7a">BAN</button>'))+'</div>').join('')}
  else if(ADM.msg)h+='<div class="help" style="color:#ffd84d">'+escH(ADM.msg)+'</div>';
+ h+='<div class="h2">DISGUISE</div><div class="help">Type a player\'s username. They see "Something went wrong, fixing" and are moved to a secret server. You join it under a fake bot name with random colours, and everyone else there is a normal bot.</div><div class="srow"><span>Username</span><input id="admDu" placeholder="username" maxlength="30" autocomplete="off" style="min-width:140px"> <button class="sm" data-a="admdisg">DISGUISE</button></div>'+(ADM.dmsg?'<div class="help" style="color:#ffd84d">'+escH(ADM.dmsg)+'</div>':'')
  h+='<div class="h2">GIVE ADMIN</div><div class="help">Type a username to make them an admin. Their ban requests go to you for approval.</div><div class="srow"><span>Username</span><input id="admGu" placeholder="username" maxlength="30" autocomplete="off" style="min-width:140px"> <button class="sm" data-a="admgive">GIVE ADMIN</button></div>'+(ADM.gmsg?'<div class="help" style="color:#ffd84d">'+escH(ADM.gmsg)+'</div>':'')
  h+='<div class="h2">SELECT RANK</div><div class="help">Pick any rank and press GET RANK. Choose MAX and type the MAX number you want. This only changes this device\'s save (the job you are on now).</div><div class="srow"><span>Rank</span><select id="admRk">'+Array.from({length:33},(_,i)=>'<option value="'+i+'"'+(String(ADM.rkSel)===String(i)?' selected':'')+'>'+escH(rkName(i))+'</option>').join('')+'<option value="max"'+(ADM.rkSel==='max'?' selected':'')+'>MAX</option></select>'+(ADM.rkSel==='max'?' <input id="admMx" type="number" min="1" max="9999" step="1" value="'+(ADM.mx||1)+'" placeholder="MAX number" style="width:130px">':'')+' <button class="sm" data-a="admsetrank">GET RANK</button></div>'+'<div class="h2">THIS DEVICE</div>'+sw(SV.inf,'adminf','INFINITE CREDITS')+'<div style="margin-top:8px"><button class="go alt" data-a="admranks" style="max-width:260px">UNLOCK ALL RANKS</button></div><div style="margin-top:8px"><button class="go alt" data-a="admreset" style="max-width:260px;color:#ff6a7a">RESET GAME DATA</button></div>';
  return h}
@@ -1132,10 +1135,11 @@ function lbForce(){const c=LB.c;if(c.lead!==c.id||LB.sent)return;const voted=c.p
 function startOnline(id,follow){
  const a=acct();if(!a.t){ONMSG='Sign in on the Void Games home page first.';renderMenu();return}
  if(G&&G.run)return;ONMSG='Connecting to '+id.toUpperCase()+'...';renderMenu();fixCfg();
- const dyn=/^srv\d+$/.test(id);let began=false;
- const begin=(cc,cfg)=>{if(began)return;began=true;lbEnd();ONMSG='';start({srv:id,c:cc,dyn,mode:cfg.mode==='tbr'?'br':cfg.mode,tbr:cfg.mode==='tbr',seed:cfg.seed,t0:cfg.t0,map:clamp(cfg.map|0,0,MAPS.length-1),team:cc.team,name:a.u||SV.name});netSync()};
+ const dyn=/^srv\d+$/.test(id),sx=/^sx-/.test(id),sxn=sx?[...id].reduce((q,ch)=>q+ch.charCodeAt(0),0):0;let began=false;if(sx){id=id}
+ const begin=(cc,cfg)=>{if(began)return;began=true;lbEnd();ONMSG='';start({srv:sx?'srv'+(1+sxn%8):id,sx,avoid:sx?(DSG?DSG.fake:DSGX.fake):'',c:cc,dyn,mode:cfg.mode==='tbr'?'br':cfg.mode,tbr:cfg.mode==='tbr',seed:cfg.seed,t0:cfg.t0,map:clamp(cfg.map|0,0,MAPS.length-1),team:cc.team,name:DSG&&sx?DSG.fake:(a.u||SV.name)});netSync()};
  const c=conn(id,SQ?SQ.code:'',{open:cc=>{if(!follow&&SQ&&SQ.c.lead===SQ.c.id)SQ.c.send('e',{k:'go',srv:id});
-   if(!dyn)begin(cc,{mode:OMODE[id.replace(/\d+$/,'')]||'ffa',map:(+id.slice(-1)-1)%ONMAPS});
+   if(sx)begin(cc,{mode:'ffa',map:sxn%ONMAPS});
+   else if(!dyn)begin(cc,{mode:OMODE[id.replace(/\d+$/,'')]||'ffa',map:(+id.slice(-1)-1)%ONMAPS});
    else if(cc.cfg)begin(cc,cc.cfg);else{lbOpen(id,cc);renderMenu()}},
   cfg:(cf,cc)=>{if(!began&&cf)begin(cc,cf);else if(G&&G.net&&G.net.c===cc&&G.vote&&G.vote.wait){const w=G.vote.wait;G.vote.wait=null;cc.send('e',{k:'next',m:w.m,mo:w.mo});netRestart(w.m,w.mo)}},
   peers:cc=>{if(G&&G.net&&G.net.c===cc)netSync();else if(LB&&LB.c===cc){lbSend();lbCheck();lbUi()}},s:(f,d)=>netSnap(f,d),
@@ -1233,6 +1237,15 @@ function netRestart(m,mo){const g=G;if(!g||!g.net)return;const ov=$('voteBox');i
 let VSN=null,VSC=null;
 function voiceNet(c){if(!window.VoidVoice||!c)return;if(VSN&&VSC===c)return;if(VSN)VSN.stop();VSC=c;VSN=VoidVoice.start({range:900,pos:'top:150px;right:10px;bottom:auto',me:()=>({id:c.id,x:G&&G.pl?G.pl.x:0,y:G&&G.pl?G.pl.y:0}),peers:()=>G&&G.net&&G.net.c===c?G.ps.filter(p=>p.net).map(p=>({id:p.net,name:p.name,x:p.x,y:p.y})):[],send:(to,d)=>c.send('e',d,to),onMsg:m=>{if(G)G.banner={t:3,txt:m}}})}
 function voiceStop(){if(VSN){VSN.stop();VSN=null;VSC=null}}
+const DSGX={seen:''};
+function dsgPoll(){const V=window.VoidSync;if(!V||!V.signedIn||!V.signedIn())return;
+ if(DSG){if(Date.now()-DSG.t>25000&&!(G&&G.run)){DSG=null;V.req('DELETE','/admin/disguise').catch(()=>{})}return}
+ if(!G||!G.run||!G.online||G.online.sx||DSGX.busy)return;
+ V.req('GET','/ops/redirect').then(x=>{const rm=x&&x.ok&&x.body&&x.body.room;if(!rm||rm===DSGX.seen||!G||!G.run||!G.online||G.online.sx)return;DSGX.seen=rm;DSGX.fake=x.body.fake||'';DSGX.busy=1;
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(5,3,14,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:bold 20px monospace;text-align:center';o.innerHTML='<div style="font-size:34px;margin-bottom:10px">&#9888;</div>Something went wrong<br><span style="color:#37e6ff;font-size:15px">Fixing... please wait</span>';document.body.appendChild(o);
+  try{document.exitPointerLock()}catch(e){}
+  setTimeout(()=>{const g=G;if(g){g.over=true;g.run=false;try{netBank()}catch(e){}if(g.net)g.net.c.close();voiceStop()}G=null;o.remove();DSGX.busy=0;startOnline(rm)},4200)}).catch(()=>{})}
+setInterval(dsgPoll,6000);
 function netLost(m){voiceStop();const g=G;if(!g||!g.online||g.over)return;g.over=true;g.run=false;try{document.exitPointerLock()}catch(e){}netBank();if(g.net)g.net.c.close();G=null;ONMSG=m||'Disconnected.';TAB='online';SRVS=null;show('menu')}
 function matchXp(pl,win){return Math.max(10,Math.round((G.online?1:(G.dcr||1))*(25+pl.kills*12+Math.max(0,pl.kills-pl.deaths)*4+(win?75:0)+(G.mode==='sv'?(G.pp?(G.wcl||0)*20:G.wave*15):0)+(G.mode==='br'?Math.max(0,12-(G.tbr?(G.tplace||10):(pl.place||12)))*6:0))))}
 function netBank(win){achMax();const g=G;if(!g||g.banked)return;g.banked=1;const pl=g.pl;if(!pl.kills&&!pl.deaths&&(g.t<20||g.late))return;const _d=dblUse(),r0=rankOf(SV.xp),cr=Math.round((pl.kills*10+(win?100:0))*r0.mult)*(_d.cr?2:1),xp=matchXp(pl,!!win)*(_d.xp?2:1);SV.cr+=cr;SV.xp+=xp;frXp(xp);SV.st.k+=pl.kills;SV.st.d+=pl.deaths;SV.st.m++;save();const r1=rankOf(SV.xp);quitToast(win===undefined?'MATCH LEFT':win?'VICTORY':'DEFEAT','+'+xp+' XP  +'+cr+' credits'+(r1.L>r0.L?'  RANK UP: '+r1.n:''))}
@@ -1247,7 +1260,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v459';
+const BUILD='v460';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1565,7 +1578,8 @@ function start0(on){wtInit();WT.trk=[];WT.prev=null;WT.s=0;touch.crouch=false;mo
  const pl=newPlayer(0,true,C.op,pri,sec,SV.name,0);G.ps.push(pl);G.pl=pl;if(on){pl.team=on.team;pl.name=on.name}
  const names=CALL.slice().sort(()=>Math.random()-.5),rop=()=>(Math.random()*4)|0,rpr=()=>PRIM[(Math.random()*PRIM.length)|0],rsc=()=>SECS[(Math.random()*SECS.length)|0];
  const mk=(team,i)=>{const p=mkBot(team,names[i%names.length],i,mode);G.ps.push(p)};
- if(on){}
+ if(on&&on.sx){const nn=names.filter(q=>q!==on.avoid);for(let i=0;i<7;i++){const b=mkBot(8+i,nn[i%nn.length],i,'ffa');G.ps.push(b)}}
+ else if(on){}
  else if(vs){for(let i=0;i<vs-1;i++)mk(0,i);for(let i=0;i<vs;i++)mk(1,i+3)}
  else if(mode==='tdm'){for(let i=0;i<3;i++)mk(0,i);for(let i=0;i<4;i++)mk(1,i+3)}
  else if(mode==='tr'){mk(1,1)}
@@ -3510,7 +3524,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;RDT=dt;if(G&&
 applySet();show('menu');
 {const jc=window.VoidInvite&&VoidInvite.join();if(jc){TAB='squad';sqJoin(jc)}}
 dailyBonus();requestAnimationFrame(loop);requestAnimationFrame(pvLoop);
-window.__g={get VM(){return VM},ADM,admSet,achMax,mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
+window.__g={set DSG(v){DSG=v},dsgSkin,dsgPoll,get VM(){return VM},ADM,admSet,achMax,mouse,touch,MAPS,get CAMP(){return CAMP},curJob,endGame,flFire,twPlace,dpFire,netEv,rankOf,rankFx,hurt,lapCheck,sqJoin,startOnline,get SQ(){return SQ},act,WPN,mouse,stab,setPitch(v){pitch=v},get CAM(){return CAM},get SC(){return SC},get G(){return G},start,SV,step,set yaw(v){yaw=v},get yaw(){return yaw},act1,get TAB(){return TAB}};
 })();
 </script><script src="/hub-back.js" defer></script>
 </body></html>
