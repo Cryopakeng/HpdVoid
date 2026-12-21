@@ -103,7 +103,7 @@ function main(msg){leave(true);scr('main');const a=acct();$('who').innerHTML=a.u
 // ---------- chat ----------
 function logLine(name,text,sys){const d=document.createElement('div');if(sys){d.className='sys';d.textContent=text}else{const b=document.createElement('b');b.textContent=name+': ';d.appendChild(b);d.appendChild(document.createTextNode(text))}const L=$('log');L.appendChild(d);while(L.children.length>60)L.firstChild.remove();L.scrollTop=L.scrollHeight;if(!chatOpen){d.dataset.t=performance.now();setTimeout(()=>{if(!chatOpen&&d.parentNode)d.style.display='none'},9000)}}
 let chatOpen=false,lastSay=0;
-function openChat(on){chatOpen=on;$('cin').style.display=on?'flex':'none';$('log').classList.toggle('open',on);if(on){[].forEach.call($('log').children,d=>d.style.display='');$('cmsg').focus()}else{$('cmsg').blur()}}
+function openChat(on){chatOpen=on;if(on&&document.pointerLockElement)document.exitPointerLock();$('cin').style.display=on?'flex':'none';$('log').classList.toggle('open',on);if(on){[].forEach.call($('log').children,d=>d.style.display='');$('cmsg').focus()}else{$('cmsg').blur()}}
 function say(){const t=$('cmsg').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,100);if(!t||!NET)return;const n=performance.now();if(n-lastSay<800)return;lastSay=n;$('cmsg').value='';NET.send('e',{k:'c',m:t});logLine(acct().u,t);setBubble(ME,t)}
 $('bChat').onclick=()=>openChat(!chatOpen);$('cgo').onclick=say;
 $('cmsg').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')say();if(e.key==='Escape')openChat(false)});
@@ -139,7 +139,7 @@ function enter(rm,msgEl,tries){const a=acct();if(!a.t){scr('gate');return}if(msg
   else if(m.t==='e'&&m.d&&m.d.k==='c'){const q=n.peers[m.from],t=String(m.d.m||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,100);if(q&&t){logLine(q.name,t);if(q.mesh)setBubble(q,t)}}
   else if(m.t==='kick'){main(m.msg||'Disconnected')}};
  ws.onclose=()=>{if(NET===n){if(!n.ok){NET=null;if(tries&&tries.length){const nx=tries.shift();enter(nx.rm,msgEl,tries)}else{(msgEl||$('mmsg')).textContent='Could not join (the server is full, or your sign-in expired).'}}else main('Disconnected from the server.')}};ws.onerror=()=>{}}
-function begin(rm){scr(null);inGame=true;ME.x=Math.cos(Math.random()*6.283)*14;ME.z=18+Math.random()*8;ME.y=0;rebuildMe();$('top').classList.remove('hide');$('chat').classList.remove('hide');$('log').textContent='';logLine('','Welcome! Press Enter or CHAT to talk. PLAYERS shows who is here.',true);$('room').textContent=rm.label;if(isTouch){$('jb').style.display='flex'}loadFriends()}
+function begin(rm){scr(null);inGame=true;ME.x=Math.cos(Math.random()*6.283)*14;ME.z=18+Math.random()*8;ME.y=0;rebuildMe();$('top').classList.remove('hide');$('chat').classList.remove('hide');$('log').textContent='';logLine('','Welcome! Click the game to turn with the mouse (Esc frees it). Enter or CHAT to talk. PLAYERS shows who is here.',true);$('room').textContent=rm.label;if(isTouch){$('jb').style.display='flex'}loadFriends()}
 function playPublic(){const msg=$('mmsg');msg.textContent='Finding a server...';fetch(APIB+'/ops/servers?p=mf').then(r=>r.json()).then(j=>{const L=(j.servers||[]).filter(s=>(s.n|0)<(s.cap||30)).sort((a,b)=>(b.n|0)-(a.n|0));const c=L.length?L:[{id:'mfp1'}];const tries=c.slice(1,4).map(s=>({rm:roomOf('PUB'+s.id.slice(3))}));const f=c[0];enter(roomOf('PUB'+f.id.slice(3)),msg,tries)}).catch(()=>{enter(roomOf('PUB1'),msg,[])})}
 $('bPlay').onclick=()=>{if(!acct().t){scr('gate');return}playPublic()};
 $('bPriv').onclick=()=>{$('pmsg').textContent='';scr('priv')};$('bBackP').onclick=()=>main();
@@ -159,8 +159,8 @@ $('bVoa').onclick=()=>{SAVE.skin=null;save();custUI();rebuildHero()};
 // ---------- input ----------
 const keys={};addEventListener('keydown',e=>{if(!inGame){return}if(e.key==='Enter'){openChat(true);e.preventDefault();return}if(chatOpen)return;keys[e.code]=1;if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=0});
 let drag=null;const gl=$('gl');
-gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};try{gl.setPointerCapture(e.pointerId)}catch(x){}});
-addEventListener('pointermove',e=>{if(drag&&!tdrag){yaw+=(e.clientX-drag.x)*.006;pitch=Math.max(.05,Math.min(1.2,pitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}}});addEventListener('pointerup',()=>{drag=null});
+gl.addEventListener('pointerdown',e=>{if(!isTouch&&inGame&&!chatOpen&&e.pointerType==='mouse'){try{gl.requestPointerLock()}catch(x){}}drag={x:e.clientX,y:e.clientY};try{gl.setPointerCapture(e.pointerId)}catch(x){}});
+addEventListener('pointermove',e=>{if(document.pointerLockElement===gl){yaw+=e.movementX*.0035;pitch=Math.max(.05,Math.min(1.2,pitch+e.movementY*.0030));return}if(drag&&!tdrag){yaw+=(e.clientX-drag.x)*.006;pitch=Math.max(.05,Math.min(1.2,pitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}}});addEventListener('pointerup',()=>{drag=null});
 let st=null,tdrag=null,jmp=false;const stick=$('stick'),knob=$('knob');
 $('tj').addEventListener('touchstart',e=>{const t=e.changedTouches[0];st={id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0};stick.style.display='block';stick.style.left=(t.clientX-60)+'px';stick.style.top=(t.clientY-60)+'px';e.preventDefault()},{passive:false});
 $('tj').addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(st&&t.identifier===st.id){let dx=t.clientX-st.x,dy=t.clientY-st.y;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l}st.dx=dx/m;st.dy=dy/m;knob.style.left=(40+dx)+'px';knob.style.top=(40+dy)+'px'}e.preventDefault()},{passive:false});
