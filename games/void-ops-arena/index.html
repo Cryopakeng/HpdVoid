@@ -1203,7 +1203,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v416';
+const BUILD='v417';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2133,7 +2133,7 @@ const HPW={
  heal:{n:'Healing Aura',ic:'💚',cd:15,pr:350,d:'Heal about 90 HP over 4 seconds.'},
  freeze:{n:'Time Freeze',ic:'❄',cd:30,pr:900,d:'Every enemy freezes in place for 3.5 seconds.'},
  fire:{n:'Fireball',ic:'🔥',cd:7,pr:700,d:'Hurl a fireball that explodes on the first enemy or wall it meets.'}};
-const CAMOS=[['Default',0,null],['Desert',25,'#c8a468'],['Woodland',75,'#4a6a3a'],['Gold',150,'#ffd84d'],['Void',300,'#b36bff'],['Ocean Wave',200,'#2a7fc2','navy'],['Sky Ace',200,'#7ad8ff','af']],ATTS={sil:['Suppressor',50,'Quiet shots, hard to spot on radar, -8% damage'],grip:['Steady Grip',100,'35% less spread'],optic:['Optic Sight',150,'Much steadier when aiming']},MATTS={edge:['Honed Edge',30,'+15% melee damage'],lunge:['Lunge Grip',60,'+20% reach'],quick:['Light Handle',100,'Swing 20% faster']},MK=['knife','eknife','sledge','axe'],attOf=k=>MK.includes(k)?MATTS:ATTS;
+const CAMOS=[['Default',0,null],['Desert',25,'#c8a468'],['Woodland',75,'#4a6a3a'],['Gold',150,'#ffd84d'],['Void',300,'#b36bff'],['Ocean Wave',200,'#2a7fc2','navy'],['Sky Ace',200,'#7ad8ff','af']],ATTS={sil:['Suppressor',50,'Quiet shots, hard to spot on radar, -8% damage'],grip:['Steady Grip',100,'35% less spread'],optic:['Optic Sight',150,'Much steadier when aiming']},MATTS={edge:['Honed Edge',30,'+15% melee damage'],lunge:['Lunge Grip',60,'+20% reach'],quick:['Light Handle',100,'Swing 20% faster']},MK=['knife','eknife','sledge'],attOf=k=>MK.includes(k)?MATTS:ATTS;
 const gcA=k=>{const g=SV.gc[k]||{},n=SV.wk[k]||0,o={};o.camo=g.camo&&CAMOS[g.camo]&&n>=CAMOS[g.camo][1]&&(!CAMOS[g.camo][3]||SV.packs[CAMOS[g.camo][3]])?g.camo:0;const AT=attOf(k);for(const a in AT)o[a]=!!g[a]&&n>=AT[a][1];return o};
 (function(){try{if(SV.wkm)return;SV.wkm=1;const tk=(SV.st&&SV.st.k)|0;if(tk<1)return;for(const k in SV.own){if(!SV.own[k]||!WPN[k]||WPN[k].melee)continue;const v=(k===C.pri||k===C.sec)?tk:Math.floor(tk*.25);if(v>(SV.wk[k]||0))SV.wk[k]=v}save()}catch(e){}})();
 function wkKill(k){if(!WPN[k]||(WPN[k].melee&&!MK.includes(k)))return;const o=SV.wk[k]||0,n=SV.wk[k]=o+1;CAMOS.forEach((c,i)=>{if(c[1]&&n===c[1]&&(!c[3]||SV.packs[c[3]]))quitToast('CAMO UNLOCKED',WPN[k].n+': '+c[0])});{const AT=attOf(k);for(const a in AT)if(n===AT[a][1])quitToast('ATTACHMENT UNLOCKED',WPN[k].n+': '+AT[a][0])}}
