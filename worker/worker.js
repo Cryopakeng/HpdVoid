@@ -228,7 +228,7 @@ export default {
     }
 
     if (u.pathname === '/ops/servers') {   // Void Ops Arena: how many players are on each public server
-      const ids = []; for (const m of ['tdm', 'ffa', 'gg', 'sur']) for (let i = 1; i <= 4; i++) ids.push(m + i);
+      const ids = []; for (let i = 1; i <= 8; i++) ids.push('srv' + i);
       const out = await Promise.all(ids.map(async n => {
         try { const r = await env.OPS.get(env.OPS.idFromName(n)).fetch('https://ops/?room=' + n); return Object.assign({ id: n }, await r.json()); } catch (e) { return { id: n, n: 0, cap: 10 }; }
       }));
@@ -238,7 +238,7 @@ export default {
       const origin = req.headers.get('Origin');
       if (origin !== SITE && origin !== 'https://www.hpdvoid.com' && !(env.EXTRA_ORIGIN && origin === env.EXTRA_ORIGIN)) return new Response('Forbidden', { status: 403 });
       const room = decodeURIComponent(u.pathname.slice(5));
-      if (!/^((tdm|ffa|gg|sur|sv)[1-4]|spr[1-7]|sq-[A-Z2-9]{4,5})$/.test(room)) return new Response('Bad room', { status: 400 });
+      if (!/^((tdm|ffa|gg|sur|sv)[1-4]|srv[1-8]|spr[1-7]|sq-[A-Z2-9]{4,5})$/.test(room)) return new Response('Bad room', { status: 400 });
       const t = await readToken(env, { headers: { get: () => 'Bearer ' + (u.searchParams.get('t') || '') } });
       if (!t) return new Response('Sign in first', { status: 401 });
       { const bn = await activeBan(env, t.id); if (bn) return new Response('Banned', { status: 403 }); }

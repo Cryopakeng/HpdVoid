@@ -1,14 +1,15 @@
-/* Void Ops Arena online: one Durable Object per room. tdm1-4, ffa1-4, gg1-4, sur1-4 (and legacy sv1-4) are public servers (10 players), "sq-CODE" are squads (4 players).
+/* Void Ops Arena online: one Durable Object per room. srv1-8 are public servers (10 players) with no fixed game mode: the first player picks the mode and map, or everyone votes (old tdm/ffa/gg/sur rooms still work as fixed servers), "sq-CODE" are squads (4 players).
    It is a relay: it hands out ids and team numbers, tells everyone who is here, and forwards each player's snapshots and events.
    The Worker has already proven who the player is (hub login token) before the socket reaches this class. */
 const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
 
 export class OpsRoom {
-  constructor(state, env) { this.env = env; this.peers = new Map(); this.seq = 0; this.groups = new Map(); this.flagAt = new Map(); }
+  constructor(state, env) { this.env = env; this.peers = new Map(); this.seq = 0; this.groups = new Map(); this.flagAt = new Map(); this.cfg = null; this.room = ''; }
   async fetch(req) {
     const u = new URL(req.url), name = u.searchParams.get('room') || '';
+    this.room = name;
     const cap = name.startsWith('sq-') ? 4 : 10;
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response(JSON.stringify({ n: this.peers.size, cap }), { headers: { 'content-type': 'application/json' } });
+    if (req.headers.get('Upgrade') !== 'websocket') return new Response(JSON.stringify({ n: this.peers.size, cap, mode: this.cfg ? this.cfg.mode : null, map: this.cfg ? this.cfg.map : null }), { headers: { 'content-type': 'application/json' } });
     const uname = str(u.searchParams.get('u'), 14), uid = str(u.searchParams.get('i'), 20);
     for (const [pid, q] of this.peers) if (q.uid === uid) { try { q.ws.send(JSON.stringify({ t: 'kick', msg: 'Joined from another tab' })); q.ws.close(); } catch (e) {} this.drop(pid); }
     if (this.peers.size >= cap) return new Response('Room is full', { status: 409 });
@@ -18,17 +19,18 @@ export class OpsRoom {
     const g = str(u.searchParams.get('g'), 8) || id;
     let grp = this.groups.get(g);
     if (!grp) {
-      const mode = name.replace(/[0-9]+$/, '');
+      const mode = this.dyn() ? (this.cfg ? this.cfg.mode : '') : name.replace(/[0-9]+$/, '');
       let t = 0;
       if (mode === 'tdm') { const c = [0, 0]; for (const p of this.peers.values()) if (p.team < 2) c[p.team]++; t = c[1] < c[0] ? 1 : 0; }
-      else if (mode === 'sur') t = 0;
+      else if (mode === 'sur' || mode === 'sv') t = 0;
+      else if (mode === '') t = 0;
       else { const used = new Set([...this.groups.values()].map(x => x.team)); while (used.has(t)) t++; }
       grp = { team: t, n: 0 }; this.groups.set(g, grp);
     }
     grp.n++;
     const peer = { ws: server, uid, name: uname, g, team: grp.team, order: this.seq, info: null, count: 0, win: Date.now(), watch: u.searchParams.get('w') === '1', trk: [], last: null, ev: [] };
     this.peers.set(id, peer);
-    server.send(JSON.stringify({ t: 'hi', id, team: peer.team }));
+    server.send(JSON.stringify({ t: 'hi', id, team: peer.team, cfg: this.cfg }));
     server.addEventListener('message', ev => {
       if (typeof ev.data !== 'string' || ev.data.length > 6000) return;
       const now = Date.now();
@@ -36,6 +38,18 @@ export class OpsRoom {
       if (++peer.count > 70) return;
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (!m || typeof m !== 'object') return;
+      if (m.t === 'cfg' && this.dyn()) {   // the room leader picks (or the vote decides) the game mode and the map
+        const d = m.d || {}, lead = this.lead();
+        if (lead === id && ['tdm', 'ffa', 'gg', 'sv'].includes(d.mode) && Number.isInteger(d.map) && d.map >= 0 && d.map < 64) {
+          const fresh = !this.cfg || this.cfg.mode !== d.mode;
+          this.cfg = { mode: d.mode, map: d.map };
+          if (fresh) this.retea();
+          const out = JSON.stringify({ t: 'cfg', cfg: this.cfg });
+          this.list();
+          for (const q of this.peers.values()) try { q.ws.send(out); } catch (e) {}
+        }
+        return;
+      }
       if (m.t === 'i' && m.d && typeof m.d === 'object' && JSON.stringify(m.d).length < 1500) { peer.info = m.d; this.list(); return; }
       if (m.t === 's' || m.t === 'e') {
         try { this.watcher(id, peer, m, now); } catch (e) {}
@@ -48,6 +62,18 @@ export class OpsRoom {
     server.addEventListener('close', bye); server.addEventListener('error', bye);
     this.list();
     return new Response(null, { status: 101, webSocket: client });
+  }
+  dyn() { return /^srv[0-9]+$/.test(this.room); }
+  lead() { let lead = null, lo = 1e18; for (const [id, p] of this.peers) if (p.order < lo) { lo = p.order; lead = id; } return lead; }
+  /* A new game mode was chosen: deal everyone into teams again. */
+  retea() {
+    const mode = this.cfg && this.cfg.mode, c = [0, 0]; let i = 0;
+    for (const grp of this.groups.values()) {
+      if (mode === 'tdm') { const t = c[1] < c[0] ? 1 : 0; grp.team = t; c[t] += grp.n; }
+      else if (mode === 'sv') grp.team = 0;
+      else grp.team = i++;
+    }
+    for (const p of this.peers.values()) { const g = this.groups.get(p.g); if (g) p.team = g.team; }
   }
   /* The invisible watcher. While anyone in the room is on the watch list, the room keeps the last 30 seconds of every player's position
      (4 samples a second). It never touches the game. If a watched player's snapshots show a teleport or an impossible height, it saves an alert
@@ -85,6 +111,7 @@ export class OpsRoom {
     const p = this.peers.get(id); if (!p) return;
     this.peers.delete(id);
     const grp = this.groups.get(p.g); if (grp && --grp.n <= 0) this.groups.delete(p.g);
+    if (this.peers.size === 0) this.cfg = null;   // an empty server forgets its game mode and map
     this.list();
   }
   list() {
