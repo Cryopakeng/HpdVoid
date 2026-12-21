@@ -564,9 +564,8 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
     <h3 style="margin:14px 0 6px;font-size:16px">Appearance</h3>
     <div id="stTh" role="radiogroup" aria-label="Theme" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" data-m="light">☀ Light</button><button type="button" class="btn ghost" data-m="dark">☾ Dark</button><button type="button" class="btn ghost" data-m="auto">Match my device</button></div>
     <h3 style="margin:14px 0 6px;font-size:16px">Voice chat</h3>
-    <p class="note">Talk to nearby players in online games. Your microphone stays off until you press the key below (or the MIC button) inside a game.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn ghost" id="vcOn"></button><button type="button" class="btn ghost" id="vcKey"></button></div>
-    <p class="note" id="vcMsg" style="min-height:1.2em"></p>
+    <p class="note">Talk to nearby players in online games. Voice chat is off until you turn it on.</p>
+    <div id="vcBox"></div>
     <h3 style="margin:14px 0 6px;font-size:16px">Website tour</h3>
     <button type="button" class="btn ghost" id="stTour">Show me how the website works</button>
     <h3 style="margin:14px 0 6px;font-size:16px">Profile colour</h3>
@@ -1692,15 +1691,36 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
 })();
 </script>
 <script>
-/* ---- settings: voice chat ---- */
+/* ---- settings: voice chat (off by default, 12+ only) ---- */
 (function(){
-  var V=window.VoidVoice,on=document.getElementById('vcOn'),kb=document.getElementById('vcKey'),msg=document.getElementById('vcMsg');if(!V||!on||!kb)return;
-  var cap=false;
-  function paint(){var s=V.settings();on.textContent='Voice chat: '+(s.on?'ON':'OFF');on.style.outline=s.on?'3px solid var(--accent)':'none';kb.textContent=cap?'Press a key... (Esc to cancel)':'Mute / unmute key: '+V.keyName(s.key);kb.disabled=!s.on}
-  on.addEventListener('click',function(){var s=V.settings();V.set({on:!s.on});msg.textContent=s.on?'Voice chat is off. Games will not connect voice and the mic button is hidden.':'Voice chat is on.';paint()});
-  kb.addEventListener('click',function(){cap=true;msg.textContent='';paint()});
-  addEventListener('keydown',function(e){if(!cap)return;e.preventDefault();e.stopPropagation();cap=false;if(e.code!=='Escape'){V.set({key:e.code});msg.textContent='Key set to '+V.keyName(e.code)+'. Games pick it up next time you open them.'}paint()},true);
-  paint();
+  var V=window.VoidVoice,box=document.getElementById('vcBox');if(!V||!box)return;
+  var cap=false,MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function sel(id,opts){var s=el('select');s.id=id;s.style.cssText='padding:8px;border-radius:8px;max-width:130px';opts.forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];s.appendChild(op)});return s}
+  function paint(msg){
+    var st=V.settings();box.textContent='';
+    if(!st.set){
+      box.appendChild(el('p','note','Enter your birthday (month, day and year). You must be 12 or older to use voice chat. Your birthday stays on this device.'));
+      var row=el('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+      var m=sel('vcM',[['','Month']].concat(MN.map(function(n,i){return [String(i+1),n]}))),d=sel('vcD',[['','Day']].concat(Array.apply(null,Array(31)).map(function(_,i){return [String(i+1),String(i+1)]})));
+      var yr=new Date().getFullYear(),y=sel('vcY',[['','Year']].concat(Array.apply(null,Array(100)).map(function(_,i){return [String(yr-i),String(yr-i)]})));
+      var go=el('button','btn','Save birthday');go.type='button';
+      go.onclick=function(){if(!m.value||!d.value||!y.value){paint('Choose your month, day and year.');return}
+        var iso=y.value+'-'+('0'+m.value).slice(-2)+'-'+('0'+d.value).slice(-2),r=V.set({bd:iso});paint(r.ok?'':r.error)};
+      row.appendChild(m);row.appendChild(d);row.appendChild(y);row.appendChild(go);box.appendChild(row);
+    }else if(!st.ok){
+      box.appendChild(el('p','note','Wait till you are 12 to use voice chat. It unlocks on '+st.turns.toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})+'.'));
+    }else{
+      var on=el('button','btn ghost','Voice chat: '+(st.on?'ON':'OFF'));on.type='button';on.style.outline=st.on?'3px solid var(--accent)':'none';
+      on.onclick=function(){V.set({on:!st.on});paint(st.on?'Voice chat is off. The mic button is hidden in games.':'Voice chat is on. Your mic stays off until you press the key or the MIC button in a game.')};
+      var kb=el('button','btn ghost',cap?'Press a key... (Esc to cancel)':'Mute / unmute key: '+V.keyName(st.key));kb.type='button';kb.disabled=!st.on;
+      kb.onclick=function(){cap=true;paint('')};
+      var w=el('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center';w.appendChild(on);w.appendChild(kb);box.appendChild(w);
+    }
+    box.appendChild(el('p','note',msg||''));
+  }
+  addEventListener('keydown',function(e){if(!cap)return;e.preventDefault();e.stopPropagation();cap=false;var m='';if(e.code!=='Escape'){V.set({key:e.code});m='Key set to '+V.keyName(e.code)+'. Games pick it up next time you open them.'}paint(m)},true);
+  paint('');
 })();
 /* ---- settings: theme choice ---- */
 (function(){

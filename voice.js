@@ -7,8 +7,17 @@
   if (window.VoidVoice) return;
   var LS = 'voiceSettings', MU = 'voiceMuted';
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
-  var S = { on: true, key: 'KeyM' };
-  function load() { var o = jget(LS, {}); S.on = o.on !== false; S.key = typeof o.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(o.key) ? o.key : 'KeyM'; }
+  /* Voice chat is OFF by default and needs a birthday that makes the player 12 or older.
+     The birthday stays on this device only (the 'vg_' prefix keeps it out of the cloud save). */
+  var BD = 'vg_voiceBd';
+  function bdGet() { try { var v = localStorage.getItem(BD); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; } catch (e) { return null; } }
+  function ageInfo() {
+    var b = bdGet(); if (!b) return { set: false, ok: false, turns: null };
+    var p = b.split('-').map(Number), t12 = new Date(p[0] + 12, p[1] - 1, p[2]);
+    return { set: true, ok: new Date() >= t12, turns: t12 };
+  }
+  var S = { on: false, want: false, key: 'KeyM' };
+  function load() { var o = jget(LS, {}); S.want = o.on === true; S.on = S.want && ageInfo().ok; S.key = typeof o.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(o.key) ? o.key : 'KeyM'; }
   load();
   var muted = {}; jget(MU, []).forEach(function (n) { muted[String(n).toLowerCase()] = 1; });
   function saveMu() { try { localStorage.setItem(MU, JSON.stringify(Object.keys(muted).slice(0, 200))); } catch (e) {} }
@@ -84,7 +93,7 @@
     }
     s.micOn = function () { return !!s.mic; };
     s.toggle = function () {
-      if (s.dead) return; load(); if (!S.on) { o.onMsg && o.onMsg('Voice chat is turned off in the hub Settings.'); return; }
+      if (s.dead) return; load(); if (!S.on) { var why = ageInfo().ok ? 'Voice chat is off. Turn it on in the hub Settings.' : (ageInfo().set ? 'Voice chat unlocks when you turn 12.' : 'Voice chat is off. Enter your birthday in the hub Settings to use it.'); toast(why); return; }
       if (s.mic) { s.mic.getTracks().forEach(function (t) { t.stop(); }); s.mic = null; s.track = null; s.meAn = null; for (var k in s.VC) if (s.VC[k].snd) s.VC[k].snd.replaceTrack(null).catch(function () {}); paint(); o.onState && o.onState(false); toast('Voice chat muted'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { o.onMsg && o.onMsg('Voice chat is not supported in this browser.'); return; }
       navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
@@ -119,8 +128,20 @@
   });
   window.VoidVoice = {
     start: start,
-    settings: function () { load(); return { on: S.on, key: S.key }; },
-    set: function (p) { load(); if (p && typeof p.on === 'boolean') S.on = p.on; if (p && typeof p.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(p.key)) S.key = p.key; try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} notify(); },
+    settings: function () { load(); var a = ageInfo(); return { on: S.on, want: S.want, key: S.key, bd: bdGet(), set: a.set, ok: a.ok, turns: a.turns }; },
+    set: function (p) {
+      load(); var res = { ok: true };
+      if (p && typeof p.bd === 'string') {
+        var a0 = ageInfo(), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.bd), y = m && +m[1], mo = m && +m[2], d = m && +m[3], dt = m && new Date(y, mo - 1, d);
+        if (a0.set && !a0.ok) res = { ok: false, error: 'You can use voice chat when you turn 12.' };
+        else if (!m || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || y < 1900 || dt > new Date()) res = { ok: false, error: 'That is not a real date. Check the month, day and year.' };
+        else { try { localStorage.setItem(BD, p.bd); } catch (e) {} }
+      }
+      if (p && typeof p.on === 'boolean') S.want = p.on && ageInfo().ok;
+      if (p && typeof p.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(p.key)) S.key = p.key;
+      try { localStorage.setItem(LS, JSON.stringify({ on: S.want, key: S.key })); } catch (e) {}
+      load(); notify(); return res;
+    },
     keyName: keyName,
     isMuted: function (n) { return !!muted[String(n || '').toLowerCase()]; },
     setMuted: function (n, on) { n = String(n || '').toLowerCase(); if (on) muted[n] = 1; else delete muted[n]; saveMu(); },
