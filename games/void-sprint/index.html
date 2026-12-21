@@ -26,6 +26,10 @@ label{font-size:13px;opacity:.85;margin:8px}
 .cols input{width:42px;height:26px;border:0;padding:0;background:none;cursor:pointer}
 #nameRow input[type=text]{font:inherit;background:#12082a;color:#e8e0ff;border:2px solid #2d1f55;border-radius:8px;padding:8px;width:150px}
 #nameRow button{padding:8px 12px;margin:0 0 0 6px}.nmsg{font-size:12px;color:#ffd84d;margin-top:4px}
+.acards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:900px;margin-bottom:10px}
+.ac{width:200px;background:#12082a;border:2px solid #2d1f55;border-radius:10px;padding:10px;text-align:left;font-size:12px}.ac.eq{border-color:#7dff9a;box-shadow:0 0 12px #7dff9a44}.ac.lk{opacity:.8}
+.ac b{display:block;font-size:15px;margin-bottom:4px}.ac .pp{letter-spacing:3px;color:#ffd84d;margin:3px 0}.ac .dd{min-height:48px;opacity:.85;margin:4px 0}
+.ac button{padding:6px 10px;margin:2px 4px 0 0;font-size:12px}
 #hud{position:fixed;left:0;right:0;top:0;z-index:2;display:flex;justify-content:center;gap:18px;padding:10px;pointer-events:none;font-size:15px;text-shadow:0 2px 4px #000}
 #hud div{background:rgba(7,3,20,.55);padding:6px 12px;border-radius:8px}
 #time{font-size:22px;color:#ffd84d}
@@ -50,7 +54,7 @@ label{font-size:13px;opacity:.85;margin:8px}
  <h1>VOID SPRINT</h1>
  <p class="sub">You are super fast. Race across floating courses. Fall off and you go back to your last checkpoint.</p>
  <div class="who" id="who"></div>
- <div><button id="bPlay">PLAY</button><button class="alt" id="bCust">CUSTOMIZE</button></div>
+ <div><button id="bPlay">PLAY</button><button class="alt" id="bCust">CUSTOMIZE</button><button class="alt" id="bAbil">ABILITIES</button></div>
  <p class="sub" id="ctl" style="margin-top:14px">W A S D move · Space jump · R ability · T restart · Mouse look (click the game first) · Esc pause</p>
 </div>
 <div id="menu" class="ov hide">
@@ -59,12 +63,17 @@ label{font-size:13px;opacity:.85;margin:8px}
  <label><input type="checkbox" id="ghostOn" checked> Race my best-run ghost</label>
  <div><button id="go">START RACE</button><button class="alt" id="bBack1">BACK</button></div>
 </div>
+<div id="abil" class="ov hide" style="justify-content:flex-start">
+ <h1 style="font-size:28px">ABILITIES</h1><div class="who" id="crd"></div>
+ <p class="sub" style="margin-bottom:8px">Unlock abilities with credits, then upgrade them up to level 5. Equip one active (press R) and one passive. Earn credits by finishing races.</p>
+ <div class="h2">ACTIVE (press R)</div><div class="acards" id="aAct"></div>
+ <div class="h2">PASSIVE</div><div class="acards" id="aPas"></div>
+ <div><button id="bBack3">DONE</button></div>
+</div>
 <div id="cust" class="ov side hide"><div class="panel">
  <h1 style="font-size:26px">CUSTOMIZE</h1>
  <div class="h2">CALLSIGN</div><div id="nameRow"></div>
  <div class="h2">OUTFIT</div><div class="chips" id="presets"></div>
- <div class="h2">ACTIVE ABILITY (press R)</div><div class="chips" id="acts"></div><div class="nmsg" id="actd" style="color:#bfb2ff"></div>
- <div class="h2">PASSIVE ABILITY</div><div class="chips" id="pass"></div><div class="nmsg" id="passd" style="color:#bfb2ff"></div>
  <div class="h2">COLOURS</div><div class="cols" id="cols"></div>
  <div><button class="alt" id="bReset">RESET</button><button id="bBack2">DONE</button></div>
 </div></div>
@@ -86,6 +95,7 @@ const apiPost=(p,b)=>{const a=acct();if(!a.t)return Promise.reject('Sign in on t
 const SKD={body:'#37e6ff',vest:'#1b3a6b',helm:'#1b1b26',tone:'#d7a47a',pants:'#23233a',gun:'#2b2b36',pack:'#1d1d27',boots:'#0d0d14',gloves:'#15151d',goggles:'#a64ca6',gear:'#1b1b24',maskc:'#09090c'};
 const PRE=[['Void Blue',{}],['Ember',{body:'#ff8a3d',vest:'#5a1a0a',helm:'#2a1a12',pants:'#3a2418'}],['Toxic',{body:'#7dff9a',vest:'#12401f',helm:'#102a18',pants:'#1d2a1f'}],['Royal',{body:'#b36bff',vest:'#2e1466',helm:'#150a2e',pants:'#241a44'}],['Sandstorm',{body:'#d8c28a',vest:'#6a5a2a',helm:'#3a3220',pants:'#4a4228'}],['Midnight',{body:'#3a3a52',vest:'#0e0e1a',helm:'#05050a',pants:'#10101a'}],['Gold Rush',{body:'#ffd84d',vest:'#6a4a00',helm:'#3a2a00',pants:'#3a3010'}],['Crimson',{body:'#ff4d6a',vest:'#4a0a18',helm:'#1a0610',pants:'#2a1218'}]];
 if(!SAVE.skin){try{const d=JSON.parse(localStorage.getItem('voa2')||'null');if(d&&d.skin)SAVE.skin=d.skin;if(d&&d.name&&!SAVE.name)SAVE.name=d.name}catch(e){}}
+if(!SAVE.ab||typeof SAVE.ab!=='object')SAVE.ab={dash:1,longjump:1};if(typeof SAVE.cr!=='number')SAVE.cr=100;
 SAVE.skin=SAVE.skin||{};SAVE.name=cleanName(SAVE.name||acct().u||'RUNNER');
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 // ---------- courses (axis-aligned so collision stays simple) ----------
@@ -186,21 +196,33 @@ function spark(x,y,z,n,sp){for(let k=0;k<n;k++){const i=spI++%SPN,a=Math.random(
 function sparkStep(dt){for(let i=0;i<SPN;i++){if(spLife[i]>0){spLife[i]-=dt;spPos[i*3]+=spVel[i*3]*dt;spPos[i*3+1]+=spVel[i*3+1]*dt;spPos[i*3+2]+=spVel[i*3+2]*dt;spVel[i*3+1]-=6*dt;const f=Math.pow(.05,dt);spCol[i*3]*=f;spCol[i*3+1]*=f;spCol[i*3+2]*=f;if(spLife[i]<=0)spPos[i*3+1]=-9999}}
  spGeo.attributes.position.needsUpdate=true;spGeo.attributes.color.needsUpdate=true}
 const TRK=[['BACKFLIP!',0],['FRONTFLIP!',1],['SPIN!',2]];
-const ACTS={dash:{n:'Dash',cd:3.5,d:'A fast burst forward.'},leap:{n:'Super Leap',cd:6,d:'A huge jump, works in mid-air too.'},blink:{n:'Blink',cd:7,d:'Teleport a short way forward.'},none:{n:'None',cd:0,d:'No active ability.'}};
-const PASS={longjump:{n:'Long Jumps',d:'Jump higher and further.'},swift:{n:'Swift',d:'Run 20% faster.'},glide:{n:'Glide',d:'Hold Jump in the air to fall slowly.'},tricks:{n:'Air Tricks',d:'Press Jump again in the air to double jump. 1 in 5 double jumps is a trick: a flip, a higher jump and sparkles.'},none:{n:'None',d:'No passive.'}};
-function useAbility(){if(S.mode!=='play'||S.cd>0||!ACTS[SAVE.act]||SAVE.act==='none')return;const a=SAVE.act,fx=Math.sin(pl.face),fz=-Math.cos(pl.face);
- if(a==='dash'){S.dashT=.24;S.dx=fx;S.dz=fz;snd(300,.25,'sawtooth',.05,500)}
- else if(a==='leap'){pl.vy=JUMP*1.7;pl.gr=null;pl.coy=0;snd(420,.3,'triangle',.06,700)}
+const f1=n=>n.toFixed(1);
+const AB={
+ none:{n:'None',t:'x',cost:0,d:()=>'Nothing equipped.'},
+ dash:{n:'Dash',t:'a',cost:0,cd:L=>3.6-.4*(L-1),d:L=>'Burst forward for '+(.24+.035*(L-1)).toFixed(2)+'s. Cooldown '+f1(3.6-.4*(L-1))+'s.'},
+ leap:{n:'Super Leap',t:'a',cost:100,cd:L=>6-.6*(L-1),d:L=>'A huge jump (x'+f1(1.7+.12*(L-1))+'), works in mid-air. Cooldown '+f1(6-.6*(L-1))+'s.'},
+ blink:{n:'Blink',t:'a',cost:150,cd:L=>7-.8*(L-1),d:L=>'Teleport '+(15+3*(L-1))+' units forward. Cooldown '+f1(7-.8*(L-1))+'s.'},
+ longjump:{n:'Long Jumps',t:'p',cost:0,d:L=>'Jump '+Math.round((.10+.03*(L-1))*100)+'% higher and run '+Math.round((.08+.03*(L-1))*100)+'% faster in the air.'},
+ swift:{n:'Swift',t:'p',cost:100,d:L=>'Run '+Math.round((.10+.05*(L-1))*100)+'% faster.'},
+ glide:{n:'Glide',t:'p',cost:100,d:L=>'Hold Jump in the air to fall slowly (max fall speed '+f1(7-.7*(L-1))+').'},
+ tricks:{n:'Air Tricks',t:'p',cost:150,d:L=>'Double jump in the air. '+(20+5*(L-1))+'% of double jumps are a trick: a flip, a higher jump and sparkles.'}};
+const UPC=[0,50,100,150,200]; // cost to reach level 2,3,4,5 is UPC[1..4]
+const LV=id=>(SAVE.ab[id]|0),AL=()=>Math.max(1,LV(SAVE.act)),PLV=()=>Math.max(1,LV(SAVE.pas));
+if(SAVE.act!=='none'&&!LV(SAVE.act))SAVE.act='none';if(SAVE.pas!=='none'&&!LV(SAVE.pas))SAVE.pas='none';
+const cdOf=a=>AB[a].cd?AB[a].cd(AL()):0;
+function useAbility(){if(S.mode!=='play'||S.cd>0||!AB[SAVE.act]||SAVE.act==='none'||!LV(SAVE.act))return;const a=SAVE.act,fx=Math.sin(pl.face),fz=-Math.cos(pl.face);
+ if(a==='dash'){S.dashT=.24+.035*(AL()-1);S.dx=fx;S.dz=fz;snd(300,.25,'sawtooth',.05,500)}
+ else if(a==='leap'){pl.vy=JUMP*(1.7+.12*(AL()-1));pl.gr=null;pl.coy=0;snd(420,.3,'triangle',.06,700)}
  else if(a==='blink'){let d=0;const hit=(x,z)=>{for(const b of world.data.plats){if(pl.y>=b.y+b.h/2-.08||pl.y+PH<=b.y-b.h/2+.08)continue;if(Math.abs(x-b.x)<b.w/2+HW&&Math.abs(z-b.z)<b.d/2+HW)return true}return false};
-  while(d<15&&!hit(pl.x+fx*(d+1),pl.z+fz*(d+1)))d++;pl.x+=fx*d;pl.z+=fz*d;S.blinkT=.25;snd(900,.2,'sine',.06,-600)}
- S.cd=S.cdMax=ACTS[a].cd}
+  const MD=15+3*(AL()-1);while(d<MD&&!hit(pl.x+fx*(d+1),pl.z+fz*(d+1)))d++;pl.x+=fx*d;pl.z+=fz*d;S.blinkT=.25;snd(900,.2,'sine',.06,-600)}
+ S.cd=S.cdMax=cdOf(a)}
 // ---------- audio ----------
 let AC=null;function snd(f,d,t,v,sl){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;if(sl)o.frequency.linearRampToValueAtTime(f+sl,AC.currentTime+d);g.gain.value=v||.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function toast(t,ms){const e=$('toast');e.textContent=t;clearTimeout(toast.h);toast.h=setTimeout(()=>e.textContent='',ms||1500)}
 // ---------- flow ----------
-function scr(n){for(const i of['main','menu','cust'])$(i).classList.toggle('hide',i!==n);S.cust=n==='cust';if(world)world.g.visible=!S.cust;PED.visible=S.cust;if(S.cust){hero.visible=true;hero.position.set(0,0,0);ghostM.visible=false}else if(S.mode==='menu')hero.visible=false}
+function scr(n){for(const i of['main','menu','cust','abil'])$(i).classList.toggle('hide',i!==n);S.cust=n==='cust';if(world)world.g.visible=!S.cust;PED.visible=S.cust;if(S.cust){hero.visible=true;hero.position.set(0,0,0);ghostM.visible=false}else if(S.mode==='menu')hero.visible=false}
 function rebuildHero(){scene.remove(hero,ghostM);hero=man(0);ghostM=man(0,true);scene.add(hero,ghostM);hero.visible=!!S.cust||S.mode!=='menu';ghostM.visible=false;if(S.cust)hero.position.set(0,0,0)}
-function whoHtml(){const a=acct();return 'Callsign: <b>'+SAVE.name+'</b>'+(a.t?'':' · <a href="/">Sign in at hpdvoid.com</a> to choose your own name')}
+function whoHtml(){const a=acct();return 'Credits: <b>'+SAVE.cr+'</b> · Callsign: <b>'+SAVE.name+'</b>'+(a.t?'':' · <a href="/">Sign in at hpdvoid.com</a> to choose your own name')}
 function menu(){S.mode='menu';scr('main');$('who').innerHTML=whoHtml();$('hud').classList.add('hide');$('end').classList.add('hide');$('pause').classList.add('hide');$('big').textContent='';hero.visible=false;ghostM.visible=false;$('stick').style.display='none';$('jump').style.display='none';$('ab').style.display='none';$('pbtn').style.display='none';if(document.pointerLockElement)document.exitPointerLock();
  mapsUI()}
 function mapsUI(){ $('maps').innerHTML=MAPS.map((m,i)=>'<div class="map'+(i===S.sel?' sel':'')+'" data-i="'+i+'"><b>'+m.name+'</b><i>'+m.d+'</i><span class="bt">'+(SAVE.best[m.id]?'Best '+fmt(SAVE.best[m.id]):'No time yet')+'</span></div>').join('');
@@ -217,10 +239,10 @@ function startRace(){
 function place(p){pl.x=p.x;pl.y=p.y+1;pl.z=p.z;pl.vx=pl.vy=pl.vz=0;pl.gr=null;pl.yaw=p.yaw||0;pl.face=pl.yaw}
 function upHud(){$('cpi').textContent='CP '+S.cp+'/'+world.data.cps.length;$('fl').textContent='Falls '+S.falls}
 function finish(){
- S.mode='end';const m=world.m,t=S.run,old=SAVE.best[m.id],nb=!old||t<old;
+ S.mode='end';const m=world.m,t=S.run,old=SAVE.best[m.id],nb=!old||t<old,mi=MAPS.indexOf(m),earn=30+world.data.cps.length*5+mi*20+(nb?25:0)+(old?0:100);SAVE.cr+=earn;
  if(nb){SAVE.best[m.id]=t;SAVE.ghost[m.id]=rec.slice();}save();snd(660,.5,'triangle',.07,400);
  $('eh').textContent=nb?'NEW BEST!':'FINISH!';
- $('et').innerHTML=m.name+'<br>Time <b>'+fmt(t)+'</b> · Falls '+S.falls+(old&&!nb?'<br>Best '+fmt(old):'');
+ $('et').innerHTML=m.name+'<br>Time <b>'+fmt(t)+'</b> · Falls '+S.falls+(old&&!nb?'<br>Best '+fmt(old):'')+'<br><span style="color:#ffd84d">+'+earn+' credits</span>'+(old?'':' (first clear bonus!)');
  $('end').classList.remove('hide');if(document.pointerLockElement)document.exitPointerLock()}
 function fall(){
  S.trick=null;pl.dj=false;S.cd=0;S.dashT=0;S.falls++;snd(140,.4,'sawtooth',.07,-100);const f=$('fade');f.style.opacity=1;
@@ -232,19 +254,19 @@ function physics(dt){
  let ix=mx,iz=mz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
  const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
  const wx=ix*cy+iz*sy,wz=ix*sy-iz*cy; // right=(cos,sin), forward=(sin,-cos)
- const SP=SPEED*(SAVE.pas==='swift'?1.2:1)*(SAVE.pas==='longjump'&&!pl.gr?1.12:1),tvx=wx*SP,tvz=wz*SP,ac=pl.gr?60:26;
+ const SP=SPEED*(SAVE.pas==='swift'?1.1+.05*(PLV()-1):1)*(SAVE.pas==='longjump'&&!pl.gr?1.08+.03*(PLV()-1):1),tvx=wx*SP,tvz=wz*SP,ac=pl.gr?60:26;
  if(S.cd>0)S.cd-=dt;
  if(S.dashT>0){S.dashT-=dt;pl.vx=S.dx*SPEED*2.5;pl.vz=S.dz*SPEED*2.5;if(pl.vy<0)pl.vy*=.4}
  else{pl.vx+=(tvx-pl.vx)*Math.min(1,ac*dt);pl.vz+=(tvz-pl.vz)*Math.min(1,ac*dt)}
  if(Math.hypot(wx,wz)>.1)pl.face=Math.atan2(wx,-wz);
  pl.coy=pl.gr?.12:pl.coy-dt;pl.jb-=dt;
  const jp=!!(keys.Space||tj.jump)&&!pl.jh;if(jp){pl.jb=.12}pl.jh=!!(keys.Space||tj.jump);
- if(pl.jb>0&&pl.coy>0){pl.vy=JUMP*(SAVE.pas==='longjump'?1.14:1);pl.gr=null;pl.coy=0;pl.jb=0;snd(520,.1,'square',.03,200);pl.dj=false;pl.jmp=true}else pl.jmp=false;
+ if(pl.jb>0&&pl.coy>0){pl.vy=JUMP*(SAVE.pas==='longjump'?1.1+.03*(PLV()-1):1);pl.gr=null;pl.coy=0;pl.jb=0;snd(520,.1,'square',.03,200);pl.dj=false;pl.jmp=true}else pl.jmp=false;
  if(pl.gr)pl.dj=false;
- if(jp&&SAVE.pas==='tricks'&&!pl.jmp&&!pl.gr&&pl.coy<=0&&!pl.dj){pl.dj=true;pl.jb=0;const tr=Math.random()<.2;
-  if(tr){pl.vy=JUMP*1.12;const k=TRK[(Math.random()*3)|0];S.trick={t:0,dur:.65,kind:k[1]};toast(k[0],900);snd(700,.35,'triangle',.07,900);spark(pl.x,pl.y,pl.z,70,5)}
-  else{pl.vy=JUMP*.92;S.trick=null;snd(480,.12,'square',.03,260);spark(pl.x,pl.y,pl.z,6,2)}}
- pl.vy-=GRAV*dt;if(SAVE.pas==='glide'&&!pl.gr&&pl.vy<-7&&(keys.Space||tj.jump))pl.vy=-7;
+ if(jp&&SAVE.pas==='tricks'&&!pl.jmp&&!pl.gr&&pl.coy<=0&&!pl.dj){pl.dj=true;pl.jb=0;const tr=Math.random()<.2+.05*(PLV()-1);
+  if(tr){pl.vy=JUMP*(1.12+.02*(PLV()-1));const k=TRK[(Math.random()*3)|0];S.trick={t:0,dur:.65,kind:k[1]};toast(k[0],900);snd(700,.35,'triangle',.07,900);spark(pl.x,pl.y,pl.z,70,5)}
+  else{pl.vy=JUMP*(.92+.02*(PLV()-1));S.trick=null;snd(480,.12,'square',.03,260);spark(pl.x,pl.y,pl.z,6,2)}}
+ pl.vy-=GRAV*dt;if(SAVE.pas==='glide'&&!pl.gr&&pl.vy<-(7-.7*(PLV()-1))&&(keys.Space||tj.jump))pl.vy=-(7-.7*(PLV()-1));
  // x
  const px=pl.y,py=pl.y;const B=world.data.plats;
  pl.x+=pl.vx*dt;
@@ -285,15 +307,24 @@ if(isTouch){
  $('jump').addEventListener('touchend',()=>tj.jump=false);$('ab').addEventListener('touchstart',e=>{e.preventDefault();useAbility()});
  $('ctl').textContent='Left thumb: move · Right thumb: look · JUMP button · ☰ pause'}
 $('pbtn').onclick=()=>pause(true);
+$('bAbil').onclick=()=>{scr('abil');abilUI()};$('bBack3').onclick=()=>{scr('main');$('who').innerHTML=whoHtml()};
+function abilCard(id){const A=AB[id],L=LV(id),key=A.t==='a'?'act':'pas',eq=SAVE[key]===id;let h='<div class="ac'+(eq?' eq':'')+(L?'':' lk')+'"><b>'+A.n+'</b><div class="pp">'+(L?'★'.repeat(L)+'☆'.repeat(5-L)+' Lv '+L:'LOCKED')+'</div><div class="dd">'+A.d(Math.max(1,L))+'</div>';
+ if(!L)h+='<button data-u="'+id+'">UNLOCK '+A.cost+'</button>';
+ else{h+=eq?'<button class="alt" disabled>EQUIPPED</button>':'<button data-e="'+id+'">EQUIP</button>';
+  if(L<5)h+='<button class="alt" data-u="'+id+'">UPGRADE '+UPC[L]+'</button><div style="opacity:.6;margin-top:4px">Next: '+A.d(L+1)+'</div>';else h+='<span style="color:#ffd84d"> MAX</span>'}
+ return h+'</div>'}
+function abilUI(){$('crd').innerHTML='Credits: <b>'+SAVE.cr+'</b>';
+ const ids=t=>Object.keys(AB).filter(k=>AB[k].t===t);
+ $('aAct').innerHTML=ids('a').map(abilCard).join('')+'<div class="ac"><b>None</b><div class="dd">No active ability.</div>'+(SAVE.act==='none'?'<button class="alt" disabled>EQUIPPED</button>':'<button data-e="none" data-k="act">EQUIP</button>')+'</div>';
+ $('aPas').innerHTML=ids('p').map(abilCard).join('')+'<div class="ac"><b>None</b><div class="dd">No passive.</div>'+(SAVE.pas==='none'?'<button class="alt" disabled>EQUIPPED</button>':'<button data-e="none" data-k="pas">EQUIP</button>')+'</div>';
+ [].forEach.call($('abil').querySelectorAll('button[data-e]'),b=>b.onclick=()=>{const id=b.dataset.e,k=b.dataset.k||(AB[id].t==='a'?'act':'pas');SAVE[k]=id;save();abilUI()});
+ [].forEach.call($('abil').querySelectorAll('button[data-u]'),b=>b.onclick=()=>{const id=b.dataset.u,L=LV(id),c=L?UPC[L]:AB[id].cost;if(SAVE.cr<c){$('crd').innerHTML='Credits: <b>'+SAVE.cr+'</b> <span style="color:#ff8a8a">Not enough credits!</span>';snd(160,.2,'sawtooth',.05);return}SAVE.cr-=c;SAVE.ab[id]=L+1;if(!L){const k=AB[id].t==='a'?'act':'pas';if(SAVE[k]==='none')SAVE[k]=id}save();snd(660,.2,'triangle',.06,300);abilUI()})}
 $('bPlay').onclick=()=>scr('menu');$('bBack1').onclick=()=>scr('main');
 $('bCust').onclick=()=>{scr('cust');custUI()};$('bBack2').onclick=()=>{scr('main');$('who').innerHTML=whoHtml()};
 $('bReset').onclick=()=>{SAVE.skin={};save();rebuildHero();custUI()};
 const COLN=[['body','Suit'],['vest','Vest'],['helm','Helmet'],['pants','Pants'],['boots','Boots'],['gloves','Gloves'],['goggles','Goggles'],['pack','Backpack'],['gear','Gear'],['maskc','Face']];
 let NMSG='',rbT=0;
 function custUI(){const o=skinOpts(),a=acct();
- const chips=(el,T,key,dEl)=>{$(el).innerHTML=Object.keys(T).map(k=>'<div class="chip'+(SAVE[key]===k?' sel':'')+'" data-k="'+k+'">'+T[k].n+'</div>').join('');$(dEl).textContent=T[SAVE[key]].d+(T[SAVE[key]].cd?' Cooldown '+T[SAVE[key]].cd+'s.':'');
-  [].forEach.call($(el).children,e=>e.onclick=()=>{SAVE[key]=e.dataset.k;save();custUI()})};
- chips('acts',ACTS,'act','actd');chips('pass',PASS,'pas','passd');
  $('presets').innerHTML=PRE.map((p,i)=>'<div class="chip" data-p="'+i+'">'+p[0]+'</div>').join('');
  [].forEach.call($('presets').children,e=>e.onclick=()=>{SAVE.skin=Object.assign({},PRE[+e.dataset.p][1]);save();rebuildHero();custUI()});
  $('cols').innerHTML=COLN.map(c=>'<label>'+c[1]+'<input type="color" data-s="'+c[0]+'" value="'+o[c[0]]+'"></label>').join('');
@@ -316,7 +347,7 @@ function frame(now){
   if(S.mode==='play'){S.run+=dt;$('time').textContent=fmt(S.run);const n=Math.ceil(dt*120);for(let i=0;i<n;i++)if(S.mode==='play')physics(dt/n);
    recT+=dt;if(recT>=.1){recT=0;rec.push([+pl.x.toFixed(2),+pl.y.toFixed(2),+pl.z.toFixed(2),+pl.face.toFixed(2)])}
    $('spd').textContent=Math.round(Math.hypot(pl.vx,pl.vz))+' u/s';
-   {const a=ACTS[SAVE.act];$('abi').textContent=SAVE.act==='none'?'':(isTouch?'':'[R] ')+a.n+(S.cd>0?' '+S.cd.toFixed(1)+'s':' READY');$('abi').style.color=S.cd>0?'#ff8a8a':'#7dff9a';$('ab').style.opacity=S.cd>0?.4:1}}
+   {const a=AB[SAVE.act];$('abi').textContent=SAVE.act==='none'?'':(isTouch?'':'[R] ')+a.n+(S.cd>0?' '+S.cd.toFixed(1)+'s':' READY');$('abi').style.color=S.cd>0?'#ff8a8a':'#7dff9a';$('ab').style.opacity=S.cd>0?.4:1}}
   else if(S.mode==='count'){/* stand still */}
   // hero
   hero.position.set(pl.x,pl.y,pl.z);hero.rotation.y=Math.PI/2-pl.face;
