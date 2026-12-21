@@ -601,7 +601,7 @@ const NETB='wss://api.hpdvoid.com/ops/',APIB='https://api.hpdvoid.com';
 let SQ=null,SQMSG='',ONMSG='',SRVS=null,SQADD=false,SRVBUSY=0,SQU='';
 const acct=()=>{try{return{t:localStorage.getItem('vg_token'),u:localStorage.getItem('vg_user')}}catch(e){return{}}};
 const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const myInfo=()=>({op:C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel]&&C.mel!=='tripwire')?C.mel:'knife',gt:GRENS[C.gt]&&!(C.gt==='elec'&&!SV.own.elec)?C.gt:'frag',bd:badgeL(rankOf(SV.xp))+1,sk:SV.skin});
+const myInfo=()=>({op:C.op,pri:C.pri,sec:C.sec,mel:(MELS.includes(C.mel)&&SV.own[C.mel]&&C.mel!=='tripwire')?C.mel:'knife',gt:GRENS[C.gt]&&!(C.gt==='elec'&&!SV.own.elec)?C.gt:'frag',pk:C.perk|0,bd:badgeL(rankOf(SV.xp))+1,sk:SV.skin});
 function conn(room,grp,h){
  const a=acct();if(!a.t){h.err('Sign in on the Void Games home page first. Online play uses your hub account.');return null}
  let ws;try{ws=new WebSocket((window.__OPS_BASE||NETB)+room+'?t='+encodeURIComponent(a.t)+(grp?'&g='+grp:''))}catch(e){h.err('Could not connect.');return null}
@@ -1112,7 +1112,7 @@ const SKX={pack:'#1d1d27',boots:'#0d0d14',gloves:'#15151d',goggles:'#a64ca6',gea
 function cleanSk(k,d){const o={};for(const x in SKX)o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:undefined;for(const x of ['body','vest','helm','tone','gun','pants'])o[x]=(k&&/^#[0-9a-fA-F]{6}$/.test(k[x]))?k[x]:d[x];o.mask=k&&k.mask>=1&&k.mask<=3?k.mask|0:0;return o}
 function netAdd(pr){
  const g=G,i=pr.info||{},op=clamp(i.op|0,0,OPS.length-1),pri=WPN[i.pri]&&!WPN[i.pri].sec&&!WPN[i.pri].melee?i.pri:'rifle',sec=WPN[i.sec]&&WPN[i.sec].sec?i.sec:'pistol';
- const p=newPlayer(pr.team,false,op,pri,sec,String(pr.name||'PLAYER').slice(0,14),g.ps.length);p.net=pr.id;p.bd=clamp((i.bd|0)-1,-1,33);p.gt=GRENS[i.gt]?i.gt:'frag';p.sk=cleanSk(i.sk,p.sk);p.w[2].k=MELS.includes(i.mel)?i.mel:'knife';p.w[2].ammo=WPN[p.w[2].k].mag||0;p.dead=0;p.inv=0;p._ik=JSON.stringify(pr.info||null);p.x=p.y=-5000;p.nx=null;
+ const p=newPlayer(pr.team,false,op,pri,sec,String(pr.name||'PLAYER').slice(0,14),g.ps.length);p.net=pr.id;p.bd=clamp((i.bd|0)-1,-1,33);p.gt=GRENS[i.gt]?i.gt:'frag';p.perk=(i.pk|0)>=0&&(i.pk|0)<PERKS.length?i.pk|0:-1;p.sk=cleanSk(i.sk,p.sk);p.w[2].k=MELS.includes(i.mel)?i.mel:'knife';p.w[2].ammo=WPN[p.w[2].k].mag||0;p.dead=0;p.inv=0;p._ik=JSON.stringify(pr.info||null);p.x=p.y=-5000;p.nx=null;
  if(g.mode==='gg'){p.lad=(g.net.lad&&g.net.lad[pr.id])|0;setWeapon(p,LAD[Math.min(p.lad,LAD.length-1)])}
  g.ps.push(p);p.mesh=pmodel(p);MAPG.add(p.mesh);g.net.rem[pr.id]=p;return p}
 function netDel(p){if(G.mode==='gg'){(G.net.lad=G.net.lad||{})[p.net]=p.lad}if(p.mesh)MAPG.remove(p.mesh);G.ps=G.ps.filter(q=>q!==p);delete G.net.rem[p.net]}
@@ -1203,7 +1203,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v421';
+const BUILD='v422';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1410,7 +1410,13 @@ function faceURL(sk){sk=sk||{};const key=[sk.tone,sk.helm,sk.hair,sk.goggles,sk.
 function rosterHTML(g){const me=g.pl,rows=g.ps.slice().sort((a,b)=>(a.team===me.team?0:1)-(b.team===me.team?0:1)||(b===me)-(a===me));
  const ff=g.mode==='ffa'||g.mode==='br'||g.mode==='gg';
  return rows.map(p=>{const L=p.isP?badgeL(rankOf(SV.xp)):(p.bd>=0?p.bd:0),rn=p.isP?rankOf(SV.xp).n:(L===33?'MAX':rkName(Math.min(32,L))),ic=p.isP?rIc(rankOf(SV.xp)):rankIcon(L),sk=p.isP?SV.skin:p.sk,col=p===me?'#ffd84d':ff?'#7a2cff':p.team===me.team?'#4da6ff':'#ff4d6a',wk=[p.w[0]&&p.w[0].k,p.w[1]&&p.w[1].k].filter(k=>k&&WPN[k]);
-  return '<div style="display:flex;gap:8px;align-items:center;background:rgba(10,5,25,.75);border:2px solid '+col+';border-radius:8px;padding:5px 8px;min-width:230px;text-align:left"><img src="'+faceURL(sk)+'" width="46" height="46" style="border-radius:6px;flex:none" alt=""><div style="min-width:0"><div style="font-weight:bold;font-size:12px;color:'+col+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px">'+escH(p.name||'PLAYER')+(p===me?' (YOU)':'')+'</div><div style="font-size:10px;opacity:.85"><img src="'+ic+'" width="14" height="14" style="vertical-align:middle;margin-right:3px" alt="">'+escH(rn)+'</div><div style="margin-top:2px">'+wk.map(k=>'<img src="'+wIconURL(k)+'" height="16" style="margin-right:6px;vertical-align:middle" title="'+escH(WPN[k].n)+'" alt="">').join('')+'</div></div></div>'}).join('')}
+  return '<div style="display:flex;gap:8px;align-items:center;background:rgba(10,5,25,.75);border:2px solid '+col+';border-radius:8px;padding:5px 8px;min-width:230px;text-align:left"><img src="'+faceURL(sk)+'" width="46" height="46" style="border-radius:6px;flex:none" alt=""><div style="min-width:0"><div style="font-weight:bold;font-size:12px;color:'+col+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px">'+escH(p.name||'PLAYER')+(p===me?' (YOU)':'')+'</div><div style="font-size:10px;opacity:.85"><img src="'+ic+'" width="14" height="14" style="vertical-align:middle;margin-right:3px" alt="">'+escH(rn)+'</div><div style="margin-top:2px">'+wk.map(k=>'<img src="'+wIconURL(k)+'" height="16" style="margin-right:6px;vertical-align:middle" title="'+escH(WPN[k].n)+'" alt="">').join('')+'</div>'+ldGear(p)+'</div></div>'}).join('')}
+function ldGear(p){const t=(src,tip)=>'<img src="'+src+'" height="15" style="margin-right:6px;vertical-align:middle;max-width:26px;object-fit:contain" title="'+escH(tip)+'" alt="">',svg=(k,c)=>{const m=(svgIc(k,c)||'').match(/src="([^"]+)"/);return m?m[1]:''};
+ let h='';try{if(p.op&&p.op.id)h+=t(svg(p.op.id,p.op.col||'#37e6ff'),'Operative: '+p.op.name);
+ if(p.perk>=0&&PERKS[p.perk]&&PIC[p.perk])h+=t(svg(PIC[p.perk][0],PIC[p.perk][1]),'Perk: '+PERKS[p.perk][0]);
+ const m=p.w[2]&&p.w[2].k;if(m&&WPN[m])h+=t(wIconURL(m),'Melee: '+WPN[m].n);
+ if(p.gt&&GRENS[p.gt])h+=t(svg(p.gt,GIC[p.gt]||'#ffd84d'),'Grenade: '+GRENS[p.gt].n)}catch(e){}
+ return '<div style="margin-top:3px">'+h+'</div>'}
 function ldScreen(){if(!G)return;const g=G,old=document.getElementById('ldscr');if(old)old.remove();const o=document.createElement('div');o.id='ldscr';
  o.style.cssText='position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 40%,#2a0f5c,#07030f 70%);display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;gap:14px;font-family:monospace;color:#cfe;text-align:center;padding:20px;transition:opacity .4s';
  const mn=g.vs?MODES['v'+g.vs].n:g.boat?'NAVAL DUEL':g.dog?'AIR COMBAT':g.mode==='br'?'BATTLE ROYALE':g.ctf?'CAPTURE THE FLAG':g.hero?'SUPER HEROES':g.pp?'PROTECT THE PRESIDENT':(MODES[g.mode]||{}).n||'',tip=LDTIPS[(Math.random()*LDTIPS.length)|0],unit=(MODES[g.mode]||{}).unit||'',ff=g.mode==='ffa'||g.mode==='br'||g.mode==='gg',bots=g.ps.filter(p=>!p.isP&&!p.net).length,nrem=g.ps.filter(p=>p.net).length,
