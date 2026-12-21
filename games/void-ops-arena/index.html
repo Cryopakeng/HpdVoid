@@ -1206,7 +1206,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v429';
+const BUILD='v430';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1465,7 +1465,7 @@ function faceURL(sk){sk=sk||{};const key=[sk.tone,sk.helm,sk.hair,sk.goggles,sk.
  x.fillStyle=helm;x.beginPath();x.ellipse(32,24,18,15,0,Math.PI,6.283);x.fill();x.fillRect(14,22,36,6);
  x.fillStyle=sk.hair||'#1a1410';x.fillRect(16,28,4,8);x.fillRect(44,28,4,8);
  x.fillStyle='rgba(20,10,30,.9)';x.fillRect(18,28,28,8);x.fillStyle=gg;x.globalAlpha=.85;x.fillRect(19,29,11,6);x.fillRect(34,29,11,6);x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.7)';x.fillRect(21,30,3,2);x.fillRect(36,30,3,2);
- if(sk.mask>=1){x.fillStyle=sk.maskc||'#16161d';x.fillRect(17,38,30,16)}else{x.fillStyle='rgba(60,25,20,.7)';x.fillRect(27,45,10,2)}
+ if(sk.mask>=1){x.fillStyle=sk.maskc||'#16161d';x.fillRect(17,38,30,16)}
  x.strokeStyle='#7a2cff';x.lineWidth=2;x.strokeRect(1,1,62,62);return FACEC[key]=c.toDataURL()}
 function rosterHTML(g){const me=g.pl,rows=g.ps.slice().sort((a,b)=>(a.team===me.team?0:1)-(b.team===me.team?0:1)||(b===me)-(a===me));
  const ff=g.mode==='ffa'||g.mode==='br'||g.mode==='gg';
