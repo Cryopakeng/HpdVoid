@@ -379,7 +379,7 @@ function abilUI(){$('crd').innerHTML='Credits: <b>'+SAVE.cr+'</b>';
 $('bPlay').onclick=()=>scr('menu');$('bBack1').onclick=()=>scr('main');
 $('bCust').onclick=()=>{scr('cust');custUI()};$('bBack2').onclick=()=>{scr('main');$('who').innerHTML=whoHtml()};
 $('bReset').onclick=()=>{SAVE.skin={};save();rebuildHero();custUI()};
-const COLN=[['body','Suit'],['vest','Vest'],['helm','Helmet'],['pants','Pants'],['boots','Boots'],['gloves','Gloves'],['goggles','Goggles'],['pack','Backpack'],['gear','Gear'],['maskc','Face']];
+const COLN=[['body','Suit'],['vest','Vest'],['helm','Helmet'],['pants','Pants'],['boots','Boots'],['gloves','Gloves'],['goggles','Goggles'],['pack','Backpack'],['gear','Gear'],['maskc','Mask colour']];
 let NMSG='',rbT=0;
 function custUI(){const o=skinOpts(),a=acct();
  $('presets').innerHTML=PRE.map((p,i)=>'<div class="chip" data-p="'+i+'">'+p[0]+'</div>').join('');
