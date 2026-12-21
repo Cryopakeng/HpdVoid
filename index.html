@@ -566,6 +566,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
     <h3 style="margin:14px 0 6px;font-size:16px">Voice chat</h3>
     <p class="note">Talk to nearby players in online games. Voice chat is off until you turn it on.</p>
     <div id="vcBox"></div>
+    <div id="vcTest" hidden></div>
     <h3 style="margin:14px 0 6px;font-size:16px">Website tour</h3>
     <button type="button" class="btn ghost" id="stTour">Show me how the website works</button>
     <h3 style="margin:14px 0 6px;font-size:16px">Profile colour</h3>
@@ -1718,7 +1719,37 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
       var w=el('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center';w.appendChild(on);w.appendChild(kb);box.appendChild(w);
     }
     box.appendChild(el('p','note',msg||''));
+    var tb=document.getElementById('vcTest');if(tb)tb.hidden=!st.ok;
   }
+  /* microphone test: record, then play it back */
+  (function(){
+    var tb=document.getElementById('vcTest');if(!tb)return;
+    var rec=null,url=null,raf=0,ac=null;
+    var title=el('div','note','Microphone test');title.style.fontWeight='700';
+    var go=el('button','btn ghost','Start test');go.type='button';
+    var meter=el('div');meter.style.cssText='height:10px;border-radius:5px;background:rgba(128,128,128,.3);margin:8px 0;overflow:hidden;display:none';
+    var fill=el('div');fill.style.cssText='height:100%;width:0;background:#2e9d52;transition:width .06s';meter.appendChild(fill);
+    var msg=el('p','note','Press Start test, say something, then press Stop test to hear yourself.');msg.style.minHeight='1.2em';
+    var au=el('audio');au.controls=true;au.style.cssText='display:none;width:100%;max-width:320px';
+    tb.appendChild(title);tb.appendChild(go);tb.appendChild(meter);tb.appendChild(msg);tb.appendChild(au);
+    function cleanup(){cancelAnimationFrame(raf);meter.style.display='none';fill.style.width='0';if(rec&&rec.stream)rec.stream.getTracks().forEach(function(t){t.stop()});if(ac){try{ac.close()}catch(e){}ac=null}}
+    function stop(){if(rec&&rec.mr&&rec.mr.state!=='inactive')rec.mr.stop()}
+    go.onclick=function(){
+      if(rec&&rec.mr&&rec.mr.state==='recording'){stop();return}
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){msg.textContent='Your browser cannot test the microphone.';return}
+      if(url){URL.revokeObjectURL(url);url=null}au.pause();au.removeAttribute('src');au.style.display='none';msg.textContent='Asking for the microphone...';
+      navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+        var chunks=[],mr=new MediaRecorder(st);rec={mr:mr,stream:st};
+        mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+        mr.onstop=function(){cleanup();go.textContent='Record again';var blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
+          if(!chunks.length){msg.textContent='Nothing was recorded. Check your microphone and try again.';return}
+          url=URL.createObjectURL(blob);au.src=url;au.style.display='';msg.textContent='Playing your recording...';au.play().catch(function(){msg.textContent='Press play to hear your recording.'})};
+        mr.start();go.textContent='Stop test';msg.textContent='Mic on: say something, then press Stop test.';meter.style.display='';
+        try{ac=new (window.AudioContext||window.webkitAudioContext)();var an=ac.createAnalyser();an.fftSize=256;ac.createMediaStreamSource(st).connect(an);var buf=new Uint8Array(256);
+          (function loop(){an.getByteTimeDomainData(buf);var m=0;for(var i=0;i<buf.length;i++)m=Math.max(m,Math.abs(buf[i]-128));fill.style.width=Math.min(100,m/128*180)+'%';raf=requestAnimationFrame(loop)})()}catch(e){}
+      }).catch(function(){msg.textContent='Could not use the microphone. Allow it in your browser settings and try again.'})};
+    au.onended=function(){msg.textContent='Done. Press Record again to test once more.'};
+  })();
   addEventListener('keydown',function(e){if(!cap)return;e.preventDefault();e.stopPropagation();cap=false;var m='';if(e.code!=='Escape'){V.set({key:e.code});m='Key set to '+V.keyName(e.code)+'. Games pick it up next time you open them.'}paint(m)},true);
   paint('');
 })();
