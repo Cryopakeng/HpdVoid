@@ -36,6 +36,25 @@
     return changed;
   }
 
+  // How far along a Void Ops Arena save is (rank XP, every job's XP, friend XP, matches played).
+  // Used so a device with an old save can never overwrite a newer one in the cloud.
+  function prog(d) {
+    try {
+      var v = JSON.parse((d && d.voa2) || 'null'); if (!v) return 0;
+      var t = (v.xp || 0) + ((v.fr && v.fr.xp) || 0) + ((v.st && v.st.m) || 0) + (v.fr && v.fr.on ? 1 : 0), j = v.jx || {}, k;
+      for (k in j) t += j[k] || 0;
+      return t;
+    } catch (e) { return 0 }
+  }
+  function applyAndReload(d, up) {
+    var changed = apply(d);
+    done(up, snapshot());
+    if (changed && !sessionStorage.getItem('vg_reloaded')) {
+      try { sessionStorage.setItem('vg_reloaded', '1') } catch (e) {}
+      location.reload();
+    }
+  }
+
   function call(method, path, body, keepalive) {
     var h = { 'content-type': 'application/json' }, t = get(K.token);
     if (t) h.Authorization = 'Bearer ' + t;
@@ -56,7 +75,13 @@
     if (stable(snap).length > 850000) return Promise.resolve(false);
     return call('PUT', '/save', { data: snap, base: Number(get(K.base)) || 0, force: !!force }, keepalive).then(function (r) {
       if (r.ok) { done(r.body.updated, snap); return true }
-      if (r.status === 409 && !force) return push(true, keepalive); // another device saved; this device is the active one
+      if (r.status === 409 && !force) {   // another device saved: never replace a more advanced cloud save with an older one
+        return call('GET', '/save').then(function (g) {
+          var d = g.ok && g.body.data;
+          if (d && prog(d) > prog(snap)) { applyAndReload(d, g.body.updated || 0); return false }
+          return push(true, keepalive);
+        }).catch(function () { return push(true, keepalive) });
+      }
       return false;
     }).catch(function () { return false });
   }
@@ -69,16 +94,11 @@
       if (!r.ok) return;
       var d = r.body.data, up = r.body.updated || 0, base = Number(get(K.base)) || 0;
       if (d && up !== base) {
-        var unchanged = get(K.hash) === hash(snapshot());
-        if (unchanged || base === 0) {
-          var snapChanged = apply(d);
-          done(up, snapshot());
-          if (snapChanged && !sessionStorage.getItem('vg_reloaded')) {
-            try { sessionStorage.setItem('vg_reloaded', '1') } catch (e) {}
-            location.reload();
-          }
-          return;
-        }
+        var unchanged = get(K.hash) === hash(snapshot()), mine = snapshot();
+        if (base !== 0 && prog(d) < prog(mine)) { set(K.base, String(up)); return push(true) }   // the cloud has an older save: restore it from this device
+        if (unchanged || base === 0) { applyAndReload(d, up); return }
+        if (prog(d) > prog(mine)) { applyAndReload(d, up); return }   // the cloud save is further along
+        set(K.base, String(up));
         return push(true);
       }
       if (get(K.hash) !== hash(snapshot())) return push(false);
