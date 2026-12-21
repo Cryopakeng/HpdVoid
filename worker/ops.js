@@ -19,7 +19,7 @@ export class OpsRoom {
     const g = str(u.searchParams.get('g'), 8) || id;
     let grp = this.groups.get(g);
     if (!grp) {
-      const mode = this.dyn() ? (this.cfg ? this.cfg.mode : '') : name.replace(/[0-9]+$/, '');
+      const mode = (this.dyn() || name.startsWith('sx-')) ? (this.cfg ? this.cfg.mode : '') : name.replace(/[0-9]+$/, '');
       let t = 0;
       if (mode === 'tdm') { const c = [0, 0]; for (const p of this.peers.values()) if (p.team < 2) c[p.team]++; t = c[1] < c[0] ? 1 : 0; }
       else if (mode === 'sur' || mode === 'sv') t = 0;
@@ -52,7 +52,20 @@ export class OpsRoom {
         }
         return;
       }
-      if (m.t === 'i' && m.d && typeof m.d === 'object' && JSON.stringify(m.d).length < 1500) { peer.info = m.d; this.list(); return; }
+      if (m.t === 'i' && m.d && typeof m.d === 'object' && JSON.stringify(m.d).length < 1500) {
+        peer.info = m.d;
+        const x = m.d.sxm;   // secret room: the picked player brings the game mode and map they were playing
+        if (name.startsWith('sx-') && !this.cfg && x && ['tdm', 'ffa', 'gg', 'sv', 'br', 'tbr'].includes(x.mode)) {
+          this.cfg = { mode: x.mode, map: Number.isInteger(x.map) && x.map >= 0 && x.map < 64 ? x.map : 0 };
+          if (x.mode === 'br' || x.mode === 'tbr') { this.cfg.seed = 1 + Math.floor(Math.random() * 2000000000); this.cfg.t0 = Date.now() + 12000; }
+          this.retea();
+          const out = JSON.stringify({ t: 'cfg', cfg: this.cfg, now: Date.now() });
+          this.list();
+          for (const q of this.peers.values()) try { q.ws.send(out); } catch (e) {}
+          return;
+        }
+        this.list(); return;
+      }
       if (m.t === 's' || m.t === 'e') {
         try { this.watcher(id, peer, m, now); } catch (e) {}
         const out = JSON.stringify({ t: m.t, from: id, d: m.d });
