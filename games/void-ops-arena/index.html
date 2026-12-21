@@ -1203,7 +1203,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v419';
+const BUILD='v420';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -3039,9 +3039,9 @@ P.c4.visible=false;P.det.visible=false;
    P.hand2.visible=P.arm2.visible=true;P.hand2.position.set(idleSy[0]+.1*th,idleSy[1],idleSy[2]-.34*th+.16);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);
    P.sy.visible=true;syrPush(P.sy,0);P.sy.rotation.set(aim,.12,0);holdW(P,P.sy,-.22,.3,-.3,-.4)}
   else{ // heal: the green syringe goes into the left forearm, the plunger pushes the green liquid in
-   P.dp.visible=false;const a1=q<.28?sm(q/.28):q>.88?1-sm((q-.88)/.12):1,ins=q<.28?0:q<.42?sm((q-.28)/.14):q<.86?1:1-sm((q-.86)/.1),pu=sm((q-.46)/.38);
+   const a1=q<.28?sm(q/.28):q>.88?1-sm((q-.88)/.12):1,ins=q<.28?0:q<.42?sm((q-.28)/.14):q<.86?1:1-sm((q-.86)/.1),pu=sm((q-.46)/.38);
    const hx=-.28+(-.5+.28)*(1-a1),hy=-.3+(-.27+.3)*(1-a1),hz=-.58+(-.2+.58)*(1-a1);
-   P.hand2.visible=P.arm2.visible=true;P.hand2.position.set(hx,hy,hz);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);
+   P.hand2.visible=P.arm2.visible=true;P.hand2.position.set(hx,hy,hz);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.dp.visible=true;syrPush(P.dp,0);P.dp.rotation.set(aim,0,-.25);P.dp.position.set(hx,hy,hz-.16);
    const site=[hx-.2,hy-.157,hz+.466],ph=2.498,dx=-.6,dy=-.8,reach=.655+.25*(1-ins);
    const org=[site[0]-dx*reach,site[1]-dy*reach,site[2]],hand=[org[0]+dx*.16,org[1]+dy*.16,org[2]];
    const rh=[.3+(hand[0]-.3)*a1,-.3+(hand[1]+.3)*a1,-.4+(hand[2]+.4)*a1];
