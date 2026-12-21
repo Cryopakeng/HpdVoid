@@ -1203,7 +1203,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v418';
+const BUILD='v419';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2757,7 +2757,7 @@ function animRig(r,a){
  if(a.gog>0){const w=a.gog,q=a.gq||0,U=[-.726,.273,1.105,.579],D=[-.945,.783,1.195,.996],T=U.map((v,i)=>v+(D[i]-v)*q);L.up.rotation.set(T[0]*w,T[1]*w,1.38+T[2]*w);L.el.rotation.z=.12+T[3]*w;r.gun.rotation.z-=.15*w}
  if(a.dp&&!eq&&!a.lt){const sb=Math.sin((a.stab||0)*Math.PI),hl=a.hl>=0?a.hl:-1,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
   R.up.rotation.set(0,.28,1.3);R.el.rotation.z=.45;L.up.rotation.set(0,-.28,1.3);L.el.rotation.z=.45;L.up.rotation.z+=.3*sb;L.el.rotation.z-=.3*sb;r.sym.userData.plg&&syrPush(r.sym,0);
-  if(hl>=0){const a1=hl<.28?sm(hl/.28):hl>.88?1-sm((hl-.88)/.12):1,pu=sm((hl-.46)/.38);R.up.rotation.set(0,.28+.7*a1,1.3-.15*a1);R.el.rotation.z=.45-.2*a1;L.up.rotation.set(0,-.28+.1*a1,1.3-.15*a1);L.el.rotation.z=.45-.1*a1;syrPush(r.sym,pu)}}
+  if(hl>=0){const a1=hl<.28?sm(hl/.28):hl>.88?1-sm((hl-.88)/.12):1,pu=sm((hl-.46)/.38);R.up.rotation.set(0,.28+.8125*a1,1.3-.488*a1);R.el.rotation.z=.45+.603*a1;L.up.rotation.set(0,-.28+.7795*a1,1.3+.1766*a1);L.el.rotation.z=.45+.0173*a1;syrPush(r.sym,pu)}}
  if(a.wk&&r.gun.userData.k!==a.wk&&WPN[a.wk]&&!WPN[a.wk].melee)setGunModel(r.gun,a.wk,r.gc);
  r.gun.visible=!eq&&!a.knife&&!a.lt;r.knife.visible=!!a.knife&&!eq&&!a.lt&&!a.zs&&!a.eb&&!a.tw&&!a.dp&&!a.hm&&!a.ax&&!a.jb;r.ebx.visible=!!a.eb&&!a.ff&&!a.pm&&!eq&&!a.lt;r.ffx.visible=!!a.eb&&!!a.ff&&!eq&&!a.lt;r.pmx.visible=!!a.eb&&!!a.pm&&!eq&&!a.lt;r.twm.visible=!!a.tw&&!eq&&!a.lt;r.dpm.visible=!!a.dp&&!eq&&!a.lt;r.sym.visible=!!a.dp&&!eq&&!a.lt;r.slm.visible=!!a.hm&&!eq&&!a.lt;r.axm.visible=!!a.ax&&!eq&&!a.lt;r.jbm.visible=!!a.jb&&!eq&&!a.lt;r.staff.visible=!!a.zs&&!eq&&!a.lt&&!a.zb;r.lap.visible=!!a.lt;
  {const A=swCurve(a.stab||0);for(const[w,on]of[[r.slm,a.hm],[r.axm,a.ax],[r.jbm,a.jb]])if(on){if(a.ax){w.position.set(.5,.3,.1);w.rotation.order='YXZ';w.rotation.set(0,A*.7,.4)}else if(a.jb){w.position.set(.5,.3,.1);w.rotation.order='YXZ';w.rotation.set(0,-A*.7,.4)}else{w.position.set(.5+.12*A,.3-.04*A,.1);w.rotation.z=.4-A*1.05}}if(a.hm||a.ax||a.jb){R.up.rotation.z-=A*.45;r.torso.rotation.z-=A*.05}}
