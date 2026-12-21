@@ -1158,7 +1158,8 @@ function netSync(){const g=G;if(!g||!g.net)return;const n=g.net,c=n.c,seen={};
  for(const pr of c.peers){if(pr.id===c.id)continue;seen[pr.id]=1;let p=n.rem[pr.id];const ik=JSON.stringify(pr.info||null);
   if(!p){p=netAdd(pr);g.banner={t:2,txt:p.name+' joined'}}
   else if(p._ik!==ik){const x=p.x,y=p.y,ns=p.ns;const id=p.net;netDel(p);p=netAdd(pr);p.x=x;p.y=y;p.ns=ns}}
- for(const id in n.rem)if(!seen[id]){const p=n.rem[id];g.banner={t:2,txt:p.name+' left'};netDel(p)}}
+ for(const id in n.rem)if(!seen[id]){const p=n.rem[id];g.banner={t:2,txt:p.name+' left'};netDel(p)}
+ if(g.online&&g.online.sx&&!DSG&&n.bots&&!Object.keys(n.rem).length){for(const id in n.bots){const b=n.bots[id];if(b.mesh)MAPG.remove(b.mesh);g.ps=g.ps.filter(q=>q!==b);delete n.bots[id]}}}
 function netSnap(from,d){const g=G;if(!g||!g.net||!d)return;const p=g.net.rem[from];if(!p)return;const f=Math.fround;
  if(typeof d.x==='number'&&typeof d.y==='number'){p.ns={x:d.x,y:d.y,a:+d.a||0,z:+d.z||0,c:clamp(+d.c||0,0,1),cu:(d.cu|0)%3,d:d.d?1:0,sl:d.sl?1:0,r:d.r?1:0};if(p.nx===null||p.x<-4000){p.x=d.x;p.y=d.y;p.ang=+d.a||0;p.nx=1}}}
 function netTick(p,dt){const n=p.ns,pl0=G.pl;
@@ -1265,7 +1266,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v465';
+const BUILD='v466';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1760,7 +1761,7 @@ function endGame(win){
  snd(win?600:200,.5,'triangle',.08,win?400:-100)}
 function throwG(p,tx,ty,el){if(p.gren<=0||p.dead)return;p.gren--;const a=Math.atan2(ty-p.y,tx-p.x);let V=16;
  if(el===undefined){el=.3;V=16*Math.sqrt(clamp(dist(p.x,p.y,tx,ty),60,420)/390)}else el=clamp(el,-.5,1.3);
- const vh=V*Math.cos(el)/K;G.gr.push({x:p.x,y:p.y,vx:Math.cos(a)*vh,vy:Math.sin(a)*vh,z:1.4-.6*(p.cr||0)+(p.z||0),vz:V*Math.sin(el),t:1.5,own:p,gt:p.gt||'frag'});if(p.isP&&G.net){const q=G.gr[G.gr.length-1],r2=v=>Math.round(v*100)/100;G.net.c.send('e',{k:'g',x:r2(q.x),y:r2(q.y),z:r2(q.z),vx:r2(q.vx),vy:r2(q.vy),vz:r2(q.vz),gt:q.gt})}if(p.isP)snd(260,.1,'triangle',.05)}
+ const vh=V*Math.cos(el)/K;G.gr.push({x:p.x,y:p.y,vx:Math.cos(a)*vh,vy:Math.sin(a)*vh,z:1.4-.6*(p.cr||0)+(p.z||0),vz:V*Math.sin(el),t:1.5,own:p,gt:p.gt||'frag'});if((p.isP||p.sxb)&&G.net){const q=G.gr[G.gr.length-1],r2=v=>Math.round(v*100)/100;G.net.c.send('e',{bo:p.sxb?p.sxk:undefined,k:'g',x:r2(q.x),y:r2(q.y),z:r2(q.z),vx:r2(q.vx),vy:r2(q.vy),vz:r2(q.vz),gt:q.gt})}if(p.isP)snd(260,.1,'triangle',.05)}
 function grenBoom(q){const g=G,gt=q.gt||'frag';
  if(q.mini){explode(q,75,55);return}
  if(gt==='cluster'){explode(q,90,60);for(let i=0;i<4;i++){const a=i*Math.PI/2+rnd(-.4,.4);g.gr.push({x:q.x,y:q.y,vx:Math.cos(a)*220,vy:Math.sin(a)*220,z:1,vz:5,t:rnd(.35,.7),own:q.own,gt:'frag',mini:1})}return}
