@@ -41,7 +41,7 @@ input[type=text]{font:inherit;background:#150b33;color:#efe8ff;border:2px solid 
 </style></head><body>
 <canvas id="gl"></canvas>
 <div id="tl"></div><div id="tj"></div><div id="stick"><div id="knob"></div></div><div id="jb">JUMP</div>
-<div id="top" class="hide"><span class="lbl" id="room"></span><button class="sm" id="bPl">PLAYERS</button><button class="sm" id="bInv">INVITE FRIEND</button><button class="sm" id="bChat">CHAT</button><button class="sm alt" id="bLeave">LEAVE</button></div>
+<div id="top" class="hide"><span class="lbl" id="room"></span><button class="sm" id="bPl">PLAYERS</button><button class="sm" id="bInv">INVITE FRIEND</button><button class="sm" id="bMic">MIC OFF</button><button class="sm" id="bChat">CHAT</button><button class="sm alt" id="bLeave">LEAVE</button></div>
 <div id="chat" class="hide"><div id="log"></div><div id="cin"><input type="text" id="cmsg" maxlength="100" placeholder="Say something..." autocomplete="off"><button class="sm" id="cgo">SEND</button></div></div>
 <div id="plp" class="hide"><input type="text" id="psr" placeholder="Search players..." autocomplete="off"><div id="plist"></div></div>
 
@@ -96,7 +96,7 @@ function mkBubble(text){const s=tex(x=>{x.font='bold 30px sans-serif';const L=[]
 // ---------- state ----------
 const ME={x:0,z:20,y:0,vy:0,f:-Math.PI/2,v:0,ph:0,mesh:null};let yaw=-Math.PI/2,pitch=.35,NET=null,inGame=false,cust=false,heroMesh=null,rbT=0;
 function setBubble(o,text){if(o.bub){o.mesh.remove(o.bub);o.bub.material.map.dispose();o.bub=null}o.bub=mkBubble(text);o.mesh.add(o.bub);o.bt=5}
-function rebuildMe(){if(ME.mesh)scene.remove(ME.mesh);ME.mesh=man(mySkin());const t=mkTag(acct().u||'ME');ME.mesh.add(t);ME.mesh.position.set(ME.x,ME.y,ME.z);scene.add(ME.mesh);ME.bub=null}
+function rebuildMe(){if(ME.mesh)scene.remove(ME.mesh);ME.mesh=man(mySkin());const t=mkTag(acct().u||'ME');ME.mesh.add(t);ME.spk=null;ME.mesh.position.set(ME.x,ME.y,ME.z);scene.add(ME.mesh);ME.bub=null}
 // ---------- screens ----------
 const scr=n=>{for(const s of ['gate','main','priv','cust'])$(s).classList.toggle('hide',s!==n);cust=n==='cust'};
 function main(msg){leave(true);scr('main');const a=acct();$('who').innerHTML=a.u?'Playing as <b>'+a.u.replace(/[<>&]/g,'')+'</b>':'';$('mmsg').textContent=msg||''}
@@ -108,6 +108,8 @@ function say(){const t=$('cmsg').value.replace(/[\u0000-\u001f<>]/g,'').trim().s
 $('bChat').onclick=()=>openChat(!chatOpen);$('cgo').onclick=say;
 $('cmsg').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')say();if(e.key==='Escape')openChat(false)});
 // ---------- friends / players ----------
+const MUTED=new Set();try{JSON.parse(localStorage.getItem('mfmute')||'[]').forEach(n=>MUTED.add(String(n).toLowerCase()))}catch(e){}
+const saveMute=()=>{try{localStorage.setItem('mfmute',JSON.stringify([...MUTED].slice(0,200)))}catch(e){}};
 let FR={friends:[],incoming:[],outgoing:[]},plOpen=false;
 function loadFriends(){if(!V||!V.signedIn())return Promise.resolve();return V.req('GET','/friends').then(r=>{if(r.ok){FR.friends=(r.body.friends||[]).map(x=>x.toLowerCase());FR.incoming=(r.body.incoming||[]).map(x=>x.user.toLowerCase());FR.outgoing=(r.body.outgoing||[]).map(x=>x.user.toLowerCase())}}).catch(()=>{})}
 function plUI(){const q=$('psr').value.trim().toLowerCase(),me=(acct().u||'').toLowerCase(),L=$('plist');L.textContent='';
@@ -115,7 +117,7 @@ function plUI(){const q=$('psr').value.trim().toLowerCase(),me=(acct().u||'').to
  const all=[acct().u+' (you)'].concat(names).filter(n=>n.toLowerCase().includes(q));
  const h=document.createElement('div');h.className='h2';h.textContent='PLAYERS HERE: '+(names.length+1);L.appendChild(h);
  all.forEach(n=>{const row=document.createElement('div');row.className='pr';const b=document.createElement('b');b.textContent=n;row.appendChild(b);
-  if(!n.endsWith(' (you)')){const k=n.toLowerCase(),btn=document.createElement('button');btn.className='sm';
+  if(!n.endsWith(' (you)')){const k=n.toLowerCase(),mb=document.createElement('button');mb.className='sm alt';mb.textContent=MUTED.has(k)?'UNMUTE':'MUTE';mb.onclick=()=>{if(MUTED.has(k))MUTED.delete(k);else MUTED.add(k);saveMute();plUI()};row.appendChild(mb);const btn=document.createElement('button');btn.className='sm';
    if(FR.friends.includes(k)){btn.textContent='FRIEND ✓';btn.disabled=true;btn.className='sm alt'}
    else if(FR.outgoing.includes(k)){btn.textContent='REQUEST SENT';btn.disabled=true;btn.className='sm alt'}
    else if(FR.incoming.includes(k)){btn.textContent='ACCEPT';btn.onclick=()=>{btn.disabled=true;V.req('POST','/friends/respond',{username:n,accept:true}).then(()=>loadFriends().then(plUI))}}
@@ -124,19 +126,20 @@ function plUI(){const q=$('psr').value.trim().toLowerCase(),me=(acct().u||'').to
 $('bPl').onclick=()=>{plOpen=!plOpen;$('plp').classList.toggle('hide',!plOpen);if(plOpen){plUI();loadFriends().then(plUI)}};$('psr').addEventListener('input',plUI);$('psr').addEventListener('keydown',e=>e.stopPropagation());
 $('bInv').onclick=()=>{if(window.VoidInvite&&NET)VoidInvite.open('make-friends',()=>NET.code)};
 // ---------- network ----------
-function leave(quiet){if(NET){const n=NET;NET=null;n.dead=true;try{n.ws.close()}catch(e){}for(const id in n.peers){const q=n.peers[id];if(q.mesh)scene.remove(q.mesh)}}inGame=false;$('top').classList.add('hide');$('chat').classList.add('hide');$('plp').classList.add('hide');plOpen=false;openChat(false);$('stick').style.display='none';$('jb').style.display='none'}
+function leave(quiet){for(const id in VC)vClose(id);if(MIC)micOff();if(NET){const n=NET;NET=null;n.dead=true;try{n.ws.close()}catch(e){}for(const id in n.peers){const q=n.peers[id];if(q.mesh)scene.remove(q.mesh)}}inGame=false;$('top').classList.add('hide');$('chat').classList.add('hide');$('plp').classList.add('hide');plOpen=false;openChat(false);$('stick').style.display='none';$('jb').style.display='none'}
 function roomOf(code){code=String(code||'').toUpperCase();let m=/^PUB(\d{1,2})$/.exec(code);if(m&&+m[1]>=1&&+m[1]<=20)return{room:'mfp'+(+m[1]),code,label:'Public server '+(+m[1])};if(/^[A-Z2-9]{5}$/.test(code))return{room:'mf-'+code,code,label:'Private server '+code};return null}
-function enter(rm,msgEl,tries){const a=acct();if(!a.t){scr('gate');return}if(msgEl)msgEl.textContent='Connecting...';leave(true);let ws;try{ws=new WebSocket(NETB+rm.room+'?t='+encodeURIComponent(a.t))}catch(e){msgEl&&(msgEl.textContent='Could not connect.');return}
- const n={ws,id:null,peers:{},ok:false,code:rm.code,t:0,send(t,d){if(ws.readyState===1)ws.send(JSON.stringify({t,d}))}};NET=n;
+function enter(rm,msgEl,tries){const a=acct();if(!a.t){scr('gate');return}if(msgEl)msgEl.textContent='Connecting...';leave(true);let ws;try{ws=new WebSocket((window.__OPS_BASE||NETB)+rm.room+'?t='+encodeURIComponent(a.t))}catch(e){msgEl&&(msgEl.textContent='Could not connect.');return}
+ const n={ws,id:null,peers:{},ok:false,code:rm.code,t:0,send(t,d,to){if(ws.readyState===1)ws.send(JSON.stringify({t,d,to}))}};NET=n;
  ws.onopen=()=>{n.ok=true;n.send('i',{n:a.u,sk:cleanSkin(mySkin())});begin(rm)};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(NET!==n)return;
   if(m.t==='hi')n.id=m.id;
   else if(m.t==='peers'){const seen={};for(const p of m.peers){if(p.id===n.id)continue;seen[p.id]=1;let q=n.peers[p.id];if(!q){q=n.peers[p.id]={name:String(p.name||'PLAYER'),mesh:null,x:0,z:0,y:0,f:0,v:0,tx:0,tz:0,ty:0,ph:0,init:0};if(inGame)logLine('',q.name+' joined',true)}
     if(p.info&&p.info.sk!==undefined&&!q.mesh){try{q.mesh=man(cleanSkin(p.info.sk))}catch(e){q.mesh=man({})}q.mesh.visible=false;q.mesh.add(mkTag(q.name));scene.add(q.mesh)}}
-   for(const id in n.peers)if(!seen[id]){const q=n.peers[id];if(inGame)logLine('',q.name+' left',true);if(q.mesh)scene.remove(q.mesh);delete n.peers[id]}
+   for(const id in n.peers)if(!seen[id]){const q=n.peers[id];if(inGame)logLine('',q.name+' left',true);vClose(id);if(q.mesh)scene.remove(q.mesh);delete n.peers[id]}
    if(plOpen)plUI();$('room').textContent=rm.label+' · '+(Object.keys(n.peers).length+1)+' here'}
   else if(m.t==='s'&&m.d){const q=n.peers[m.from];if(q&&typeof m.d.x==='number'){q.tx=+m.d.x||0;q.tz=+m.d.z||0;q.ty=+m.d.y||0;q.f=+m.d.f||0;q.v=+m.d.v||0;if(!q.init&&q.mesh){q.init=1;q.x=q.tx;q.z=q.tz;q.y=q.ty;q.mesh.visible=true}}}
-  else if(m.t==='e'&&m.d&&m.d.k==='c'){const q=n.peers[m.from],t=String(m.d.m||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,100);if(q&&t){logLine(q.name,t);if(q.mesh)setBubble(q,t)}}
+  else if(m.t==='e'&&m.d&&m.d.k==='v'){voiceSig(m.from,m.d)}
+  else if(m.t==='e'&&m.d&&m.d.k==='c'){const q=n.peers[m.from],t=String(m.d.m||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,100);if(q&&t&&!MUTED.has(q.name.toLowerCase())){logLine(q.name,t);if(q.mesh)setBubble(q,t)}}
   else if(m.t==='kick'){main(m.msg||'Disconnected')}};
  ws.onclose=()=>{if(NET===n){if(!n.ok){NET=null;if(tries&&tries.length){const nx=tries.shift();enter(nx.rm,msgEl,tries)}else{(msgEl||$('mmsg')).textContent='Could not join (the server is full, or your sign-in expired).'}}else main('Disconnected from the server.')}};ws.onerror=()=>{}}
 function begin(rm){scr(null);inGame=true;ME.x=Math.cos(Math.random()*6.283)*14;ME.z=18+Math.random()*8;ME.y=0;rebuildMe();$('top').classList.remove('hide');$('chat').classList.remove('hide');$('log').textContent='';logLine('','Welcome! Click the game to turn with the mouse (Esc frees it). Enter or CHAT to talk. PLAYERS shows who is here.',true);$('room').textContent=rm.label;if(isTouch){$('jb').style.display='flex'}loadFriends()}
@@ -168,6 +171,42 @@ const stEnd=e=>{for(const t of e.changedTouches)if(st&&t.identifier===st.id){st=
 $('tl').addEventListener('touchstart',e=>{const t=e.changedTouches[0];tdrag={id:t.identifier,x:t.clientX,y:t.clientY};e.preventDefault()},{passive:false});
 $('tl').addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(tdrag&&t.identifier===tdrag.id){yaw+=(t.clientX-tdrag.x)*.008;pitch=Math.max(.05,Math.min(1.2,pitch+(t.clientY-tdrag.y)*.005));tdrag.x=t.clientX;tdrag.y=t.clientY}e.preventDefault()},{passive:false});
 $('tl').addEventListener('touchend',()=>{tdrag=null});$('jb').addEventListener('touchstart',e=>{jmp=true;e.preventDefault()},{passive:false});
+
+// ---------- voice chat (WebRTC, nearby players only) ----------
+const VR=26,VMAX=6,ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+let MIC=null,micTrack=null,AC=null,VC={};   // VC[peerId]={pc,audio,an,sp,init}
+const idNum=id=>parseInt(String(id).replace(/\D/g,''),10)||0;
+function acx(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function level(an,buf){an.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++)m=Math.max(m,Math.abs(buf[i]-128));return m/128}
+function vOpen(id,q){if(VC[id]||!NET)return VC[id];const pc=new RTCPeerConnection(ICE),v={pc,audio:null,an:null,buf:null,sp:0,q,init:idNum(NET.id)<idNum(id),pend:[],rd:false};VC[id]=v;
+ if(v.init){const tr=pc.addTransceiver('audio',{direction:'sendrecv'});v.snd=tr.sender;if(micTrack)tr.sender.replaceTrack(micTrack).catch(()=>{})}
+ pc.onicecandidate=e=>{if(e.candidate&&NET)NET.send('e',{k:'v',t:'ice',s:e.candidate},id)};
+ pc.ontrack=e=>{const a=new Audio();a.autoplay=true;a.srcObject=e.streams[0]||new MediaStream([e.track]);a.volume=0;v.audio=a;a.play().catch(()=>{});const c=acx();if(c){try{const src=c.createMediaStreamSource(a.srcObject);v.an=c.createAnalyser();v.an.fftSize=256;v.buf=new Uint8Array(v.an.fftSize);src.connect(v.an)}catch(x){}}};
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')vClose(id)};
+ if(v.init){pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>NET&&NET.send('e',{k:'v',t:'offer',s:pc.localDescription},id)).catch(()=>vClose(id))}
+ return v}
+function vClose(id){const v=VC[id];if(!v)return;delete VC[id];try{v.pc.close()}catch(e){}if(v.audio){v.audio.pause();v.audio.srcObject=null}if(v.q&&v.q.spk)v.q.spk.visible=false}
+function voiceSig(from,d){if(!NET||!NET.peers[from])return;const q=NET.peers[from];if(MUTED.has(q.name.toLowerCase()))return;
+ if(d.t==='offer'){if(Object.keys(VC).length>=VMAX&&!VC[from])return;if(VC[from]&&VC[from].init){return}const v=VC[from]||vOpen(from,q);if(!v)return;
+  v.pc.setRemoteDescription(d.s).then(()=>{v.rd=true;const t=v.pc.getTransceivers()[0];if(t){t.direction='sendrecv';v.snd=t.sender;if(micTrack)t.sender.replaceTrack(micTrack).catch(()=>{})}return v.pc.createAnswer()}).then(a=>v.pc.setLocalDescription(a)).then(()=>{NET&&NET.send('e',{k:'v',t:'answer',s:v.pc.localDescription},from);v.pend.splice(0).forEach(c=>v.pc.addIceCandidate(c).catch(()=>{}))}).catch(()=>vClose(from))}
+ else if(d.t==='answer'){const v=VC[from];if(v&&v.init&&!v.rd)v.pc.setRemoteDescription(d.s).then(()=>{v.rd=true;v.pend.splice(0).forEach(c=>v.pc.addIceCandidate(c).catch(()=>{}))}).catch(()=>vClose(from))}
+ else if(d.t==='ice'){const v=VC[from];if(!v)return;if(v.rd)v.pc.addIceCandidate(d.s).catch(()=>{});else v.pend.push(d.s)}}
+function mkSpk(){const s=tex(x=>{x.fillStyle='rgba(125,255,154,.95)';x.beginPath();x.arc(64,64,52,0,6.283);x.fill();x.fillStyle='#06240f';x.font='bold 64px sans-serif';x.textAlign='center';x.fillText('♪',64,86)},128,128);s.scale.set(.9,.9,1);s.position.y=3.15;s.renderOrder=7;s.visible=false;return s}
+let vT=0;
+function voiceTick(dt){if(!NET||!NET.ok)return;vT-=dt;
+ if(vT<=0){vT=.5;const near=[];for(const id in NET.peers){const q=NET.peers[id];if(!q.init||MUTED.has(q.name.toLowerCase()))continue;const d=Math.hypot(q.x-ME.x,q.z-ME.z);q.dist=d;if(d<VR)near.push([d,id,q])}
+  near.sort((a,b)=>a[0]-b[0]);for(const [d,id,q] of near.slice(0,VMAX)){if(!VC[id]&&idNum(NET.id)<idNum(id)&&typeof RTCPeerConnection!=='undefined')vOpen(id,q)}
+  for(const id in VC){const q=NET.peers[id];if(!q||MUTED.has(q.name.toLowerCase())||Math.hypot(q.x-ME.x,q.z-ME.z)>VR+16)vClose(id)}}
+ for(const id in VC){const v=VC[id],q=NET.peers[id];if(!q)continue;const d=Math.hypot(q.x-ME.x,q.z-ME.z);if(v.audio)v.audio.volume=Math.max(0,Math.min(1,1-(d-4)/(VR-4)));
+  if(q.mesh){if(!q.spk){q.spk=mkSpk();q.mesh.add(q.spk)}const on=v.an&&level(v.an,v.buf)>.06;v.sp=on?.4:Math.max(0,v.sp-dt);q.spk.visible=v.sp>0}}
+ if(meAn){const on=micTrack&&micTrack.enabled&&level(meAn,meBuf)>.06;meSp=on?.4:Math.max(0,meSp-dt);if(!ME.spk&&ME.mesh){ME.spk=mkSpk();ME.mesh.add(ME.spk)}if(ME.spk)ME.spk.visible=meSp>0}}
+let meAn=null,meBuf=null,meSp=0;
+function micOn(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){logLine('','Voice chat is not supported in this browser.',true);return}
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{MIC=st;micTrack=st.getAudioTracks()[0];$('bMic').textContent='MIC ON';$('bMic').classList.remove('alt');
+  for(const id in VC)if(VC[id].snd)VC[id].snd.replaceTrack(micTrack).catch(()=>{});const c=acx();if(c){try{const src=c.createMediaStreamSource(st);meAn=c.createAnalyser();meAn.fftSize=256;meBuf=new Uint8Array(256);src.connect(meAn)}catch(e){}}
+  logLine('','Mic on. You can be heard by players near you. Click MIC ON to mute.',true)}).catch(()=>logLine('','Could not use the microphone. Allow it in your browser settings and try again.',true))}
+function micOff(){if(MIC)MIC.getTracks().forEach(t=>t.stop());MIC=null;micTrack=null;meAn=null;for(const id in VC)if(VC[id].snd)VC[id].snd.replaceTrack(null).catch(()=>{});$('bMic').textContent='MIC OFF';if(ME.spk)ME.spk.visible=false}
+$('bMic').onclick=()=>{if(MIC)micOff();else micOn()};
 // ---------- loop ----------
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 let last=performance.now();
@@ -181,6 +220,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   ME.v=Math.hypot(nx-ME.x,nz-ME.z)/Math.max(dt,.001);ME.x=nx;ME.z=nz;if(ME.v>.5)ME.f=Math.atan2(mz,mx);
   if((keys.Space||jmp)&&ME.y<=0){ME.vy=7.5}jmp=false;ME.vy-=22*dt;ME.y=Math.max(0,ME.y+ME.vy*dt);if(ME.y===0&&ME.vy<0)ME.vy=0;
   ME.ph+=dt*(4+ME.v*.5);ME.mesh.position.set(ME.x,ME.y,ME.z);ME.mesh.rotation.y=Math.PI/2-ME.f;animMan(ME.mesh,ME.v,ME.y<=.02,ME.ph);
+  voiceTick(dt);
   if(ME.bub){ME.bt-=dt;if(ME.bt<=0){ME.mesh.remove(ME.bub);ME.bub=null}}
   if(NET&&NET.ok){NET.t-=dt;if(NET.t<=0){NET.t=ME.v>.5||ME.y>0?.1:.8;NET.send('s',{x:Math.round(ME.x*10)/10,z:Math.round(ME.z*10)/10,y:Math.round(ME.y*10)/10,f:Math.round(ME.f*100)/100,v:Math.round(ME.v*10)/10})}
    for(const id in NET.peers){const q=NET.peers[id];if(!q.mesh||!q.init)continue;const k=Math.min(1,dt*10),ox=q.x,oz=q.z;q.x+=(q.tx-q.x)*k;q.z+=(q.tz-q.z)*k;q.y+=(q.ty-q.y)*k;const sv=Math.hypot(q.x-ox,q.z-oz)/Math.max(dt,.001);q.ph+=dt*(4+sv*.5);
@@ -194,7 +234,7 @@ requestAnimationFrame(frame);
 // ---------- start ----------
 const a0=acct();let jc=null;try{jc=window.VoidInvite?VoidInvite.join():null}catch(e){}
 if(!a0.t)scr('gate');else{main();const rm=jc?roomOf(jc):null;if(rm)enter(rm,$('mmsg'),[])}
-window.__mf={get NET(){return NET},ME,roomOf};
+window.__mf={get NET(){return NET},ME,roomOf,get VC(){return VC},get MIC(){return MIC}};
 })();
 </script>
 <script src="/hub-back.js" defer></script>
