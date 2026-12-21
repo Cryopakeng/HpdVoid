@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
 <link rel="shortcut icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="sync.js"></script>
+<script src="sync.js"></script><script src="voice.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0618">
 <script>(function(){var t=null;try{t=localStorage.getItem('vg_theme')}catch(e){}if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#f6f2ff':'#0b0618'})();</script>
@@ -563,6 +563,10 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
     <p class="note" id="acStat">Your progress saves automatically.</p>
     <h3 style="margin:14px 0 6px;font-size:16px">Appearance</h3>
     <div id="stTh" role="radiogroup" aria-label="Theme" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ghost" data-m="light">☀ Light</button><button type="button" class="btn ghost" data-m="dark">☾ Dark</button><button type="button" class="btn ghost" data-m="auto">Match my device</button></div>
+    <h3 style="margin:14px 0 6px;font-size:16px">Voice chat</h3>
+    <p class="note">Talk to nearby players in online games. Your microphone stays off until you press the key below (or the MIC button) inside a game.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn ghost" id="vcOn"></button><button type="button" class="btn ghost" id="vcKey"></button></div>
+    <p class="note" id="vcMsg" style="min-height:1.2em"></p>
     <h3 style="margin:14px 0 6px;font-size:16px">Website tour</h3>
     <button type="button" class="btn ghost" id="stTour">Show me how the website works</button>
     <h3 style="margin:14px 0 6px;font-size:16px">Profile colour</h3>
@@ -1688,6 +1692,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
 })();
 </script>
 <script>
+/* ---- settings: voice chat ---- */
+(function(){
+  var V=window.VoidVoice,on=document.getElementById('vcOn'),kb=document.getElementById('vcKey'),msg=document.getElementById('vcMsg');if(!V||!on||!kb)return;
+  var cap=false;
+  function paint(){var s=V.settings();on.textContent='Voice chat: '+(s.on?'ON':'OFF');on.style.outline=s.on?'3px solid var(--accent)':'none';kb.textContent=cap?'Press a key... (Esc to cancel)':'Mute / unmute key: '+V.keyName(s.key);kb.disabled=!s.on}
+  on.addEventListener('click',function(){var s=V.settings();V.set({on:!s.on});msg.textContent=s.on?'Voice chat is off. Games will not connect voice and the mic button is hidden.':'Voice chat is on.';paint()});
+  kb.addEventListener('click',function(){cap=true;msg.textContent='';paint()});
+  addEventListener('keydown',function(e){if(!cap)return;e.preventDefault();e.stopPropagation();cap=false;if(e.code!=='Escape'){V.set({key:e.code});msg.textContent='Key set to '+V.keyName(e.code)+'. Games pick it up next time you open them.'}paint()},true);
+  paint();
+})();
 /* ---- settings: theme choice ---- */
 (function(){
   var g=document.getElementById('stTh');if(!g||!window.__setTheme)return;

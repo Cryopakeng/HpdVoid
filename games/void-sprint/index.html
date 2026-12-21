@@ -90,7 +90,7 @@ label{font-size:13px;opacity:.85;margin:8px}
 <div id="end" class="ov hide"><h1 id="eh">FINISH!</h1><p class="sub" id="et"></p><div><button id="again">RACE AGAIN</button><button class="alt" id="nextM">NEXT MAP</button><button class="alt" id="menuE">MENU</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="rig.js"></script>
+<script src="rig.js"></script><script src="../../voice.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -342,16 +342,19 @@ function onlJoin(i){const a=acct();if(!a.t){onlUI('<span style="color:#ff8a8a">S
  NET={ws,room:i,id:null,peers:{},res:[],snd:0,up:0,ok:false};
  ws.onopen=()=>{NET.ok=true;ws.send(JSON.stringify({t:'i',d:{n:SAVE.name,sk:SAVE.skin}}));S.online=true;S.sel=i;startRace()};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(!NET)return;
-  if(m.t==='hi')NET.id=m.id;
+  if(m.t==='hi'){NET.id=m.id;voiceSpr(NET)}
   else if(m.t==='peers'){const seen={};for(const p of m.peers){if(p.id===NET.id)continue;seen[p.id]=1;let q=NET.peers[p.id];if(!q){q=NET.peers[p.id]={name:p.name,mesh:null,tag:null,x:0,y:-999,z:0,f:0,gr:1,v:0,t:0,seen:0,cp:0,fin:0,ph:0};}q.name=p.name;if(p.info&&p.info.sk&&!q.mesh){try{q.mesh=man(0,false,p.info.sk)}catch(e){q.mesh=man(0,false)}q.mesh.visible=false;scene.add(q.mesh);q.tag=mkTag(p.name);q.mesh.add(q.tag)}}
    for(const id in NET.peers)if(!seen[id]){const q=NET.peers[id];if(q.mesh)scene.remove(q.mesh);delete NET.peers[id]}}
   else if(m.t==='s'&&m.d){const q=NET.peers[m.from];if(q&&typeof m.d.px==='number'){q.x=+m.d.px||0;q.y=+m.d.py||0;q.z=+m.d.pz||0;q.f=+m.d.f||0;q.gr=m.d.g?1:0;q.v=+m.d.v||0;q.cp=m.d.cp|0;q.seen=performance.now();if(q.y>-900&&q.mesh&&!q.init){q.init=1;q.mesh.position.set(q.x,q.y,q.z)}}}
+  else if(m.t==='e'&&m.d&&m.d.k==='v'){if(VSP)VSP.signal(m.from,m.d)}
   else if(m.t==='e'&&m.d&&m.d.k==='fin'){const q=NET.peers[m.from],n=q?q.name:'Player',t=+m.d.t||0;if(q)q.fin=t;NET.res.push({n,t});toast(n+' finished in '+fmt(t),2200)}
   else if(m.t==='kick'){onlLost(m.msg||'Disconnected')}};
  ws.onerror=()=>{if(NET&&!NET.ok)onlLost('Could not join. The server may be full or unavailable.')};
  ws.onclose=()=>{if(NET&&NET.ws===ws){if(S.online&&S.mode!=='menu')toast('Disconnected from the server',2500);NET.ws=null}}}
 function onlLost(msg){netClose();S.online=false;menu();scr('onl');onlUI('<span style="color:#ff8a8a">'+msg+'</span>')}
-function netClose(){if(NET){try{NET.ws&&NET.ws.close()}catch(e){}for(const id in NET.peers){const q=NET.peers[id];if(q.mesh)scene.remove(q.mesh)}}NET=null;S.online=false;$('plist').innerHTML=''}
+let VSP=null;
+function voiceSpr(n){if(!window.VoidVoice||VSP)return;VSP=VoidVoice.start({range:90,me:()=>({id:n.id,x:pl.x,y:pl.z}),peers:()=>Object.keys(n.peers).map(id=>({id,name:n.peers[id].name,x:n.peers[id].x,y:n.peers[id].z})),send:(to,d)=>{try{n.ws.readyState===1&&n.ws.send(JSON.stringify({t:'e',d,to}))}catch(e){}},onMsg:m=>toast(m,2500)})}
+function netClose(){if(VSP){VSP.stop();VSP=null}if(NET){try{NET.ws&&NET.ws.close()}catch(e){}for(const id in NET.peers){const q=NET.peers[id];if(q.mesh)scene.remove(q.mesh)}}NET=null;S.online=false;$('plist').innerHTML=''}
 function mkTag(name){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='bold 34px monospace';x.textAlign='center';x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,8,256,48);x.fillStyle='#fff';x.fillText(String(name).slice(0,14),128,44);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(3.2,.8,1);sp.position.y=2.9;return sp}
 function netStep(dt,now){

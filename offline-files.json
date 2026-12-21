@@ -3,6 +3,7 @@
 "./",
 "index.html",
 "sync.js",
+"voice.js",
 "achievements.js",
 "achievements.html",
 "manifest.webmanifest",
