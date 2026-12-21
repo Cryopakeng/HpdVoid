@@ -31,7 +31,7 @@
     function isMuted(p) { return !!(p && muted[String(p.name || '').toLowerCase()]); }
     function open(id) {
       if (s.VC[id] || typeof RTCPeerConnection === 'undefined') return s.VC[id];
-      var pc = new RTCPeerConnection(ICE), v = { pc: pc, audio: null, an: null, buf: null, sp: 0, init: idNum(o.me().id) < idNum(id), pend: [], rd: false, snd: null };
+      var pc = new RTCPeerConnection(ICE), v = { pc: pc, audio: null, an: null, buf: null, sp: 0, init: String(o.me().id) < String(id), pend: [], rd: false, snd: null };
       s.VC[id] = v;
       if (v.init) { var tr = pc.addTransceiver('audio', { direction: 'sendrecv' }); v.snd = tr.sender; if (s.track) tr.sender.replaceTrack(s.track).catch(function () {}); }
       pc.onicecandidate = function (e) { if (e.candidate) o.send(id, { k: 'v', t: 'ice', s: e.candidate }); };
@@ -65,7 +65,7 @@
       var me = o.me(), L = o.peers() || [], near = [];
       L.forEach(function (p) { if (!p || p.id === me.id || isMuted(p)) return; var d = dist(me, p); if (d < range) near.push([d, p.id]); });
       near.sort(function (a, b) { return a[0] - b[0]; });
-      near.slice(0, max).forEach(function (n) { if (!s.VC[n[1]] && idNum(me.id) < idNum(n[1])) open(n[1]); });
+      near.slice(0, max).forEach(function (n) { if (!s.VC[n[1]] && String(me.id) < String(n[1])) open(n[1]); });
       for (var id in s.VC) { var p = find(id); if (!p || isMuted(p) || dist(me, p) > range + (range === Infinity ? 0 : range * .6)) close(id); }
       for (var id2 in s.VC) {
         var v = s.VC[id2], p2 = find(id2); if (!p2) continue; var d2 = dist(me, p2);
