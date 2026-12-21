@@ -1205,7 +1205,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v424';
+const BUILD='v425';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -3093,7 +3093,7 @@ P.c4.visible=false;P.det.visible=false;
  for(const p0 of g.ps){const m=p0.mesh;if(!m)continue;const kq=KC?KC(p0):null,p=KC?(kq||{al:0}):p0,vis=KC?!!(kq&&kq.al>0&&p0!==g.kc.by):(p0.dead<1e8&&!(p0.isP&&!p0.plane&&p0.dead<=0&&!bombV&&!(p0.jo>0)&&!(p0.camT>0)&&(!VIEW()||(VIEW()===1&&g.tpd<.7))));m.visible=vis;if(!vis)continue;holoModel(p0,m,g);burnModel(p0,m,g);zapModel(p0,m,g);batModel(p0,m,g);lapShieldModel(p0,m,g);ekModel(p0,m,g);
   const o=KC?kq:{lt:!!(p0.bl&&(p0.bl.ph==='choose'||p0.bl.ph==='type')),x:p0.x,y:p0.y,ang:p0.ang,z:p0.z,cr:p0.cr,dead:p0.dead,sh:p0.w[2].k==='shield'&&p0.cur===2,wk:p0.w[p0.cur].k,pk:p0.w[0].k,sc:p0.w[1].k,mk:p0.w[2].k,cur:p0.cur,stabT:p0.stabT,fl:p0.fl,flinch:p0.flinch,rel:p0.rel,sl:p0.slide>0};
   const nx=o.x*K,nz=o.y*K,dx=nx-m.userData.px,dz=nz-m.userData.pz,spd=RDT>0?Math.min(8,Math.hypot(dx,dz)/RDT):0;m.userData.px=nx;m.userData.pz=nz;
-  m.position.set(nx,o.z+(p0.rk?2.6:0),nz);m.rotation.y=-((p0.isP&&p0.jo>0&&g.bus)?g.bus.a+Math.PI:o.ang);if(m.userData.jp){const jp=m.userData.jp,fy=p0.fly>0||p0.jet>0||(p0.jf!==undefined&&p0.w[2].k==='jetpack'&&p0.vz>.5&&p0.z>.1);jp.visible=jp.userData.always||fy;jp.userData.fl.visible=fy}if(!KC)deathModel(p0,m,g);
+  m.position.set(nx,o.z+(p0.rk?2.6:0),nz);m.rotation.y=-((p0.isP&&p0.jo>0&&g.bus)?g.bus.a+Math.PI:o.ang);if(m.userData.jp){const jp=m.userData.jp,fy=p0.fly>0||p0.jet>0||(p0.jf!==undefined&&p0.w[2].k==='jetpack'&&p0.vz>.5&&p0.z>.1);jp.visible=jp.userData.always||fy;jp.userData.fl.visible=fy}if(!KC)deathModel(p0,m,g);else if(p0.dkf){if(o.dead>0){if(!m.userData.blk){m.userData.blk=1;charModel(m,1)}}else if(m.userData.blk===1){m.userData.blk=0;charModel(m,false)}}
   const an=m.userData.an;an.ph+=RDT*(4+spd*1.1);an.t+=RDT;
   if(p0.plane){const pm=m.userData.pm;if(p0.boat){pm.rotation.x=(p0.bank||0)*.25;pm.rotation.z=Math.sin(g.t*1.6+p0.x*.01)*.04;pm.position.y=.15+Math.sin(g.t*2+p0.y*.01)*.12;continue}
    pm.rotation.x=(p0.bank||0)*.9;pm.rotation.z=(p0.isP?pitch:Math.atan2((p0.tz||p0.z)-p0.z,300))*.7;m.position.y=o.z;pm.userData.pr.rotation.x+=RDT*40;continue}
