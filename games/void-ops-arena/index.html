@@ -159,7 +159,8 @@ const OPS=[
  {id:'tank',name:'TANK',hp:200,spd:.75,rel:1.1,desc:'Huge health, very slow.',col:'#ff7a5a',pack:'ops'},
  {id:'gunsmith',name:'GUNSMITH',hp:100,spd:1,rel:.5,desc:'Reloads twice as fast.',col:'#ffb347',pack:'ops'},
  {id:'vampire',name:'VAMPIRE',hp:90,spd:1.05,rel:1,desc:'Every kill heals 40 HP.',col:'#d04aff',vamp:40,pack:'ops'},
- {id:'grenadier',name:'GRENADIER',hp:110,spd:.95,rel:1,desc:'Starts every life with 3 grenades.',col:'#c6ff6a',gr:1,pack:'ops'}];
+ {id:'grenadier',name:'GRENADIER',hp:110,spd:.95,rel:1,desc:'Starts every life with 3 grenades.',col:'#c6ff6a',gr:1,pack:'ops'},
+ {id:'zombie',name:'ZOMBIE',hp:100,spd:.95,rel:1,desc:'When you die you rise again on the spot with 50 HP (once per life).',col:'#6fbf4a',zom:1,pack:'ops'}];
 const WPN={
  w1smle:{n:'Lee-Enfield',cls:'Marksman',pack:'ww1',pr:900,dmg:55,rate:0.75,mag:10,rel:2.6,spr:0.008,spd:1500,rng:1000,pel:1,auto:0,len:1.35,col:'#4a3a2a',tr:'#fff2a0'},
  w1g98:{n:'Gewehr 98',cls:'Sniper',pack:'ww1',pr:1300,dmg:80,rate:1.15,mag:5,rel:2.8,spr:0.004,spd:2000,rng:1400,pel:1,auto:0,len:1.5,col:'#3a3226',tr:'#fff2a0'},
@@ -294,6 +295,7 @@ const IC={
  scout:'<path d="M10 40l26-24 18 8-14 24z" fill-opacity=".25"/><path fill="none" d="M4 30h10M2 40h12M6 50h10M36 16v22"/>',
  tank:'<path d="M10 24h44v26H10z" fill-opacity=".25"/><path fill="none" d="M10 24l6-10h32l6 10M18 37h28"/><circle cx="20" cy="50" r="4"/><circle cx="44" cy="50" r="4"/>',
  gunsmith:'<circle cx="32" cy="32" r="20" fill-opacity=".2"/><path d="M26 14h12l2 8 6 4-4 10-8 2-8-2-4-10 6-4z" fill="C" fill-opacity=".6"/><circle cx="32" cy="32" r="6" fill="none"/>',
+ zombie:'<path d="M32 8C17 8 10 19 10 30c0 8 4 13 9 15v9h8v-5h10v5h8v-9c5-2 9-7 9-15C54 19 47 8 32 8z" fill-opacity=".25"/><circle cx="23" cy="29" r="5" fill="C"/><circle cx="41" cy="29" r="5" fill="C"/><path d="M29 40h6l-3 5z" fill="C"/>',
  vampire:'<path d="M32 56C9 40 7 24 15 15c6-6 14-3 17 3 3-6 11-9 17-3 8 9 6 25-17 41z" fill-opacity=".25"/><path d="M24 28l3 8 5-4 5 4 3-8" fill="C" fill-opacity=".85"/>',
  grenadier:'<path d="M32 18c11 0 17 8 17 18s-7 18-17 18-17-8-17-18 6-18 17-18z" fill-opacity=".25"/><path fill="none" d="M20 30h24M20 40h24M32 18v36M26 18v-6h12v6"/><circle cx="50" cy="8" r="3" fill="C"/><circle cx="58" cy="20" r="3" fill="C"/>',
  blood:'<path d="M32 6c12 16 18 24 18 34a18 18 0 0 1-36 0c0-10 6-18 18-34z" fill-opacity=".3"/><path d="M24 40a8 8 0 0 0 8 8" fill="none"/>',
@@ -1203,7 +1205,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v423';
+const BUILD='v424';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1213,7 +1215,7 @@ function applyWQ(){const q=WQ.trim().toLowerCase();document.querySelectorAll('#p
 const gunScore=k=>{const w=WPN[k];if(!w||!(w.dmg>0)||!(w.rate>0))return 0;const pel=w.pel||1,dps=w.dmg*pel/w.rate,burst=(w.mag||1)*w.rate,sus=dps*burst/(burst+(w.rel||1)),acc=pel>1?1/(1+(w.spr||0)*1.5):1/(1+(w.spr||0)*4),rg=Math.sqrt(Math.min(w.rng||500,1500)/700);return sus*acc*rg*(w.pierce?1.1:1)*(w.wall?1.1:1)*(w.head?1+w.head*.05:1)};
 const MELR={pmed:[66,'Place a healing zone for your team.'],ffield:[62,'Walls off an area: your team walks through, enemies cannot.'],eknife:[80,'Lodges in a target and shocks them from anywhere.'],jetpack:[78,'Fly over the fight and slash from above.'],axe:[75,'Fast wide swing that hits everyone in front.'],zstaff:[74,'Collect souls, then summon a zombie squad.'],shield:[72,'Blocks bullets from the front and rushes enemies.'],sledge:[70,'Huge damage, knockback and stagger.'],c4:[66,'Sticky explosives with a remote detonator.'],dpack:[60,'Heals you; the poison stab hurts enemies.'],knife:[50,'Quick stab and a deadly heavy stab.'],tripwire:[45,'A trap that zaps enemies who walk into it.'],ebox:[40,'Drops an effect box.']};
 const GRR={elec:[75,'Stuns everyone who touches the sparks.'],molo:[72,'Burning fire patch that blocks a path.'],frag:[70,'Reliable explosion for up to 105 damage.'],flash:[55,'Blinds enemies so you can push.'],smoke:[40,'Cover for escapes and pushes.']};
-const OPRATE={berserker:[88,'Deals up to double damage when hurt.'],vampire:[85,'Every kill heals 40 HP.'],tank:[80,'Huge health keeps you alive.'],medic:[78,'Slowly regenerates health.'],gunsmith:[76,'Reloads twice as fast.'],bulwark:[75,'Lots of health.'],striker:[74,'Fast reloads and a bit faster.'],ghost:[70,'Fast, great for flanking.'],scout:[68,'Extremely fast.'],grenadier:[66,'Starts with 3 grenades.']};
+const OPRATE={zombie:[74,'Rises again with 50 HP the first time you die.'],berserker:[88,'Deals up to double damage when hurt.'],vampire:[85,'Every kill heals 40 HP.'],tank:[80,'Huge health keeps you alive.'],medic:[78,'Slowly regenerates health.'],gunsmith:[76,'Reloads twice as fast.'],bulwark:[75,'Lots of health.'],striker:[74,'Fast reloads and a bit faster.'],ghost:[70,'Fast, great for flanking.'],scout:[68,'Extremely fast.'],grenadier:[66,'Starts with 3 grenades.']};
 const PRKR=[[4,'+20% damage dealt'],[1,'+30 health'],[5,'Take 20% less damage'],[2,'Reload 40% faster'],[6,'Slowly regenerates health'],[0,'+12% move speed'],[3,'Kills refill ammo'],[7,'An extra grenade every life']];
 function bestPicks(){
  const gunPick=list=>{let b=null,bs=-1;for(const k of list){if(!SV.own[k]||!WPN[k]||(WPN[k].pack&&!SV.packs[WPN[k].pack]))continue;const sc=gunScore(k);if(sc>bs){bs=sc;b=k}}return b?{k:b,sc:bs}:null};
@@ -1375,7 +1377,7 @@ function spawn(p){const M=G.M,m=G.mode,wide=m==='ffa'||m==='gg';let x,y,n=0;cons
  else if(m==='br'){let n2=0;do{x=rnd(100,M.w-100);y=rnd(100,M.h-100);n2++}while((solidAt(x,y,24)||G.ps.some(q=>q!==p&&q.dead<=0&&dist(q.x,q.y,x,y)<450))&&n2<300)}else do{x=M.w*side+rnd(-M.w*sp,M.w*sp);y=rnd(60,M.h-60);n++}while((solidAt(x,y,24)||G.ps.some(q=>q!==p&&q.dead<=0&&q.team!==p.team&&dist(q.x,q.y,x,y)<(wide?340:260)))&&n<120);
  if(p.ai)p.ai.jt=null;p.bus=0;p.gl=0;batClear(p);if(p.batBy){const ba=p.batBy;if(ba.bats)ba.bats=ba.bats.filter(x=>x!==p);ba.batT=ba.bats&&ba.bats[0]||null;if(!ba.batT){ba.bats=null;ba.chg=0}p.batBy=null}p.x=x;p.y=y;p.z=G.dog?(G.boat?0:18):M.nav?floorAt(x,y):0;p.vz=0;p.sw=0;if(G.dog){p.msl=G.boat?3:4;p.fl2=3;p.mcd=0;p.flT=0}p.dep=0;p.fly=0;if(p.rk)rkStop(p);p.cr=0;p.crT=0;p.slide=0;p.slCd=0;p.bleed=0;p.hp=p.maxhp;p.dead=0;p.vx=p.vy=0;p.rel=0;p.cd=.6;p.inv=1.5;p.hol=1.5;
  if(m!=='gg')p.w.forEach(w=>{w.ammo=WPN[w.k].mag;w.res=WPN[w.k].sec||WPN[w.k].melee?0:WPN[w.k].mag*3});else{p.w[0].ammo=WPN[p.w[0].k].mag}
- p.gren=2+(p.op&&p.op.gr?1:0)+(p.perk===7?1:0);p.cur=0;p.surge=0;p.flinch=0;p.rushT=0;p.spdT=0;p.zapS=0}
+ p.zUsed=0;p.gren=2+(p.op&&p.op.gr?1:0)+(p.perk===7?1:0);p.cur=0;p.surge=0;p.flinch=0;p.rushT=0;p.spdT=0;p.zapS=0}
 function dropGun(p,slot){const g=G;if(g&&slot===undefined&&g.bodies&&!p.zbd)bodyAdd(p);if(!g||g.mode==='gg')return;const w=p.w[slot===undefined?p.cur:slot];if(w&&WPN[w.k]&&WPN[w.k].melee){if(slot===undefined&&g.md&&!p.zbd)g.md.push({k:w.k,x:p.x,y:p.y,z:1.2+(p.z||0),vx:rnd(-30,30),vy:rnd(-30,30),vz:3,ph:0,t:0,a:rnd(0,6.28)});return}if(!w||!WPN[w.k])return;g.wd.push({x:p.x,y:p.y,k:w.k,ammo:w.ammo,res:w.res,t:60,a:Math.random()*6.28});if(g.wd.length>(g.mode==='br'?200:40))g.wd.shift()}
 function takeGun(p,i){const d=G.wd.splice(i,1)[0],W2=WPN[d.k],slot=W2.sec?1:0,old=p.w[slot];if(old.k!==d.k)dropGun(p,slot);p.w[slot]={k:d.k,ammo:d.ammo,res:d.res};if(p.isP||slot===0){p.cur=slot;p.rel=0;p.swapT=.3}if(p.isP){G.banner={t:1.5,txt:'PICKED UP '+W2.n.toUpperCase()};snd(520,.1,'triangle',.06,200)}}
 function lootWeapon(){const M=G.M;let x,y,n=0;do{x=rnd(60,M.w-60);y=rnd(60,M.h-60);n++}while(solidAt(x,y,20)&&n<60);const A=PRIM.concat(SECS).filter(k=>k!=='smg').sort(BYPOW),k=A[Math.floor(Math.pow(Math.random(),1.6)*A.length)];G.wd.push({x,y,k,ammo:WPN[k].mag,res:WPN[k].sec?0:WPN[k].mag*2,t:1e9,a:rnd(0,6.28)})}
@@ -1580,6 +1582,7 @@ function hurt(t,d,by,k,fn){
  if(t.dead||t.inv>0)return;if(d>0)bloodFx(t,d,by);t.hp-=d;t.flinch=.3;hitMark(by,t,d,t.hp<=0);
  if(t.isP){G.dmg=.45;G.dmgA=Math.atan2(by.y-t.y,by.x-t.x);G.shake=Math.max(G.shake,5);snd(120,.12,'sawtooth',.06,-60)}
  if(t.hp>0)return;
+ if(t.op&&t.op.zom&&!t.zUsed){t.zUsed=1;t.hp=50;t.inv=1.5;t.flinch=.5;for(let i=0;i<16;i++)G.fx.push({k:'bit',x:t.x,y:t.y,vx:rnd(-140,140),vy:rnd(-140,140),t:.7,c:'#6fbf4a'});if(t.isP){G.banner={t:2,txt:'YOU ROSE AGAIN: 50 HP'};snd(160,.3,'sawtooth',.07,200)}return}
  t.hp=0;t.dead=3;t.deaths++;by.kills++;t.dkBy=by;deathKind(t,k,by);if(by.isP&&by!==t){if(by.team!==t.team&&!G.online)wkKill(k==='knife'&&by.w[2]&&(by.w[2].k==='eknife'||by.w[2].k==='knife')?by.w[2].k:k);if(by.team!==t.team&&WPN[k]&&WPN[k].cls)msEv('cls_'+WPN[k].cls);if(by.team!==t.team){G.pks=(G.pks||[]).filter(x=>G.t-x<10);G.pks.push(G.t);if(G.pks.length>=3&&(!G.potg||G.pks.length>=G.potg.n))G.potg={n:G.pks.length,fr:G.rec.slice(-Math.min(G.rec.length,240))}}if(WPN[k]&&WPN[k].cls==='Sniper'&&by.team!==t.team){SV.sk=(SV.sk||0)+1;if(SV.sk>=500)ACH('whitedeath')}if(ENK.indexOf(k)>=0&&by.team!==t.team){SV.ek=(SV.ek||0)+1;if(SV.ek>=100)ACH('electrified')}msEv('kill');if(k==='knife')msEv('knife');if(k==='grenade')msEv('nade');ACH('first_kill');if(k==='knife')ACH('knife');if(k==='grenade')ACH('nade')}if(t.isP&&k==='void')ACH('fall');dropGun(t);if(G.mode==='br')t.place=G.ps.filter(q=>q.dead<=0).length+1;if(G.net&&t.isP)G.net.c.send('e',{k:'k',by:by.net||null,w:k});G.tk++;lapCheck();
  if(t.isP&&S.kcam&&by!==t&&!by.isP&&G.rec.length>10&&!G.over)G.kc={by,k,t:0,fr:G.rec.slice(-50)};const sv=G.mode==='sv';
  if((by!==t&&by.team!==t.team||sv)&&!G.ctf)G.score[by.team]++;
