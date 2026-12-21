@@ -793,8 +793,9 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   }
   function toggleFav(id){var i=favs.indexOf(id);if(i>-1)favs.splice(i,1);else favs.unshift(id);sv('vg_fav',favs);strips();paintFav(id)}
   function played(id){recent=[id].concat(recent.filter(function(x){return x!==id})).slice(0,8);sv('vg_recent',recent)}
-  var NEWIDS=['make-friends','void-sprint','void-ops-arena','void-brawl-tournament','void-brawl-2'];
-  function isNew(g){return NEWIDS.indexOf(g.id)>-1}
+  // release dates (UTC). A game keeps the NEW tag for 7 days after its release date, then loses it by itself.
+  var RELEASED={'make-friends':'2026-12-21','void-sprint':'2026-12-21','void-ops-arena':'2026-12-15','void-brawl-tournament':'2026-12-15','void-brawl-2':'2026-12-13'};
+  function isNew(g){var d=RELEASED[g.id];return !!d&&Date.now()<Date.parse(d+'T00:00:00Z')+7*864e5}
   function cards(el,list){
     el.innerHTML=list.map(function(g){
       var on=favs.indexOf(g.id)>-1;
@@ -803,7 +804,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
     }).join('');
   }
   var qEl=document.getElementById('q');(function(){var un='';try{un=localStorage.getItem('vg_user')||''}catch(e){}function wipe(){if(un&&qEl.value===un&&document.activeElement!==qEl){qEl.value='';qEl.dispatchEvent(new Event('input'))}}[0,300,1000,2500].forEach(function(t){setTimeout(wipe,t)});addEventListener('pageshow',wipe)})();var chipsEl=document.getElementById('chips'),noneEl=document.getElementById('none'),tagSel='All',cnt=document.getElementById('count');
-  var tags=['All','New'];GAMES.forEach(function(g){if(tags.indexOf(g.tag)<0)tags.push(g.tag)});
+  var tags=['All'];if(GAMES.some(isNew))tags.push('New');GAMES.forEach(function(g){if(tags.indexOf(g.tag)<0)tags.push(g.tag)});
   chipsEl.innerHTML=tags.map(function(t){var n=t==='All'?GAMES.length:t==='New'?GAMES.filter(isNew).length:GAMES.filter(function(g){return g.tag===t}).length;return '<button type="button" class="chip'+(t==='All'?' on':'')+'" data-t="'+t+'" aria-pressed="'+(t==='All')+'">'+t+' <small>'+n+'</small></button>'}).join('');
   function filt(){
     var q=qEl.value.trim().toLowerCase();
