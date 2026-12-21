@@ -205,7 +205,7 @@ const AB={
  longjump:{n:'Long Jumps',t:'p',cost:0,d:L=>'Jump '+Math.round((.10+.03*(L-1))*100)+'% higher and run '+Math.round((.08+.03*(L-1))*100)+'% faster in the air.'},
  swift:{n:'Swift',t:'p',cost:100,d:L=>'Run '+Math.round((.10+.05*(L-1))*100)+'% faster.'},
  glide:{n:'Glide',t:'p',cost:100,d:L=>'Hold Jump in the air to fall slowly (max fall speed '+f1(7-.7*(L-1))+').'},
- tricks:{n:'Air Tricks',t:'p',cost:150,d:L=>'Double jump in the air. Every double jump is a random trick (5 different ones) with sparkles. Jump '+(3*(L-1))+'% higher.'}};
+ tricks:{n:'Air Tricks',t:'p',cost:150,d:L=>'Double jump in the air. Every double jump is a random trick (5 different ones) with sparkles. Jump '+(3*(L-1))+'% higher.'+(L>=5?' MAX: a second air trick, so you can jump a third time!':' Reach level 5 for a second air trick.')}};
 const UPC=[0,50,100,150,200]; // cost to reach level 2,3,4,5 is UPC[1..4]
 const LV=id=>(SAVE.ab[id]|0),AL=()=>Math.max(1,LV(SAVE.act)),PLV=()=>Math.max(1,LV(SAVE.pas));
 if(SAVE.act!=='none'&&!LV(SAVE.act))SAVE.act='none';if(SAVE.pas!=='none'&&!LV(SAVE.pas))SAVE.pas='none';
@@ -229,7 +229,7 @@ function mapsUI(){ $('maps').innerHTML=MAPS.map((m,i)=>'<div class="map'+(i===S.
  [].forEach.call($('maps').children,e=>e.onclick=()=>{S.sel=+e.dataset.i;menu()})}
 function startRace(){
  const m=MAPS[S.sel];mkWorld(m);const d=world.data;
- S.trick=null;pl.dj=false;S.cd=0;S.dashT=0;S.blinkT=0;S.mode='count';S.count=3.2;S.run=0;S.falls=0;S.cp=0;S.respawn=Object.assign({},d.start);rec=[];recT=0;
+ S.trick=null;pl.dj=0;S.cd=0;S.dashT=0;S.blinkT=0;S.mode='count';S.count=3.2;S.run=0;S.falls=0;S.cp=0;S.respawn=Object.assign({},d.start);rec=[];recT=0;
  ghostRec=$('ghostOn').checked&&SAVE.ghost[m.id]?SAVE.ghost[m.id]:null;ghostM.visible=!!ghostRec;
  place(S.respawn);camYaw=S.respawn.yaw;camPitch=.32;
  $('main').classList.add('hide');$('cust').classList.add('hide'); $('menu').classList.add('hide');$('end').classList.add('hide');$('pause').classList.add('hide');$('hud').classList.remove('hide');hero.visible=true;
@@ -245,7 +245,7 @@ function finish(){
  $('et').innerHTML=m.name+'<br>Time <b>'+fmt(t)+'</b> · Falls '+S.falls+(old&&!nb?'<br>Best '+fmt(old):'')+'<br><span style="color:#ffd84d">+'+earn+' credits</span>'+(old?'':' (first clear bonus!)');
  $('end').classList.remove('hide');if(document.pointerLockElement)document.exitPointerLock()}
 function fall(){
- S.trick=null;pl.dj=false;S.cd=0;S.dashT=0;S.falls++;snd(140,.4,'sawtooth',.07,-100);const f=$('fade');f.style.opacity=1;
+ S.trick=null;pl.dj=0;S.cd=0;S.dashT=0;S.falls++;snd(140,.4,'sawtooth',.07,-100);const f=$('fade');f.style.opacity=1;
  setTimeout(()=>{place(S.respawn);camYaw=S.respawn.yaw;f.style.opacity=0},220);upHud();toast('You fell! Back to your last checkpoint',1400);S.fallT=.3}
 // ---------- physics ----------
 const HW=.45,PH=1.8;
@@ -261,9 +261,9 @@ function physics(dt){
  if(Math.hypot(wx,wz)>.1)pl.face=Math.atan2(wx,-wz);
  pl.coy=pl.gr?.12:pl.coy-dt;pl.jb-=dt;
  const jp=!!(keys.Space||tj.jump)&&!pl.jh;if(jp){pl.jb=.12}pl.jh=!!(keys.Space||tj.jump);
- if(pl.jb>0&&pl.coy>0){pl.vy=JUMP*(SAVE.pas==='longjump'?1.1+.03*(PLV()-1):1);pl.gr=null;pl.coy=0;pl.jb=0;snd(520,.1,'square',.03,200);pl.dj=false;pl.jmp=true}else pl.jmp=false;
- if(pl.gr)pl.dj=false;
- if(jp&&SAVE.pas==='tricks'&&!pl.jmp&&!pl.gr&&pl.coy<=0&&!pl.dj){pl.dj=true;pl.jb=0;pl.vy=JUMP*(1+.03*(PLV()-1));const k=TRK[(Math.random()*5)|0];S.trick={t:0,dur:.65,kind:k[1]};toast(k[0],900);snd(700,.35,'triangle',.07,900);spark(pl.x,pl.y,pl.z,70,5)}
+ if(pl.jb>0&&pl.coy>0){pl.vy=JUMP*(SAVE.pas==='longjump'?1.1+.03*(PLV()-1):1);pl.gr=null;pl.coy=0;pl.jb=0;snd(520,.1,'square',.03,200);pl.dj=0;pl.jmp=true}else pl.jmp=false;
+ if(pl.gr)pl.dj=0;
+ if(jp&&SAVE.pas==='tricks'&&!pl.jmp&&!pl.gr&&pl.coy<=0&&pl.dj<(PLV()>=5?2:1)){pl.dj++;pl.jb=0;pl.vy=JUMP*(1+.03*(PLV()-1));const k=TRK[(Math.random()*5)|0];S.trick={t:0,dur:.65,kind:k[1]};toast(k[0],900);snd(700,.35,'triangle',.07,900);spark(pl.x,pl.y,pl.z,70,5)}
  pl.vy-=GRAV*dt;if(SAVE.pas==='glide'&&!pl.gr&&pl.vy<-(7-.7*(PLV()-1))&&(keys.Space||tj.jump))pl.vy=-(7-.7*(PLV()-1));
  // x
  const px=pl.y,py=pl.y;const B=world.data.plats;
