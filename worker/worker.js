@@ -978,6 +978,19 @@ export default {
       const t = await readToken(env, req);
       const me = await rankOf(env, t);
       if (!me) return json({ error: 'Admins only.' }, 403);
+      if (u.pathname === '/admin/test-account' && req.method === 'POST') { // owner only: make a normal account with no email
+        if (me !== 'owner') return json({ error: 'Only the owner can make test accounts.' }, 403);
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        const name = String(b.username || '').trim(), pw = String(b.password || '');
+        if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) return json({ error: 'Username must be 3-20 letters, numbers, - or _.' }, 400);
+        if (name.toLowerCase() === OWNER.toLowerCase()) return json({ error: 'That username is reserved.' }, 400);
+        if (pw.length < 8 || pw.length > 200) return json({ error: 'Password must be at least 8 characters.' }, 400);
+        if (await env.DB.prepare('SELECT id FROM users WHERE lower(username) = ?').bind(name.toLowerCase()).first()) return json({ error: 'That username is taken.' }, 409);
+        const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+        try { await env.DB.prepare('INSERT INTO users (username, salt, hash, created) VALUES (?, ?, ?, ?)').bind(name, salt, await hashPw(pw, salt), Date.now()).run(); }
+        catch (e) { return json({ error: 'That username is taken.' }, 409); }
+        return json({ ok: true, username: name });
+      }
       if (u.pathname === '/admin/announcement' && req.method === 'POST') {
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
         const text = String(b.text || '').trim();

@@ -263,6 +263,12 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
       <p id="raMsg" class="msg" role="status"></p>
       <p style="margin:10px 0 0"><a href="#rewardsadmin">See past giveaways</a></p>
     </section>
+    <section class="ap" id="tstSec" hidden>
+      <h3>Create test account</h3>
+      <p class="note">Owner only. Makes a normal account with just a username and password, no email. You can sign in to it like any other. Usernames are still one per person.</p>
+      <form id="tstForm" autocomplete="off"><label>Username<input id="tstU" maxlength="20" autocomplete="off"></label><label>Password<input id="tstP" type="text" autocomplete="new-password"></label><button class="btn" type="submit">Create test account</button></form>
+      <p id="tstMsg" class="msg" role="status"></p>
+    </section>
     <section class="ap" id="ownSec" hidden>
       <h3>Ownership</h3>
       <p class="note">Hand the site over to someone else. You become the <b>retired owner</b> (no tag, no admin panel, can&rsquo;t be banned) and can take ownership back any time with your password.</p>
@@ -1086,7 +1092,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   }
   function loadAdmins(){V.req('GET','/admin/admins').then(function(r){
     if(!r.ok){msg('adMsg',r.body.error||'Could not load admins.',1);return}
-    myRank=r.body.me||'';var rs=document.getElementById('rwSec');if(rs)rs.hidden=myRank!=='owner';$('adForm').hidden=myRank==='admin';$('adNo').hidden=myRank!=='admin';$('adR').hidden=myRank!=='owner';drawAdmins(r.body.admins||[])
+    myRank=r.body.me||'';var rs=document.getElementById('rwSec');if(rs)rs.hidden=myRank!=='owner';var ts=document.getElementById('tstSec');if(ts)ts.hidden=myRank!=='owner';$('adForm').hidden=myRank==='admin';$('adNo').hidden=myRank!=='admin';$('adR').hidden=myRank!=='owner';drawAdmins(r.body.admins||[])
   }).catch(function(){msg('adMsg','Could not reach the server.',1)})}
   $('adForm').onsubmit=function(e){e.preventDefault();var u=$('adU').value.trim();if(!u)return;msg('adMsg','');
     V.req('POST','/admin/admins',{username:u,rank:myRank==='owner'?$('adR').value:'admin'}).then(function(r){if(r.ok){msg('adMsg',r.body.username+' is now '+(RL[r.body.rank]||'an admin').toLowerCase()+'.');$('adU').value='';loadAdmins()}else msg('adMsg',r.body.error||'Could not add.',1)}).catch(function(){msg('adMsg','Could not reach the server.',1)})};
@@ -1562,12 +1568,15 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
     }).catch(function(){b.disabled=false;err('rErr','Could not reach the server.')});
   };
   $('rP').addEventListener('keydown',function(e){if(e.key==='Enter')$('rGo').click()});
+  $('tstForm').onsubmit=function(e){e.preventDefault();var o=$('tstMsg'),u=$('tstU').value.trim(),p=$('tstP').value;
+    function say(t,bad){o.textContent=t;o.className='msg'+(bad?' bad':'')}
+    V.req('POST','/admin/test-account',{username:u,password:p}).then(function(r){if(r.ok){say('Test account "'+r.body.username+'" created. Sign in with that username and password.');$('tstU').value='';$('tstP').value=''}else say(r.body.error||'Could not create it.',1)}).catch(function(){say('Could not reach the server.',1)})};
 
   /* --- keep the buttons and offers up to date --- */
   function me(){
     if(!V.signedIn()){$('retBtn').hidden=true;$('ownSec').hidden=true;return}
     V.req('GET','/auth/me').then(function(r){
-      if(!r.ok)return;var b=r.body;$('retBtn').hidden=!b.retired;$('ownSec').hidden=b.rank!=='owner';var rs2=$('rwSec');if(rs2)rs2.hidden=b.rank!=='owner';
+      if(!r.ok)return;var b=r.body;$('retBtn').hidden=!b.retired;$('ownSec').hidden=b.rank!=='owner';var rs2=$('rwSec');if(rs2)rs2.hidden=b.rank!=='owner';$('tstSec').hidden=b.rank!=='owner';
       if(b.offer&&!X.open)oOpen(b.offer);
     }).catch(function(){});
   }
