@@ -578,7 +578,7 @@ else if(TAB==='squad'){h+=squadHTML()+rkHTML();rkLoad()}
   h+='<div class="h2">PERK</div><div class="grid">'+PERKS.map((p,i)=>p[2]&&!SV.packs[p[2]]?'':card('perk',i,C.perk===i,svgIc(PIC[i][0],PIC[i][1])+'<b>'+p[0]+'</b><i>'+p[1]+'</i>')).join('')+'</div>';
   if(C.mode==='gg')h+='<div class="help">Gun Game ignores your loadout weapons and uses the ladder.</div>';
   h+='<div style="margin:22px 0 8px"><button class="go" data-a="bestpage" style="max-width:340px">SEE BEST WEAPONS FOR YOU</button></div>'}
- else if(TAB==='best'){h+=bestHTML()}
+ else if(TAB==='best'){h+=BESTK==='all'?bestHTML():bestStatHTML(BESTK)}
  else if(TAB==='arm'){h+=armTabHTML()}
  else if(TAB==='hero'){
   h+='<div class="h2">YOUR SUPER POWERS</div><div class="help">Buy powers with credits, then equip up to 3. In the SUPER HEROES mode press '+kn('p1')+' / '+kn('p2')+' / '+kn('p3')+' (or the P1 P2 P3 buttons) to use them. Powers only work in that mode.</div>';
@@ -1203,7 +1203,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v420';
+const BUILD='v421';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1236,6 +1236,34 @@ function bestHTML(){
  h+='</div><div style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-a="bestequip" style="max-width:260px">EQUIP ALL OF THESE</button><button class="go alt" data-a="tab" data-v="load" style="max-width:260px">BACK TO LOADOUT</button></div>';
  if(BESTMSG)h+='<div class="help" style="color:#ffd84d">'+escH(BESTMSG)+'</div>';
  return h}
+
+let BESTK='all';
+const BESTCATS=[['dmg','DAMAGE','Most damage in one shot'],['mag','MAGAZINE','Biggest magazine'],['rel','RELOAD','Fastest reload'],['spd','BULLET SPEED','Fastest bullets'],['heal','HEAL','Best ways to heal'],['all','OVER ALL','Best of everything']];
+function bestAsk(){
+ const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(5,2,15,.85);display:flex;align-items:center;justify-content:center;padding:16px';
+ o.innerHTML='<div style="background:#150a2e;border:2px solid #7a2cff;border-radius:14px;padding:22px;max-width:380px;width:100%;text-align:center"><div class="h2" style="margin-top:0">WHICH ONE DO YOU WANT TO SEE IS BEST?</div>'
+  +BESTCATS.map((c,i)=>'<button class="go'+(i%2?' alt':'')+'" data-c="'+c[0]+'" style="width:100%;margin:6px 0">'+c[1]+'<br><small style="opacity:.75">'+c[2]+'</small></button>').join('')
+  +'<button class="sm" data-c="x">CANCEL</button></div>';
+ o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v!=='x'){BESTK=v;TAB='best';BESTMSG='';renderMenu()}});
+ document.body.appendChild(o)}
+function bestStatHTML(k){
+ const cat=BESTCATS.find(c=>c[0]===k),own=x=>SV.own[x]&&WPN[x]&&!(WPN[x].pack&&!SV.packs[WPN[x].pack]);
+ const wi=x=>'<img class="wi" src="'+wIconURL(x)+'" alt="">';
+ let h='<div class="h2">BEST '+cat[1]+'</div><div class="help">Out of the weapons you have unlocked, these are the best for this. The first one is the winner.</div><div class="grid">';
+ const row=(i,ico,name,sub,val)=>'<div class="card'+(i===0?' on':'')+'" style="cursor:default">'+ico+'<div class="st" style="opacity:.7">#'+(i+1)+(i===0?' BEST':'')+'</div><b>'+name+'</b><i>'+sub+'</i><div class="st">'+val+'</div></div>';
+ if(k==='heal'){
+  const L=[];
+  if(own('pmed'))L.push([66,wi('pmed'),'Portable Medkit','Place a healing zone for your team.','Heals everyone standing in it']);
+  if(own('dpack'))L.push([60,wi('dpack'),'Syringes','Right click: green syringe heals you. Click: poison stab.','Heals you']);
+  OPS.forEach(o=>{if(o.id==='medic'&&!(o.pack&&!SV.packs[o.pack]))L.push([78,svgIc(o.id,o.col),'Medic operative','Slowly regenerates health.','Always healing']);if(o.id==='vampire'&&!(o.pack&&!SV.packs[o.pack])&&!(o.rk&&rankOf(SV.xp).L<o.rk))L.push([85,svgIc(o.id,o.col),'Vampire operative','Every kill heals 40 HP.','Heals on kills'])});
+  L.sort((a,b)=>b[0]-a[0]);
+  h+=L.length?L.map((r,i)=>row(i,r[1],r[2],r[3],r[4])).join(''):'<div class="help">You do not have any healing items unlocked yet. Check the Armory for the Syringes or the Portable Medkit.</div>'}
+ else{
+  const f={dmg:w=>w.dmg*(w.pel||1),mag:w=>w.mag,rel:w=>w.rel,spd:w=>w.spd},t={dmg:v=>Math.round(v)+' damage per shot',mag:v=>v+' rounds',rel:v=>v+' second reload',spd:v=>v+' speed'};
+  const L=Object.keys(WPN).filter(x=>own(x)&&!WPN[x].melee&&WPN[x].dmg>0&&WPN[x].mag>0&&(k!=='spd'||WPN[x].spd>0)&&(k!=='rel'||WPN[x].rel>0)).map(x=>[x,f[k](WPN[x])]).sort((a,b)=>k==='rel'?a[1]-b[1]:b[1]-a[1]).slice(0,6);
+  h+=L.map((r,i)=>row(i,wi(r[0]),WPN[r[0]].n,WPN[r[0]].cls,t[k](r[1]))).join('')}
+ h+='</div><div style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-a="bestpage" style="max-width:260px">PICK ANOTHER</button><button class="go alt" data-a="tab" data-v="load" style="max-width:260px">BACK TO LOADOUT</button></div>';
+ return h}
 let BESTMSG='';
 function bestEquip(){const P=bestPicks();if(P.pri)C.pri=P.pri.k;if(P.sec)C.sec=P.sec.k;if(P.mel)C.mel=P.mel;if(P.gt)C.gt=P.gt;if(P.op>=0)C.op=P.op;C.perk=P.pk;try{fixCfg()}catch(e){}save();BESTMSG='Equipped your best loadout. Good luck!';renderMenu()}
 function renderMenu(){if(TAB==='shop')TAB='load';
@@ -1244,7 +1272,7 @@ function renderMenu(){if(TAB==='shop')TAB='load';
  if(TAB==='cust')pvAttach();
 }
 function act1(a,v){
- if(a==='bestpage'){TAB='best';BESTMSG='';renderMenu();return}
+ if(a==='bestpage'){bestAsk();return}
  if(a==='bestequip'){bestEquip();return}
  if(a==='setname'){const el=$('nameIn');if(!el||!acct().t)return;const want=el.value;NMSG='Checking...';renderMenu();apiPost('/name/set',{name:want}).then(j=>{if(j&&j.ok){SV.name=cleanName(j.name);save();hdr();NMSG='Name set to '+SV.name+'.'}else NMSG=(j&&j.error)||'Could not set the name.';renderMenu()}).catch(m=>{NMSG=typeof m==='string'?m:'Could not set the name.';renderMenu()});return}
  if(a==='cloudsave'){try{window.VoidSync.syncNow().then(()=>{quitToast('SAVED','Your progress is backed up to your account.');renderMenu()}).catch(()=>quitToast('COULD NOT SAVE','Try again later.'))}catch(e){}return}
