@@ -972,6 +972,7 @@ function dpFire(p){if(p.cd>0)return false;const g=G;
  if(p.isP){g.hitTxt={t:1.3,txt:'POISONED',z:'front'};g.shake=Math.max(g.shake,2.5)}
  best.psn={t:6,by:p,tk:.5};snd(260,.14,'square',.08,-60);hurt(best,12,p,'dpack');return true}
 function dpStep(g,dt){
+ if(g.syk){g.syk.t+=dt;if(g.syk.t>=g.syk.d)g.syk=null}
  for(const p of g.ps){if(p.dpCd>0)p.dpCd-=dt;
   if(p.dead>0){p.psn=null;p.hot=null;continue}
   if(p.hot){const a=p.hot.a*Math.min(dt,p.hot.t)/1.2;if(p.hot.a>0)p.hp=Math.min(p.maxhp,p.hp+a);p.hot.t-=dt;if(Math.random()<dt*14)g.fx.push({k:'bit',x:p.x+rnd(-8,8),y:p.y+rnd(-8,8),vx:0,vy:0,t:.5,c:'#7dff9a'});if(p.hot.t<=0)p.hot=null}
@@ -985,7 +986,8 @@ function dfxAdd(kind,x,y,h,R,d,col,geo){const g=G;if(!g.dfx)g.dfx=[];const m=new
 function deathKind(t,k,by){const g=G;t.dkT=g.t;const W=WPN[k];
  t.dk=((W&&W.blast)||k==='grenade'||k==='c4'||k==='frag')?'x':ENK.indexOf(k)>=0?'e':null;
  t.dkf=(t.dk!=='x'&&(k==='molotov'||k==='flame'||t.bv>0))?1:0;t.dkz=(k==='zstaff'&&by!==t&&!G.net&&!t.zomb)?1:0;
- t.dkw=(t.sw&&g.M.nav&&t.dk!=='x')?1:0;
+ t.dkw=(t.sw&&g.M.nav&&t.dk!=='x')?1:0;t.dkp=(k==='dpack'&&t.dk!=='x')?1:0;
+ if(t.dkp&&by&&by!==t&&by.isP&&by.w[by.cur].k==='dpack'&&dist(by.x,by.y,t.x,t.y)<130){g.syk={t:0,d:2.6};g.hitTxt={t:2,txt:'POISON INJECTED',z:'front'};g.shake=Math.max(g.shake,3)}
  if(t.dk==='x'){bloodFx(t,500,by,1);bloodFx(t,500,by,1);bloodFx(t,500,by,1);dfxAdd('gib',t.x,t.y,(t.z||0)+1,2.4,.7,0xc00018,new THREE.SphereGeometry(1,14,10));for(let i=0;i<46;i++){const a=rnd(0,6.28),d=Math.pow(Math.random(),.7)*150;const sx=t.x+Math.cos(a)*d,sy=t.y+Math.sin(a)*d;if(!solidAt(sx,sy,3)&&!isWater(sx,sy)&&los(t.x,t.y,sx,sy)){if(g.bs.length>=300)g.bs.shift();g.bs.push({x:sx,y:sy,r:rnd(.25,.85)*(1-d/220),t:0})}}for(let i=0;i<24;i++)g.fx.push({k:'bit',x:t.x,y:t.y,vx:rnd(-260,260),vy:rnd(-260,260),t:.9,c:'#c00018'});snd(110,.35,'sawtooth',.1,-60)}
  if(t.dkw){dfxAdd('red',t.x,t.y,.07,3.2,9,0xc00018,new THREE.CircleGeometry(1,24));bloodFx(t,160,by,1)}}
 const BLK=new THREE.MeshLambertMaterial({color:0x050505});
@@ -993,11 +995,12 @@ const GRN=new THREE.MeshLambertMaterial({color:0x4f8f3a,emissive:0x0c2a08});
 function charModel(m,on){m.traverse(o=>{if(!o.isMesh)return;if(on){if(!o.userData.bkm&&o.material&&o.material.isMeshLambertMaterial){o.userData.bkm=o.material;o.material=on===2?GRN:BLK}}else if(o.userData.bkm){o.material=o.userData.bkm;o.userData.bkm=null}})}
 function deathModel(p,m,g){
  if(m.userData.rj){m.rotation.x=0;m.rotation.z=0;m.userData.rj=0}
- if(p.dead<=0||!p.dk&&!p.dkw&&!p.dkf&&!p.dkz){if(p.dk||p.dkw||p.dkf||p.dkz){p.dk=null;p.dkw=0;p.dkf=0;p.dkz=0;p.zapT=0}if(m.userData.blk){m.userData.blk=0;charModel(m,false)}return}
+ if(p.dead<=0||!p.dk&&!p.dkw&&!p.dkf&&!p.dkz&&!p.dkp){if(p.dk||p.dkw||p.dkf||p.dkz||p.dkp){p.dk=null;p.dkw=0;p.dkf=0;p.dkz=0;p.dkp=0;p.zapT=0}if(m.userData.blk){m.userData.blk=0;charModel(m,false)}return}
  if(p.dkz===2){m.visible=false;return}
  if(p.dkz&&g.t-p.dkT>1.2&&m.userData.blk!==2){if(m.userData.blk)charModel(m,false);m.userData.blk=2;charModel(m,2)}
  if(p.dkf){if(!m.userData.blk){m.userData.blk=1;charModel(m,1)}if(Math.random()<.12)g.fx.push({k:'bit',x:p.x+rnd(-8,8),y:p.y+rnd(-8,8),vx:0,vy:0,t:.6,c:'#555'})}
  const a=g.t-(p.dkT||0);
+ if(p.dkp&&p.dkz!==2){if(a<1.6){const j=.03*(1-a/1.6)+.01;m.position.x+=rnd(-j,j);m.position.z+=rnd(-j,j);m.userData.rj=1}if(a<2.4&&Math.random()<.18)g.fx.push({k:'bit',x:p.x+rnd(-9,9),y:p.y+rnd(-9,9),vx:rnd(-25,25),vy:rnd(-25,25),t:.6,c:Math.random()<.5?'#7dff6a':'#b36bff'})}
  if(p.dk==='x'&&a>.12){m.visible=false;return}
  if(p.dk==='e'&&a<2.2){p.zapT=1;const j=.05*(1-a/2.2)+.015;m.position.x+=rnd(-j,j);m.position.z+=rnd(-j,j);m.rotation.z=rnd(-.12,.12);m.rotation.x=rnd(-.08,.08);m.userData.rj=1;if(Math.random()<.5)g.fx.push({k:'bit',x:p.x+rnd(-10,10),y:p.y+rnd(-10,10),vx:rnd(-80,80),vy:rnd(-80,80),t:.25,c:Math.random()<.5?'#bff4ff':'#4dc8ff'})}
  else if(p.dk==='e')p.zapT=0;
@@ -1267,7 +1270,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v468';
+const BUILD='v469';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -3235,11 +3238,11 @@ P.c4.visible=false;P.det.visible=false;
   else{P.det.position.set(-.12,-.1,-.12);P.det.rotation.set(-.3,0,0);P.hand2.position.set(-.12,-.2,-.1);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.hand.position.set(-.1,.0-press*.04,-.2+press*.03);limb(P.arm,P.hand,.55,-.75,.75,.45);P.det.userData.btn.position.y=.055-press*.02}}
  if(!KC&&!lpv&&!gt&&pl.lodge&&Wd.eknife){const press=pl.shock>1.25?1:0;P.det.visible=true;P.hand.visible=P.hand2.visible=P.arm.visible=P.arm2.visible=true;vm.position.set(-.02,-.2,-.5);vm.rotation.set(.1,0,0);P.det.position.set(-.12,-.1,-.12);P.det.rotation.set(-.3,0,0);P.hand2.position.set(-.12,-.2,-.1);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.hand.position.set(-.1,-press*.04,-.2+press*.03);limb(P.arm,P.hand,.55,-.75,.75,.45);P.det.userData.btn.position.y=.055-press*.02}
  {const on=!!Wd.dpack&&!KC&&!lpv&&!gt;P.sy.visible=P.dp.visible=on;
- if(on){const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},st=Math.max(0,pl.stabT||0),th=Math.sin(st*Math.PI),hot=pl.hot?pl.hot.t:0,q=hot>0?1-hot/1.2:-1;
+ if(on){const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},st=Math.max(0,pl.stabT||0),th=g.syk?1:Math.sin(st*Math.PI),hot=pl.hot?pl.hot.t:0,q=hot>0?1-hot/1.2:-1;
   const idleSy=[-.5,-.27,-.36],aim=-Math.PI/2+.15;
   if(q<0){ // idle / attack: red syringe in the right hand, green one held in the left
-   P.dp.visible=true;syrPush(P.dp,0);P.dp.rotation.set(aim-.35*th,0,-.25);P.dp.position.set(idleSy[0]+.1*th,idleSy[1]+.03*th,idleSy[2]-.34*th);
-   P.hand2.visible=P.arm2.visible=true;P.hand2.position.set(idleSy[0]+.1*th,idleSy[1],idleSy[2]-.34*th+.16);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);
+   P.dp.visible=true;syrPush(P.dp,g.syk?sm((g.syk.t-.3)/1.1):0);P.dp.rotation.set(aim-.35*th,0,-.25);P.dp.position.set(idleSy[0]+.1*th+(g.syk?.5:0),idleSy[1]+.03*th+(g.syk?.18:0),idleSy[2]-.34*th);
+   P.hand2.visible=P.arm2.visible=true;P.hand2.position.set(idleSy[0]+.1*th+(g.syk?.5:0),idleSy[1]+(g.syk?.18:0),idleSy[2]-.34*th+.16);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);
    P.sy.visible=true;syrPush(P.sy,0);P.sy.rotation.set(aim,.12,0);holdW(P,P.sy,-.22,.3,-.3,-.4)}
   else{ // heal: the green syringe goes into the left forearm, the plunger pushes the green liquid in
    const a1=q<.28?sm(q/.28):q>.88?1-sm((q-.88)/.12):1,ins=q<.28?0:q<.42?sm((q-.28)/.14):q<.86?1:1-sm((q-.86)/.1),pu=sm((q-.46)/.38);
@@ -3264,7 +3267,7 @@ P.c4.visible=false;P.det.visible=false;
   const an=m.userData.an;an.ph+=RDT*(4+spd*1.1);an.t+=RDT;
   if(p0.plane){const pm=m.userData.pm;if(p0.boat){pm.rotation.x=(p0.bank||0)*.25;pm.rotation.z=Math.sin(g.t*1.6+p0.x*.01)*.04;pm.position.y=.15+Math.sin(g.t*2+p0.y*.01)*.12;continue}
    pm.rotation.x=(p0.bank||0)*.9;pm.rotation.z=(p0.isP?pitch:Math.atan2((p0.tz||p0.z)-p0.z,300))*.7;m.position.y=o.z;pm.userData.pr.rotation.x+=RDT*40;continue}
-   animRig(m.userData.rg,{eb:!!WPN[o.wk].ebox,ff:!!WPN[o.wk].ffield,pm:!!WPN[o.wk].pmed,tw:!!WPN[o.wk].tripwire,dp:!!WPN[o.wk].dpack,hl:p0.hot?1-p0.hot.t/1.2:-1,hm:o.wk==='sledge',ax:o.wk==='axe',jb:o.wk==='jetpack',zs:!!WPN[o.wk].zstaff,zsT:p0.zsT||0,wk:o.wk,ph:an.ph,sp:o.dead>0?0:spd,t:an.t,rec:0,shEq:o.sh,pk:o.pk,sc:o.sc,mk:o.mk,cur:o.cur,air:o.z>.05,cr:o.cr,slide:!!o.sl,stab:Math.max(0,o.stabT),knife:!!WPN[o.wk].melee,ek:!!WPN[o.wk].eknife,lt:!!o.lt,fl:Math.max(0,o.fl),flinch:Math.max(0,o.flinch),rel:o.rel>0?1:0,ru:(!KC&&p0.relM&&p0.rel>0)?1-p0.rel/p0.relM:-1,fall:o.dead>0?clamp((3-o.dead)/1.7,0,1):0,sw:!!p0.sw&&!p0.gl&&o.dead<=0,gl:!!p0.gl&&o.dead<=0,dv:p0.dive?1:0,sit:(!KC&&p0.bus)?(p0.jo>0?Math.max(0,1-p0.jo/.25):1):0,gq:(!KC&&p0===g.pl)?((g.gogA&&g.gogU>=0)?(()=>{const pu=clamp((g.gogU-.4)/.25,0,1),sq=pu*pu*(3-2*pu);return g.gogA.k==='on'?sq:1-sq})():(g.uav>0?1:0)):0,gog:(!KC&&p0===g.pl&&g.gogA&&g.gogU>=0&&o.dead<=0)?(g.gogU<.3?Math.sin(g.gogU/.3*Math.PI/2):g.gogU<.75?1:Math.sin((1-g.gogU)/.25*Math.PI/2)):0});m.position.y+=o.z+(p0.rk?2.6:0);if(WPN[o.wk].zstaff)staffAnim(m.userData.rg.staff,p0.souls|0,g.t)}
+   animRig(m.userData.rg,{eb:!!WPN[o.wk].ebox,ff:!!WPN[o.wk].ffield,pm:!!WPN[o.wk].pmed,tw:!!WPN[o.wk].tripwire,dp:!!WPN[o.wk].dpack,hl:p0.hot?1-p0.hot.t/1.2:-1,hm:o.wk==='sledge',ax:o.wk==='axe',jb:o.wk==='jetpack',zs:!!WPN[o.wk].zstaff,zsT:p0.zsT||0,wk:o.wk,ph:an.ph,sp:o.dead>0?0:spd,t:an.t,rec:0,shEq:o.sh,pk:o.pk,sc:o.sc,mk:o.mk,cur:o.cur,air:o.z>.05,cr:o.cr,slide:!!o.sl,stab:Math.max(0,o.stabT),knife:!!WPN[o.wk].melee,ek:!!WPN[o.wk].eknife,lt:!!o.lt,fl:Math.max(0,o.fl),flinch:Math.max(0,o.flinch),rel:o.rel>0?1:0,ru:(!KC&&p0.relM&&p0.rel>0)?1-p0.rel/p0.relM:-1,fall:o.dead>0?clamp((3-o.dead)/(p0.dkp?2.6:1.7),0,1):0,sw:!!p0.sw&&!p0.gl&&o.dead<=0,gl:!!p0.gl&&o.dead<=0,dv:p0.dive?1:0,sit:(!KC&&p0.bus)?(p0.jo>0?Math.max(0,1-p0.jo/.25):1):0,gq:(!KC&&p0===g.pl)?((g.gogA&&g.gogU>=0)?(()=>{const pu=clamp((g.gogU-.4)/.25,0,1),sq=pu*pu*(3-2*pu);return g.gogA.k==='on'?sq:1-sq})():(g.uav>0?1:0)):0,gog:(!KC&&p0===g.pl&&g.gogA&&g.gogU>=0&&o.dead<=0)?(g.gogU<.3?Math.sin(g.gogU/.3*Math.PI/2):g.gogU<.75?1:Math.sin((1-g.gogU)/.25*Math.PI/2)):0});m.position.y+=o.z+(p0.rk?2.6:0);if(WPN[o.wk].zstaff)staffAnim(m.userData.rg.staff,p0.souls|0,g.t)}
  {const Pm=pool('pm',()=>{const gp=new THREE.Group(),mk=mkMedkit();mk.scale.setScalar(1.3);mk.position.y=.35;const rg=new THREE.Mesh(new THREE.RingGeometry(.9,1,40),new THREE.MeshBasicMaterial({color:0x7dff6a,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));rg.rotation.x=-Math.PI/2;rg.position.y=.04;const fl=new THREE.Mesh(new THREE.CircleGeometry(1,40),new THREE.MeshBasicMaterial({color:0x7dff6a,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false}));fl.rotation.x=-Math.PI/2;fl.position.y=.03;gp.add(mk,rg,fl);gp.userData={mk,rg,fl};return gp});for(const f of g.pm){const m=Pm.get(),mine=f.team===g.pl.team,c=mine?0x7dff6a:0xff4d6a,u=m.userData,R=f.r*K;m.position.set(f.x*K,floorAt(f.x,f.y),f.y*K);u.rg.scale.set(R,R,R);u.fl.scale.set(R,R,R);u.rg.material.color.setHex(c);u.fl.material.color.setHex(c);u.fl.material.opacity=.08+.1*(.5+.5*Math.sin(g.t*3))+(f.fl>0?.25:0);u.mk.rotation.y=g.t*.8;u.mk.position.y=.35+.05*Math.sin(g.t*3)}Pm.end()}
  {const Pf=pool('ff',()=>{const gp=new THREE.Group(),bs=mkFFBox(.9);bs.position.y=.3;const gl=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.1),new THREE.MeshBasicMaterial({color:0x37e6ff}));gl.visible=false;const dm=new THREE.Mesh(new THREE.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:0x37e6ff,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}));const rg=new THREE.Mesh(new THREE.RingGeometry(.94,1,40),new THREE.MeshBasicMaterial({color:0x37e6ff,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));rg.rotation.x=-Math.PI/2;rg.position.y=.04;gp.add(bs,gl,dm,rg);gp.userData={dm,rg,gl};return gp});for(const f of g.ff){const m=Pf.get(),mine=f.team===g.pl.team,c=mine?0x37e6ff:0xff4d6a,u=m.userData,R=f.r*K;m.position.set(f.x*K,floorAt(f.x,f.y),f.y*K);u.dm.scale.set(R,R*.95,R);u.dm.material.color.setHex(c);u.rg.scale.set(R,R,R);u.rg.material.color.setHex(c);u.gl.material.color.setHex(c);u.dm.material.opacity=.1+.14*(f.hp/500)+(f.fl>0?.3:0)}Pf.end()}
  {const Pe=pool('eb',()=>{const m=mkEBox(.55);const gl=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),new THREE.MeshBasicMaterial({color:0xffd84d,transparent:true,opacity:.25,depthWrite:false}));const gp=new THREE.Group();gp.add(m,gl);return gp});for(const b of g.eb){const m=Pe.get(),arm=g.t-b.t0;m.position.set(b.x*K,.45+.08*Math.sin(g.t*3+b.x),b.y*K);m.rotation.y=g.t*1.2;m.scale.setScalar(arm<.7?.6+arm*.57:1+.05*Math.sin(g.t*6))}Pe.end()}
