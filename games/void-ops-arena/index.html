@@ -1334,7 +1334,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v527';window.__BUILD=BUILD;
+const BUILD='v528';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1833,6 +1833,13 @@ function portalTp(p){const g=G,P2=g.pt;if(!P2||!P2.b||!P2.r||p.dead>0||p.net||p.
   if(!hit)continue;let a=p.ang;g.fx.push({k:'boom',x:p.x,y:p.y,t:.4,rr:3});
   if(Q.fl){p.x=Q.x;p.y=Q.y;p.z=.05;p.vz=7}else{const o=p.r+30;p.x=Q.x+Q.nx*o;p.y=Q.y+Q.ny*o;p.z=0;a=P.fl?Math.atan2(Q.ny,Q.nx):a+Math.atan2(Q.ny,Q.nx)-Math.atan2(-P.ny,-P.nx)}
   p.ang=a;if(p.isP){yaw=a;g.flash=.12;snd(c==='b'?380:600,.15,'sine',.06,300)}p.ptIgn=Q;g.fx.push({k:'boom',x:p.x,y:p.y,t:.4,rr:3});return}}
+function portalG(q){const g=G,P2=g.pt;for(const c of ['b','r']){const P=P2[c],Q=P2[c==='b'?'r':'b'];if(q.ptIgn){if(dist(q.x,q.y,q.ptIgn.x,q.ptIgn.y)>60)q.ptIgn=null;if(q.ptIgn===P)continue}
+  let hit=false;if(P.fl)hit=q.z<.7&&q.vz<=1&&dist(q.x,q.y,P.x,P.y)<32;
+  else{const d=(q.x-P.x)*P.nx+(q.y-P.y)*P.ny,t=-(q.x-P.x)*P.ny+(q.y-P.y)*P.nx;hit=d<14&&d>-10&&Math.abs(t)<30&&q.z<2.4&&(q.vx*P.nx+q.vy*P.ny)<0}
+  if(!hit)continue;const sp=Math.max(120,Math.hypot(q.vx,q.vy));
+  if(Q.fl){q.x=Q.x;q.y=Q.y;q.z=.3;q.vz=Math.max(6,sp*K*.8);q.vx*=.3;q.vy*=.3}
+  else{const ang=P.fl?Math.atan2(Q.ny,Q.nx):Math.atan2(q.vy,q.vx)+Math.atan2(Q.ny,Q.nx)-Math.atan2(-P.ny,-P.nx);q.x=Q.x+Q.nx*18;q.y=Q.y+Q.ny*18;q.vx=Math.cos(ang)*sp;q.vy=Math.sin(ang)*sp;if(P.fl){q.vz=1;q.z=1.2}}
+  q.ptIgn=Q;g.fx.push({k:'bit',x:q.x,y:q.y,vx:rnd(-40,40),vy:rnd(-40,40),t:.25,c:c==='b'?'#ff7a2a':'#4da6ff'});return}}
 function portalB(b){const g=G,P2=g.pt;for(const c of ['b','r']){const P=P2[c],Q=P2[c==='b'?'r':'b'];if(b.ptIgn){if(dist(b.x,b.y,b.ptIgn.x,b.ptIgn.y)>50)b.ptIgn=null;if(b.ptIgn===P)continue}
   let hit=false;if(P.fl)hit=b.vz!==undefined&&b.vz<0&&b.y3<.7&&dist(b.x,b.y,P.x,P.y)<30;
   else{const d=(b.x-P.x)*P.nx+(b.y-P.y)*P.ny,t=-(b.x-P.x)*P.ny+(b.y-P.y)*P.nx;hit=d<9&&d>-9&&Math.abs(t)<28&&(b.vz===undefined||(b.y3>0&&b.y3<2.4))&&(b.vx*P.nx+b.vy*P.ny)<0}
@@ -2392,7 +2399,7 @@ if(p.stabT>0)p.stabT-=dt*(p.w&&p.w[p.cur]?(p.w[p.cur].k==='sledge'?1.2:p.w[p.cur
     if(b.vz!==undefined&&(b.y3<p.z-.05||b.y3>p.z+1.85-.6*p.cr))continue;
     if(dist(p.x,p.y,b.x,b.y)<p.r*(1-.25*p.cr)+2){if(b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);else{const _hs=b.hm>1&&b.vz!==undefined&&b.y3>p.z+1.4-.6*p.cr;G.hsF=!!_hs;hurt(p,b.d*(_hs?b.hm:1),b.own,b.k);G.hsF=false;if(_hs&&b.own&&b.own.isP&&b.own.team!==p.team)msEv('head');if(WPN[b.k]&&WPN[b.k].elec)zapHit(p,b.own);if(WPN[b.k]&&WPN[b.k].batt&&b.own&&(!G.net||b.own.isP))batAttach(b.own,p)}if(b.pr>0&&!b.blast){b.pr--;(b.hit||(b.hit=[])).push(p);b.d*=.85;for(let q=0;q<10;q++)g.fx.push({k:'bit',x:p.x,y:p.y,vx:rnd(-90,90),vy:rnd(-90,90),t:.35,c:'#b36bff'});continue}dead=true;break}}}
   b.age+=dt;b.life-=dt;if(b.life<=0&&!dead&&b.blast)explode({x:b.x,y:b.y,own:b.own,k:b.k},b.blast,b.bd);if(b.life<=0||dead)g.bl.splice(i,1)}
- for(let i=g.gr.length-1;i>=0;i--){const q=g.gr[i];q.t-=dt;const nx=q.x+q.vx*dt,ny=q.y+q.vy*dt;if(solidG(nx,q.y,q.z))q.vx*=-.5;else q.x=nx;if(solidG(q.x,ny,q.z))q.vy*=-.5;else q.y=ny;q.vz-=14*dt;q.z+=q.vz*dt;if(q.z<.14){q.z=.14;if(q.vz<-2.5)q.vz=-q.vz*.4;else q.vz=0}const fr=Math.pow(q.z<=.15?.96:.995,dt*60);q.vx*=fr;q.vy*=fr;if(q.gt==='molo'||q.gt==='smoke'||q.gt==='elec'){if(q.z<=.15&&q.t<1.45)q.t=0;else if(q.t<.3)q.t=.3}if(q.gt==='impact'&&(q.z<=.15||solidG(q.x+q.vx*dt*3,q.y,q.z)||solidG(q.x,q.y+q.vy*dt*3,q.z)))q.t=0;if(q.t<=0){grenBoom(q);g.gr.splice(i,1)}}
+ for(let i=g.gr.length-1;i>=0;i--){const q=g.gr[i];q.t-=dt;if(g.pt&&g.pt.b&&g.pt.r)portalG(q);const nx=q.x+q.vx*dt,ny=q.y+q.vy*dt;if(solidG(nx,q.y,q.z))q.vx*=-.5;else q.x=nx;if(solidG(q.x,ny,q.z))q.vy*=-.5;else q.y=ny;q.vz-=14*dt;q.z+=q.vz*dt;if(q.z<.14){q.z=.14;if(q.vz<-2.5)q.vz=-q.vz*.4;else q.vz=0}const fr=Math.pow(q.z<=.15?.96:.995,dt*60);q.vx*=fr;q.vy*=fr;if(q.gt==='molo'||q.gt==='smoke'||q.gt==='elec'){if(q.z<=.15&&q.t<1.45)q.t=0;else if(q.t<.3)q.t=.3}if(q.gt==='impact'&&(q.z<=.15||solidG(q.x+q.vx*dt*3,q.y,q.z)||solidG(q.x,q.y+q.vy*dt*3,q.z)))q.t=0;if(q.t<=0){grenBoom(q);g.gr.splice(i,1)}}
  csStep(g,dt);gstep(g,pl,dt);knifeStep(g,dt);teslaStep(g,dt);gzStep(g,dt);if(g.mode==='br')brStep(g,pl,dt);
  for(let i=g.fx.length-1;i>=0;i--){const f=g.fx[i];f.t-=dt;if(f.vx){f.x+=f.vx*dt;f.y+=f.vy*dt}if(f.t<=0)g.fx.splice(i,1)}
  g.feed.forEach(f=>f.t-=dt);g.feed=g.feed.filter(f=>f.t>0);
