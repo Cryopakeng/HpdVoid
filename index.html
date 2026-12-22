@@ -1906,3 +1906,4 @@ document.getElementById('stTour').onclick=function(){var d=document.getElementBy
     p.then(function(r){if(!r.ok){msg(r.body.error||'Could not change the rank.',1);return}cur.rank=rk;open(cur);msg(cur.username+' is now '+RL[rk]+'.');window.dispatchEvent(new Event('vgadmin'))})};
 })();
 </script>
+<script src="/update.js"></script>
