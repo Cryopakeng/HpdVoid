@@ -1281,7 +1281,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v479';
+const BUILD='v480';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1674,11 +1674,11 @@ function potionFire(p){
 function potionStep(p,dt){
  if(p.potCd>0)p.potCd-=dt;
  let tg=1;
- if(p.pot){const q=p.pot;q.t-=dt;if(p.dead>0){p.pot=null;p.potCd=40;p.gsl=0}else if(q.ph==='drink'){tg=1.15;if(q.t<=0){q.ph='giant';q.t=30;if(p.isP){G.banner={t:2.4,txt:'GIANT FORM - 30 SECONDS - CLICK TO SLAM'};G.shake=Math.max(G.shake,6);snd(60,.6,'sawtooth',.08,-30)}}}else{tg=1.9;p.cur=2;if(q.t<=0){p.pot=null;p.potCd=40;p.gsl=0;if(p.isP)G.banner={t:1.6,txt:'BACK TO NORMAL SIZE'}}}}
+ if(p.pot){const q=p.pot;q.t-=dt;if(p.dead>0){p.pot=null;p.potCd=40;p.gsl=0}else if(q.ph==='drink'){tg=1.15;{const gl=q.gl=(q.gl||0)-dt;if(gl<=0&&q.t<1&&q.t>.2){q.gl=.22;if(p.isP)snd(150+Math.random()*60,.09,'sine',.05,-80)}}if(q.t<=0){q.ph='giant';q.t=30;if(p.isP){G.banner={t:2.4,txt:'GIANT FORM - 30 SECONDS - CLICK TO SLAM'};G.shake=Math.max(G.shake,6);snd(60,.6,'sawtooth',.08,-30)}}}else{tg=10;p.cur=2;if(q.t<=0){p.pot=null;p.potCd=40;p.gsl=0;if(p.isP)G.banner={t:1.6,txt:'BACK TO NORMAL SIZE'}}}}
  if(p.pgt>0){p.pgt-=dt}
- if(p.gsl>0){p.gsl-=dt;if(p.gsl<=0){p.gsl=0;if(p.dead<=0&&p.pot){p.pgt=.3;sledgeSlam(p,WPN.potion,300);if(p.isP)G.shake=Math.max(G.shake,12)}}}
+ if(p.gsl>0){p.gsl-=dt;if(p.gsl<=0){p.gsl=0;if(p.dead<=0&&p.pot){p.pgt=.3;sledgeSlam(p,WPN.potion,480);if(p.isP)G.shake=Math.max(G.shake,12)}}}
  const gs=p.gs||1,ng=gs+(tg-gs)*Math.min(1,dt*(tg>gs?3:5));p.gs=Math.abs(ng-1)<.005&&tg===1?1:ng;
- if(p.r0===undefined)p.r0=p.r;p.r=p.r0*p.gs}
+ if(p.r0===undefined)p.r0=p.r;p.r=p.r0*Math.min(p.gs,2.6)}
 function fistHit(p){
  const g=G,face=p.isP?mouse.right:Math.random()<.3;
  p.fh=(p.fh|0)^1;p.ping=1.5;
@@ -3306,7 +3306,8 @@ P.c4.visible=false;P.det.visible=false;
  if(!KC&&!lpv&&!gt&&pl.lodge&&Wd.eknife){const press=pl.shock>1.25?1:0;P.det.visible=true;P.hand.visible=P.hand2.visible=P.arm.visible=P.arm2.visible=true;vm.position.set(-.02,-.2,-.5);vm.rotation.set(.1,0,0);P.det.position.set(-.12,-.1,-.12);P.det.rotation.set(-.3,0,0);P.hand2.position.set(-.12,-.2,-.1);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.hand.position.set(-.1,-press*.04,-.2+press*.03);limb(P.arm,P.hand,.55,-.75,.75,.45);P.det.userData.btn.position.y=.055-press*.02}
  if(Wd.fists&&!gt&&!lpv&&!KC){const st=Math.max(0,pl.stabT||0),hv=pl.stabH,rh=pl.fh?1:0;let pu=0,wu=0;if(hv){const u=Math.max(0,Math.min(1,1-st/1.6));if(u<.55)wu=Math.sin(u/.55*Math.PI/2);else{wu=Math.max(0,1-(u-.55)/.12);pu=Math.sin(Math.min(1,(u-.55)/.45)*Math.PI)}if(st<=0){wu=0;pu=0}}else pu=Math.sin(Math.min(1,st)*Math.PI);const ex=(sd,m)=>{const e=(m||hv===2)?pu:0,w=(m&&hv!==2)?wu:0;return hv===3?[sd*(.3-.2*e-.05*w),-.3-.4*w+.72*e,-.5-.8*e+.25*w]:hv?[sd*(.3-.26*e-.1*w),-.28+.2*e+.12*w,-.5-1.25*e+.3*w]:[sd*(.3-.1*e),-.26+.1*e,-.5-.8*e]};{const gcol=Wd.glove;for(const hh of [P.hand,P.hand2]){let gl=hh.userData.gl;if(!gl){gl=hh.userData.gl=new THREE.Mesh(new THREE.BoxGeometry(.17,.17,.2),mat(0xffffff));gl.renderOrder=11;hh.add(gl)}gl.visible=!!gcol;if(gcol)gl.material.color.set(gcol)}}P.hand.visible=P.arm.visible=P.hand2.visible=P.arm2.visible=true;const R=ex(1,rh),L2=ex(-1,!rh);P.hand.position.set(R[0],R[1],R[2]);limb(P.arm,P.hand,.55,-.75,.75,.45);P.hand2.position.set(L2[0],L2[1],L2[2]);limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}else{for(const hh of [P.hand,P.hand2])if(hh.userData.gl)hh.userData.gl.visible=false}
  P.pot.visible=false;if(Wd.potion&&!gt&&!lpv&&!KC){const q=pl.pot,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};P.hand.visible=P.arm.visible=P.hand2.visible=P.arm2.visible=true;let R=[.3,-.3,-.45],L2=[-.3,-.3,-.45];
-  if(!q||q.ph==='drink'){const u=q?1-q.t/1.3:0,up=sm(u/.35),tilt=sm((u-.3)/.35),dn=sm((u-.82)/.18);R=[.3-.25*up,-.4+.45*up-.2*dn,-.4+.05*up];L2=[-.3+.1*up,-.32+.1*up,-.45];P.pot.visible=!q||u<.97;P.pot.position.set(R[0],R[1]+.1,R[2]);P.pot.rotation.set(-1.9*tilt+.0,0,0)}
+  P.pot.children[0].scale.y=1;P.pot.children[0].position.y=0;
+  if(!q||q.ph==='drink'){const u=q?1-q.t/1.3:0,up=sm(u/.3),tilt=sm((u-.25)/.3),dr=sm((u-.5)/.35),dn=sm((u-.88)/.12);R=[.3-.3*up,-.4+.2*up-.15*dn,-.4+.12*up];L2=[-.3+.1*up,-.32+.1*up,-.45];P.pot.visible=true;P.pot.position.set(R[0],R[1]+.03,R[2]-.02);P.pot.rotation.set(1.95*tilt,0,0);P.pot.children[0].scale.y=Math.max(.06,1-.94*dr);P.pot.children[0].position.y=-.075*(1-Math.max(.06,1-.94*dr))}
   else{const w=pl.gsl>0?1-pl.gsl/.55:0,sl=pl.pgt>0?1-pl.pgt/.3:0,hy=-.3+.65*sm(w)-.9*sm(sl),hz=-.45+.1*sm(w)-.5*sm(sl);R=[.22,hy,hz];L2=[-.22,hy,hz]}
   P.hand.position.set(R[0],R[1],R[2]);limb(P.arm,P.hand,.55,-.75,.75,.45);P.hand2.position.set(L2[0],L2[1],L2[2]);limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}
  {const on=!!Wd.dpack&&!KC&&!lpv&&!gt;P.sy.visible=P.dp.visible=on;
