@@ -1308,7 +1308,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v493';window.__BUILD=BUILD;
+const BUILD='v494';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2174,8 +2174,8 @@ function step(dt){
   const sp=190*(pl.pot?(pl.pot.ph==='drink'?.25:.55):1)*pl.op.spd*(pl.rkSlow?(pl.hp<pl.maxhp*.2?.2:pl.hp<pl.maxhp*.5?.5:1):1)*(pl.perk===0?1.12:1)*(pl.surge>0?1.2:1)*(WPN[pl.w[pl.cur].k].shield?.85:WPN[pl.w[pl.cur].k].melee?1.1:mouse.right?.72:1)*(WPN[pl.w[pl.cur].k].hv||1)*((keys[KB.crouch]||touch.crouch)?.55:1)*(pl.fly>0?1.55:1)*(pl.gl?(pl.dive?1.8:1.4):1)*(pl.knifedBy?.35:1)*(pl.spdT>0?pl.spdV:1)*(pl.hsp>0?2:1);
   if(pl.plane){planeFly(pl,dt,fw)}else if(pl.rushT>0){rushStep(pl,dt)}else if(pl.dashT>0){pl.dashT-=dt;move(pl,pl.dvx*dt,pl.dvy*dt)}else if(!(pl.slide>0))move(pl,mx*sp*dt,my*sp*dt);
   pl.mvx=mx;pl.mvy=my;
-  if(GP.lk){const gs=3.2*(S.psens||1)*(mouse.right&&!WPN[pl.w[pl.cur].k].melee?.55:1);yaw+=GP.lk.dx*dt*gs;pitch=clamp(pitch-GP.lk.dy*dt*gs*.62*(S.invy?-1:1),-.9,.9)}
-  if(touch.aim){yaw+=touch.aim.dx*dt*2.6;pitch=clamp(pitch-touch.aim.dy*dt*1.6*(S.invy?-1:1),-.9,.9)}else if(noLock&&!isTouch&&!GP.on){yaw+=(mouse.x-W/2)/W*dt*5;pitch=clamp(pitch-(mouse.y-H/2)/H*dt*3,-.9,.9)}
+  if(GP.lk&&!(pl.cnt>0||pl.cq)){const gs=3.2*(S.psens||1)*(mouse.right&&!WPN[pl.w[pl.cur].k].melee?.55:1);yaw+=GP.lk.dx*dt*gs;pitch=clamp(pitch-GP.lk.dy*dt*gs*.62*(S.invy?-1:1),-.9,.9)}
+  if(pl.cnt>0||pl.cq){}else if(touch.aim){yaw+=touch.aim.dx*dt*2.6;pitch=clamp(pitch-touch.aim.dy*dt*1.6*(S.invy?-1:1),-.9,.9)}else if(noLock&&!isTouch&&!GP.on){yaw+=(mouse.x-W/2)/W*dt*5;pitch=clamp(pitch-(mouse.y-H/2)/H*dt*3,-.9,.9)}
   if(!pl.plane)pl.ang=yaw;
   if(isTouch&&S.taa&&touch.fire!==null&&!pl.plane&&!pl.bus&&!pl.gl){let bt=null,bd=.14;for(const q of g.ps){if(q.dead>0||q.team===pl.team||q.invis>0||q.inv>0)continue;const dd=dist(pl.x,pl.y,q.x,q.y);if(dd>900)continue;const da=Math.atan2(Math.sin(Math.atan2(q.y-pl.y,q.x-pl.x)-yaw),Math.cos(Math.atan2(q.y-pl.y,q.x-pl.x)-yaw));if(Math.abs(da)<bd&&los(pl.x,pl.y,q.x,q.y)){bd=Math.abs(da);bt=da}}if(bt!==null)yaw+=clamp(bt,-1.2*dt,1.2*dt)}
   let autoF=false;
@@ -3692,7 +3692,7 @@ addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.targe
 addEventListener('pagehide',()=>{try{netBank()}catch(e){}});
 addEventListener('keyup',e=>{keys[normCode(e.code)]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false;mouse.right=false});
-cv.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(locked&&G&&G.run&&!G.paused){const s=.0022*S.sens*(mouse.right&&!WPN[G.pl.w[G.pl.cur].k].melee?(WPN[G.pl.w[G.pl.cur].k].len>=1.5?.3:.55):1);yaw+=e.movementX*s;pitch=clamp(pitch-e.movementY*s*(S.invy?-1:1),-.9,.9)}});
+cv.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(locked&&G&&G.run&&!G.paused&&!(G.pl.cnt>0||G.pl.cq)){const s=.0022*S.sens*(mouse.right&&!WPN[G.pl.w[G.pl.cur].k].melee?(WPN[G.pl.w[G.pl.cur].k].len>=1.5?.3:.55):1);yaw+=e.movementX*s;pitch=clamp(pitch-e.movementY*s*(S.invy?-1:1),-.9,.9)}});
 cv.addEventListener('mousedown',e=>{if(G&&G.kc&&G.pl.dead>0&&e.button===0){G.kc=null;return}if(e.button===1){e.preventDefault();if(G&&G.run&&!G.paused)act.swap(1);return}if(e.button===2){mouse.right=true;if(G&&G.run&&!G.paused&&!G.pl.dead&&WPN[G.pl.w[G.pl.cur].k].c4)c4Det(G.pl)}else mouse.down=true;mouse.x=e.clientX;mouse.y=e.clientY;if(AC&&AC.state==='suspended')AC.resume();if(G&&G.run&&!G.paused&&!locked&&!noLock)grab()});
 addEventListener('mouseup',e=>{if(e.button===2)mouse.right=false;else if(e.button===0)mouse.down=false});
 cv.addEventListener('wheel',e=>{if(G&&G.run&&!G.paused){e.preventDefault();act.swap(e.deltaY>0?1:-1)}},{passive:false});
@@ -3701,7 +3701,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 function tpos(t){return{x:t.clientX,y:t.clientY}}
 cv.addEventListener('touchstart',e=>{if(S.tmode!==2)isTouch=true;e.preventDefault();if(G&&G.kc&&G.pl.dead>0){G.kc=null;return}for(const t of e.changedTouches){const p=tpos(t);let hit=false;for(const b of tbtn)if((!b.show||b.show())&&dist(p.x,p.y,b.x(),b.y())<(b.r||24)+14){if(b.hold){if(b.jh)touch.jump=t.identifier;else{touch.fire=t.identifier;touch.fireLp=p}}else b.f();hit=true}if(hit)continue;
  if(p.x<W/2&&!touch.mv){touch.mvO={x:p.x,y:p.y};touch.mv={id:t.identifier,dx:0,dy:0}}else if(p.x>=W/2&&!touch.aim){touch.aimO={x:p.x,y:p.y};touch.aim={id:t.identifier,dx:0,dy:0,lp:p}}}},{passive:false});
-const tlook=(p,lp)=>{if(!lp)return;const k=.0062*(S.tsens||1);yaw+=(p.x-lp.x)*k;pitch=clamp(pitch-(p.y-lp.y)*k*.8*(S.invy?-1:1),-.9,.9)};
+const tlook=(p,lp)=>{if(!lp||(G&&G.pl&&(G.pl.cnt>0||G.pl.cq)))return;const k=.0062*(S.tsens||1);yaw+=(p.x-lp.x)*k;pitch=clamp(pitch-(p.y-lp.y)*k*.8*(S.invy?-1:1),-.9,.9)};
 cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){const p=tpos(t);
  if(touch.mv&&touch.mv.id===t.identifier){const o=touch.mvO;let dx=(p.x-o.x)/stkR(),dy=(p.y-o.y)/stkR();const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}if(l<.12){dx=0;dy=0}touch.mv.dx=dx;touch.mv.dy=dy}
  if(touch.aim&&touch.aim.id===t.identifier){tlook(p,touch.aim.lp);touch.aim.lp=p;touch.aim.dx=touch.aim.dy=0}
