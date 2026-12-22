@@ -1334,7 +1334,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v529';window.__BUILD=BUILD;
+const BUILD='v530';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1825,6 +1825,12 @@ function ppStep(g,dt){if(!g.pp||!g.pp.length)return;g.ppm=g.ppm||new Map();
   q.t-=dt;if(q.t<=0)done=true;
   let m=g.ppm.get(q);if(!done){if(!m){m=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:q.col==='b'?0x2a8cff:0xff7a1a}));MAPG.add(m);g.ppm.set(q,m)}m.position.set(q.x*K,q.h,q.y*K)}
   if(done){if(m){MAPG.remove(m);g.ppm.delete(q)}g.pp.splice(i,1)}}}
+function portalSeek(p,dt){const g=G,P2=g.pt;if(p.isP||p.net||!p.ai||p.dead>0||p.stunT>0||p.frz>0||p.plane||p.bus||p.gl)return;
+ p.psT=(p.psT||0)-dt;
+ if(p.psK){const P=p.psK;p.psKt-=dt;if(p.psKt<=0||p.ptIgn===P){p.psK=null;return}const a=Math.atan2(P.y-p.y,P.x-p.x),sp=190*dt;move(p,Math.cos(a)*sp,Math.sin(a)*sp);p.ang=a;return}
+ if(p.psT>0)return;p.psT=rnd(.8,1.6);let t=p.ai.tgt;if(!t||t.dead>0){t=null;let bd=1e9;for(const q of g.ps){if(q.dead>0||q===p||q.team===p.team)continue;const d=dist(p.x,p.y,q.x,q.y);if(d<bd){bd=d;t=q}}}if(!t)return;const dd=dist(p.x,p.y,t.x,t.y);if(dd<400)return;
+ for(const c of ['b','r']){const P=P2[c],Q=P2[c==='b'?'r':'b'];if(p.ptIgn===P)continue;const px=P.x+P.nx*30,py=P.y+P.ny*30;
+  if(dist(p.x,p.y,px,py)>600||!los(p.x,p.y,px,py))continue;if(dist(p.x,p.y,P.x,P.y)+dist(Q.x,Q.y,t.x,t.y)<dd-250&&Math.random()<.6){p.psK={x:px,y:py,nx:P.nx,ny:P.ny,fl:P.fl,pp:P};p.psK=P.fl?P:{x:P.x+P.nx*4,y:P.y+P.ny*4,fl:false,nx:P.nx,ny:P.ny};p.psKt=4;return}}}
 function portalTp(p){const g=G,P2=g.pt;if(!P2||!P2.b||!P2.r||p.dead>0||p.net||p.plane||p.bus||p.gl)return;
  if(p.ptIgn&&dist(p.x,p.y,p.ptIgn.x,p.ptIgn.y)>90)p.ptIgn=null;
  for(const c of ['b','r']){const P=P2[c],Q=P2[c==='b'?'r':'b'];if(p.ptIgn===P)continue;let hit=false;
@@ -1832,7 +1838,7 @@ function portalTp(p){const g=G,P2=g.pt;if(!P2||!P2.b||!P2.r||p.dead>0||p.net||p.
   else{const d=(p.x-P.x)*P.nx+(p.y-P.y)*P.ny,t=-(p.x-P.x)*P.ny+(p.y-P.y)*P.nx;hit=d>-6&&d<p.r+10&&Math.abs(t)<28&&(p.z||0)<1.4}
   if(!hit)continue;let a=p.ang;g.fx.push({k:'boom',x:p.x,y:p.y,t:.4,rr:3});
   if(Q.fl){p.x=Q.x;p.y=Q.y;p.z=.05;p.vz=7}else{const o=p.r+30;p.x=Q.x+Q.nx*o;p.y=Q.y+Q.ny*o;p.z=0;a=P.fl?Math.atan2(Q.ny,Q.nx):a+Math.atan2(Q.ny,Q.nx)-Math.atan2(-P.ny,-P.nx)}
-  p.ang=a;if(p.isP){yaw=a;g.flash=.12;snd(c==='b'?380:600,.15,'sine',.06,300)}p.ptIgn=Q;g.fx.push({k:'boom',x:p.x,y:p.y,t:.4,rr:3});return}}
+  p.psK=null;p.ptN=(p.ptN||0)+1;p.ang=a;if(p.isP){yaw=a;g.flash=.12;snd(c==='b'?380:600,.15,'sine',.06,300)}p.ptIgn=Q;g.fx.push({k:'boom',x:p.x,y:p.y,t:.4,rr:3});return}}
 function portalG(q){const g=G,P2=g.pt;for(const c of ['b','r']){const P=P2[c],Q=P2[c==='b'?'r':'b'];if(q.ptIgn){if(dist(q.x,q.y,q.ptIgn.x,q.ptIgn.y)>60)q.ptIgn=null;if(q.ptIgn===P)continue}
   let hit=false;if(P.fl)hit=q.z<.7&&q.vz<=1&&dist(q.x,q.y,P.x,P.y)<32;
   else{const d=(q.x-P.x)*P.nx+(q.y-P.y)*P.ny,t=-(q.x-P.x)*P.ny+(q.y-P.y)*P.nx;hit=d<14&&d>-10&&Math.abs(t)<30&&q.z<2.4&&(q.vx*P.nx+q.vy*P.ny)<0}
@@ -2349,7 +2355,7 @@ function step(dt){
   {const dd=p.px===undefined?0:Math.hypot(p.x-p.px,p.y-p.py);p.px=p.x;p.py=p.y;p.mvs=dt>0?dd/dt:0;const pl0=G.pl;
    if(!p.isP&&!p.dead&&dd/dt>70&&p.cr<.35&&p.z<=.05&&p.slide<=0&&pl0&&!pl0.dead&&p.team!==pl0.team){p.stT=(p.stT||0)-dt;const dp=dist(p.x,p.y,pl0.x,pl0.y);if(p.stT<=0&&dp<430){p.stT=.36;G.fs.push({x:p.x,y:p.y,t:1.2,d:dp})}}}
   if(p.bleed>0){p.bleed-=dt;p.bt=(p.bt||0)-dt;if(p.bt<=0){p.bt=.16;if(p.dead<=0)bloodFx(p,14,null,0)}}if(p.grT>0){p.grT-=dt;if(p.grT<=.27&&!p.grRel){p.grRel=1;if(p.gren>0)throwG(p,p.x+Math.cos(p.ang)*400,p.y+Math.sin(p.ang)*400,pitch+.3)}if(p.grT<=0){p.grT=0;p.grRel=0}}if(p.swQ>0){p.swQ-=dt;if(p.swQ<=0){p.swQ=0;swingStrike(p,p.swK)}}if(p.fw>0){p.fw-=dt;if(p.fw<=0){p.fw=0;if(p.dead<=0){const sp1=p.fwS;p.fwS=0;fistStrike(p,true,sp1===1?{dm:(WPN[p.w[p.cur].k]||{}).sd,reach:92,cone:1,kb:2}:sp1===2?{dm:(WPN[p.w[p.cur].k]||{}).ud,reach:82,cone:.65,kb:1,up:1,st:.8}:sp1===3?{dm:(WPN[p.w[p.cur].k]||{}).hd,reach:86,cone:.7,kb:1.8,st:1}:null)}}}
- potionStep(p,dt);watchStep(p,dt);if(g.pt&&g.pt.b&&g.pt.r)portalTp(p);
+ potionStep(p,dt);watchStep(p,dt);if(g.pt&&g.pt.b&&g.pt.r){portalSeek(p,dt);portalTp(p)}
  if(p.spn>0){const d=Math.min(dt,p.spn);p.spn-=d;const da=6.2832*d/.4;if(p.isP)yaw+=da;p.ang+=da;if(p.spn<=0)p.spn=-1}
  if(p.tk){const t0=p.tk;t0.t-=dt;if(p.dead>0)p.tk=null;else{move(p,Math.cos(p.ang)*560*dt,Math.sin(p.ang)*560*dt);let hit=false;for(const t of G.ps){if(t.dead>0||t===p||t.team===p.team||t.inv>0)continue;if(dist(p.x,p.y,t.x,t.y)<46+t.r*.3){hit=true;break}}if(hit){p.tk=null;p.stabT=.75;fistStrike(p,true,{dm:(WPN[p.w[p.cur].k]||{}).td,reach:60,cone:3.2,kb:1.2,st:2});p.cd=.05;p.stabT=0;if(p.isP)G.banner={t:1.5,txt:'TACKLED! PUNCH THEM!'}}else if(t0.t<=0)p.tk=null}}
  if(p.dcd){p.dcd[0]-=dt;p.dcd[1]-=dt}if(p.aura>0)p.aura-=dt;if(p.auCd>0)p.auCd-=dt;if(p.lzV>0){p.lzV-=dt;if(p.lzV>0&&p.lzCore!==undefined)lzUpdate(p);if(p.lzV<=0&&p.lzM)p.lzM.visible=false}if(p.lzT>0)p.lzT-=dt;else if(p.lzE!==undefined&&p.lzE<4)p.lzE=Math.min(4,p.lzE+dt*.9);if(p.cnt>0){p.cnt-=dt;if(!p.isP)p.stunT=Math.max(p.stunT||0,.1);if(p.dead>0)p.cnt=0;if(p.cnt<=0){p.cnt=0;p.cd=Math.max(p.cd,.8)}}
