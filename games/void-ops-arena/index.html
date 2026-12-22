@@ -235,6 +235,7 @@ const WPN={
  pistol:{n:'Sidearm',cls:'Pistol',sec:1,pr:0,dmg:18,rate:.28,mag:12,rel:1.1,spr:.03,spd:800,rng:560,pel:1,auto:0,len:.6,col:'#2b2b36',tr:'#fff2a0'},
  revolver:{n:'Six-Gun',cls:'Revolver',sec:1,pr:900,dmg:70,rate:.7,mag:6,rel:2.2,spr:.012,spd:1000,rng:650,pel:1,auto:0,len:.75,col:'#4a3a2a',tr:'#fff2a0'},
  arcpistol:{n:'Arc Pistol',cls:'Energy pistol',sec:1,pr:1400,dmg:22,rate:.12,mag:18,rel:1.5,spr:.04,spd:1100,rng:600,pel:1,auto:1,len:.65,col:'#1a4a5a',tr:'#6affff'},
+ hijack:{n:'Hijack Pistol',cls:'Pistol',sec:1,pr:2600,dmg:5,rate:.3,mag:12,rel:1.2,spr:.01,spd:1200,rng:650,pel:1,auto:0,len:.65,col:'#5a1a7a',tr:'#d28bff'},
  magnum:{n:'Magnum',cls:'Pistol',sec:1,pr:700,dmg:55,rate:.6,mag:6,rel:1.8,spr:.015,spd:1000,rng:700,pel:1,auto:0,len:.7,col:'#4a4a2b',tr:'#fff2a0'},
  mpistol:{n:'Spitfire',cls:'Machine pistol',sec:1,pr:1000,dmg:8,rate:.07,mag:20,rel:1.3,spr:.1,spd:700,rng:380,pel:1,auto:1,len:.6,col:'#2b4a2b',tr:'#b0ffb0'},
  hcannon:{n:'Void Cannon',cls:'Pistol',sec:1,pr:2000,dmg:48,rate:.25,mag:8,rel:1.6,spr:.02,spd:1100,rng:800,pel:1,auto:0,len:.8,col:'#3a1a5a',tr:'#c58aff'},
@@ -256,7 +257,7 @@ const BS=3.2; // bullet speed multiplier (range stays the same)
 const POW=k=>(WPN[k].pr||0)*1e4+(WPN[k].dmg||0)*(WPN[k].rate?1/WPN[k].rate:1),BYPOW=(a,b)=>POW(a)-POW(b);
 const PACKN={ww1:'WWI Pack',ww2:'WWII Pack',cold:'Cold War Pack'},PKW=k=>!WPN[k].pack||!!SV.packs[WPN[k].pack];
 const wGrp=(list,fn)=>['',...Object.keys(PACKN)].map(pk=>{const l=list.filter(k=>(WPN[k].pack||'')===pk&&PKW(k));return l.length?(pk?'<div class="h2" style="font-size:12px;opacity:.85">'+PACKN[pk].toUpperCase()+'</div>':'')+'<div class="grid">'+l.map(fn).join('')+'</div>':''}).join('');
-const PRIM=Object.keys(WPN).filter(k=>!WPN[k].sec&&!WPN[k].melee).sort(BYPOW),SECS=Object.keys(WPN).filter(k=>WPN[k].sec).sort(BYPOW);
+const PRIM=Object.keys(WPN).filter(k=>!WPN[k].sec&&!WPN[k].melee).sort(BYPOW),SECS=Object.keys(WPN).filter(k=>WPN[k].sec).sort(BYPOW),SECB=SECS.filter(k=>k!=='hijack');
 WPN.skyrkt=Object.assign({},WPN.launcher,{n:'SKY ROCKET',rng:2000,spd:520,mag:1,rel:2.2,blast:150,bdmg:150});
 const MELS=['knife','shield','c4','eknife','zstaff','ebox','ffield','pmed','tripwire','dpack','sledge','jetpack'];
 const GRENS={frag:{n:'Frag Grenade',d:'Explodes after 1.5 s. Up to 105 damage in a radius.',c:[0x4a5a34,0xd8b64a]},flash:{n:'Flashbang',d:'Blinds and stuns everyone nearby who can see it. No damage. Look away!',c:[0xdde2ee,0x222222]},smoke:{n:'Smoke Grenade',d:'Makes a thick cloud for 14 s that blocks line of sight, even for bots.',c:[0x6c7a88,0x37e6ff]},molo:{n:'Molotov',d:'Bursts on impact into a fire patch for 6 s that burns anyone in it.',c:[0x7a4a2a,0xff8a2a]},elec:{pr:1500,n:'Electric Bomb',d:'Bursts on impact into light blue sparks for 8 s. Anyone who touches the sparks is stunned for 2 s.',c:[0xf2f6fa,0x6fdcff]},
@@ -1266,7 +1267,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v466';
+const BUILD='v468';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1582,7 +1583,7 @@ function start0(on){wtInit();WT.trk=[];WT.prev=null;WT.s=0;touch.crouch=false;mo
  G={md:[],tw:[],tsp:[],fp:[],dcr:DIFF[C.dif]?DIFF[C.dif].cr:1,M,mode,dr,fin:null,uav:0,strikes:[],sent:[],banner:{t:0,txt:''},run:true,paused:false,over:false,t:0,ps:[],bl:[],gr:[],fs:[],rec:[],rc:0,kc:null,fx:[],pk:[],wd:[],feed:[],score:new Array(16).fill(0),bd:[],bs:[],c4:[],c4id:0,eb:[],ff:[],ffid:0,pm:[],pmid:0,ebid:0,bodies:[],zb:[],zid:0,sfly:[],tk:0,lapN:0,lap:null,lp:null,rb:null,jam:{},sab:{},sm:[],fz:[],ez:[],cs:[],ml:null,flashT:0,bq:[],online:on?{srv:on.srv,dyn:!!on.dyn,sx:!!on.sx}:null,net:on?{c:on.c,bots:{},bt:0,bi:0,rem:{},t:0}:null,
   target:ctf?[3,5,10][Math.min(C.tgt,2)]:pp?0:on?(mode==='tdm'?40:mode==='ffa'?20:0):mode==='gg'?LAD.length:(vs?MODES['v'+vs]:MODES[mode]).tg[Math.min(C.tgt,(vs?MODES['v'+vs]:MODES[mode]).tg.length-1)],shake:0,cam:{x:0,y:0},hm:0,dmg:0,kick:0,flash:0,wave:0,queue:0,wt:null,spT:0,lives:pp?999:3,dmgA:0,pp:pp?1:0,ctf:ctf?1:0,hero:hero?1:0,dog:dog?1:0,boat:sea?1:0,vs,wcl:0,tbr:tbr?1:0};
  const pl=newPlayer(0,true,C.op,pri,sec,SV.name,0);G.ps.push(pl);G.pl=pl;if(on){pl.team=on.team;pl.name=on.name}
- const names=CALL.slice().sort(()=>Math.random()-.5),rop=()=>(Math.random()*4)|0,rpr=()=>PRIM[(Math.random()*PRIM.length)|0],rsc=()=>SECS[(Math.random()*SECS.length)|0];
+ const names=CALL.slice().sort(()=>Math.random()-.5),rop=()=>(Math.random()*4)|0,rpr=()=>PRIM[(Math.random()*PRIM.length)|0],rsc=()=>SECB[(Math.random()*SECB.length)|0];
  const mk=(team,i)=>{const p=mkBot(team,names[i%names.length],i,mode);G.ps.push(p)};
  if(on&&on.sx){const nn=names.filter(q=>q!==on.avoid);if(DSG&&(mode==='tdm'||mode==='ffa'||mode==='gg'))for(let i=0;i<7;i++){const b=mkBot(mode==='tdm'?i%2:8+i,nn[i%nn.length],i,mode);b.sxb=1;b.sxk='b'+i;G.ps.push(b)}}
  else if(on){}
@@ -1708,6 +1709,14 @@ function fire(p){
  p.cd=S2.rate/(p.surge>0?1.5:1);
  if(S2.burst){p.bq=Math.min(S2.burst-1,w.ammo-1);p.bt=.07}
  return shoot(p)}
+const CTF=['x','y','z','vx','vy','vz','ang','hp','maxhp','w','cur','cr','crT','slide','sk','op','perk','gt','gren','dmgM','name','rel','cd','bq','bt','swapT'];
+function ctrlSwap(B,pl){for(const f of CTF){const t=B[f];B[f]=pl[f];pl[f]=t}if(B.mesh)MAPG.remove(B.mesh);B.mesh=pmodel(B);MAPG.add(B.mesh)}
+function ctrlStart(B){const g=G,pl=g.pl;if(g.ctrl||g.net||B.dead>0||pl.dead>0||pl.bus||pl.gl||pl.plane||B.bus||B.gl||B.plane||B.lodge||B.knifedBy)return;
+ g.ctrl={b:B,t:8,bt:B.team};ctrlSwap(B,pl);B.team=pl.team;B.husk=1;B.ai.tgt=null;B.mcT=0;B.stunT=0;pl.hj=0;g.hjp=0;
+ g.banner={t:3,txt:'YOU CONTROL '+String(pl.name).toUpperCase()+' FOR 8 SECONDS. YOUR BODY IS EXPOSED!'};snd(300,.3,'sawtooth',.07,300)}
+function ctrlEnd(t,by,k){const g=G,c=g.ctrl;if(!c)return;const B=c.b,pl=g.pl;g.ctrl=null;g.hjp=0;ctrlSwap(B,pl);B.team=c.bt;B.husk=0;pl.hj=0;
+ if(t===pl){B.hp=Math.max(B.hp,1);hurt(B,99999,by||pl,k||'rifle')}else if(t===B){pl.hp=Math.max(pl.hp,1);hurt(pl,99999,by||B,k||'rifle')}
+ else g.banner={t:2,txt:'CONTROL ENDED'}}
 function reload(p){const w=p.w[p.cur],S2=WPN[w.k];if((S2.melee&&!S2.eknife)||p.lodge||p.rel>0||w.ammo>=S2.mag||(w.res<=0&&!S2.sec&&!S2.eknife))return;p.rel=S2.rel*p.op.rel*(p.perk===2?.6:1);p.relM=p.rel;if(p.isP)snd(200,.12,'triangle',.05,100)}
 const ACH=id=>{try{VGAch.unlock(id)}catch(e){}};
 const ENK=['arcpistol','sparker','blaster','plasma','stormcaller','railgun','tesla','eknife','elec'];
@@ -1720,6 +1729,7 @@ function hitMark(by,t,d,kill){if(!S.hm||!by||!by.isP||!t||t===by||t.team===by.te
 function hurt(t,d,by,k,fn){
  if(t.isP&&isTouch&&S.thap&&d>0&&navigator.vibrate)try{navigator.vibrate(d>40?60:25)}catch(e){}
  if(G.vote)return;
+ if(k==='hijack'&&by&&by.isP&&t&&!t.isP&&!t.net&&d>0){t.mcBy=by;t.mcT=3}
  if(d>0&&bombShield(t)){if(t.isP&&!(G.shT>0)){G.shT=.5;snd(900,.06,'triangle',.05,-200)}return}
  if(by&&by.dmgM)d*=by.dmgM;
  if(by&&by.perk===4)d*=1.2;if(d>0&&t.perk===5)d*=.8;
@@ -1730,6 +1740,7 @@ function hurt(t,d,by,k,fn){
  if(t.dead||t.inv>0)return;if(d>0)bloodFx(t,d,by);t.hp-=d;t.flinch=.3;hitMark(by,t,d,t.hp<=0);
  if(t.isP){G.dmg=.45;G.dmgA=Math.atan2(by.y-t.y,by.x-t.x);G.shake=Math.max(G.shake,5);snd(120,.12,'sawtooth',.06,-60)}
  if(t.hp>0)return;
+ if(G.ctrl&&(t===G.pl||t===G.ctrl.b)){ctrlEnd(t,by,k);return}
  if(t.op&&t.op.zom&&!t.zUsed){t.zUsed=1;t.hp=50;t.inv=1.5;t.flinch=.5;for(let i=0;i<16;i++)G.fx.push({k:'bit',x:t.x,y:t.y,vx:rnd(-140,140),vy:rnd(-140,140),t:.7,c:'#6fbf4a'});if(t.isP){G.banner={t:2,txt:'YOU ROSE AGAIN: 50 HP'};snd(160,.3,'sawtooth',.07,200)}return}
  t.hp=0;t.dead=3;t.deaths++;by.kills++;t.dkBy=by;deathKind(t,k,by);if(by.isP&&by!==t){if(by.team!==t.team&&!G.online)wkKill(k==='knife'&&by.w[2]&&(by.w[2].k==='eknife'||by.w[2].k==='knife')?by.w[2].k:k);if(by.team!==t.team&&WPN[k]&&WPN[k].cls)msEv('cls_'+WPN[k].cls);if(by.team!==t.team){G.pks=(G.pks||[]).filter(x=>G.t-x<10);G.pks.push(G.t);if(G.pks.length>=3&&(!G.potg||G.pks.length>=G.potg.n))G.potg={n:G.pks.length,fr:G.rec.slice(-Math.min(G.rec.length,240))}}if(WPN[k]&&WPN[k].cls==='Sniper'&&by.team!==t.team){SV.sk=(SV.sk||0)+1;if(SV.sk>=500)ACH('whitedeath')}if(ENK.indexOf(k)>=0&&by.team!==t.team){SV.ek=(SV.ek||0)+1;if(SV.ek>=100)ACH('electrified')}msEv('kill');if(k==='knife')msEv('knife');if(k==='grenade')msEv('nade');ACH('first_kill');if(k==='knife')ACH('knife');if(k==='grenade')ACH('nade')}if(t.isP&&k==='void')ACH('fall');dropGun(t);if(G.mode==='br')t.place=G.ps.filter(q=>q.dead<=0).length+1;if(G.net&&t.isP)G.net.c.send('e',{k:'k',by:by.net||by.sxk||null,w:k});if(G.net&&t.sxb)G.net.c.send('e',{k:'bk',b:t.sxk,by:by.isP?G.net.c.id:(by.net||by.sxk||null),w:k});G.tk++;lapCheck();
  if(t.isP&&S.kcam&&by!==t&&!by.isP&&G.rec.length>10&&!G.over)G.kc={by,k,t:0,fr:G.rec.slice(-50)};const sv=G.mode==='sv';
@@ -2036,6 +2047,10 @@ function step(dt){
   g.autoF=autoF;
   const wantFire=(mouse.down||touch.fire!==null||autoF)&&!pl.bus&&!pl.gl&&!(pl.zapS>0);
   if(wantFire){const S2=WPN[pl.w[pl.cur].k];if(S2.auto||!pl._held){fire(pl)}pl._held=true}else pl._held=false;
+  {const w=pl.w[pl.cur];for(const q of g.ps)if(q.mcT>0)q.mcT-=dt;
+   if(g.ctrl){g.ctrl.t-=dt;if(g.ctrl.t<=0)ctrlEnd(null)}
+   else if(w&&w.k==='hijack'&&wantFire&&!g.net&&pl.dead<=0){pl.hj=(pl.hj||0)+dt;const tg=g.ps.find(q=>q.mcBy===pl&&q.mcT>0&&q.dead<=0&&!q.isP&&!q.net&&!q.husk&&dist(q.x,q.y,pl.x,pl.y)<800);g.hjp=tg&&pl.hj>.12?Math.min(1,pl.hj):0;if(tg&&pl.hj>=1)ctrlStart(tg)}
+   else{pl.hj=0;g.hjp=0}}
   {const sh=WPN[pl.w[pl.cur].k].shield&&pl.dead<=0&&!pl.bus&&!pl.gl;if(mouse.right&&!pl._rr&&sh&&!(pl.rushT>0)&&!(pl.zapS>0))startRush(pl);pl._rr=mouse.right}
   if(mouse.right&&pl.lodge)tryShock(pl);
  }
@@ -2106,21 +2121,21 @@ function step(dt){
 // ================= BOT LOADOUTS AND WEAPON SWITCHING =================
 const BROLES=[
  {n:'assault',w:4,pri:k=>WPN[k].rng>=600&&WPN[k].rng<1000&&!/LMG|Minigun|Energy/.test(WPN[k].cls),sec:['pistol','revolver','machinepistol','handcannon','duelist','sparker'],mel:'knife'},
- {n:'rusher',w:3,pri:k=>WPN[k].rng<=450||/SMG|Shotgun/.test(WPN[k].cls),sec:SECS,mel:'knife'},
- {n:'marksman',w:2,pri:k=>WPN[k].rng>=1000,sec:SECS,mel:'knife'},
- {n:'heavy',w:2,pri:k=>/LMG|Minigun|Energy/.test(WPN[k].cls),sec:SECS,mel:'knife'},
- {n:'shield',w:1,pri:k=>WPN[k].rng<=800&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'shield'},
- {n:'necro',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'zstaff'},
- {n:'pyro',w:2,pri:k=>k==='flame',sec:SECS,mel:'knife'},
- {n:'doctor',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'dpack'},
- {n:'trapper',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'tripwire'},
- {n:'smasher',w:1,pri:k=>WPN[k].rng<=450||/SMG|Shotgun/.test(WPN[k].cls),sec:SECS,mel:'sledge'},
- {n:'jetblade',w:2,pri:k=>WPN[k].rng<=450||/SMG|Shotgun/.test(WPN[k].cls),sec:SECS,mel:'jetpack'},
- {n:'guardian',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'ffield'},
- {n:'medic',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'pmed'},
- {n:'trickster',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECS,mel:'ebox'}];
+ {n:'rusher',w:3,pri:k=>WPN[k].rng<=450||/SMG|Shotgun/.test(WPN[k].cls),sec:SECB,mel:'knife'},
+ {n:'marksman',w:2,pri:k=>WPN[k].rng>=1000,sec:SECB,mel:'knife'},
+ {n:'heavy',w:2,pri:k=>/LMG|Minigun|Energy/.test(WPN[k].cls),sec:SECB,mel:'knife'},
+ {n:'shield',w:1,pri:k=>WPN[k].rng<=800&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECB,mel:'shield'},
+ {n:'necro',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECB,mel:'zstaff'},
+ {n:'pyro',w:2,pri:k=>k==='flame',sec:SECB,mel:'knife'},
+ {n:'doctor',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECB,mel:'dpack'},
+ {n:'trapper',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECB,mel:'tripwire'},
+ {n:'smasher',w:1,pri:k=>WPN[k].rng<=450||/SMG|Shotgun/.test(WPN[k].cls),sec:SECB,mel:'sledge'},
+ {n:'jetblade',w:2,pri:k=>WPN[k].rng<=450||/SMG|Shotgun/.test(WPN[k].cls),sec:SECB,mel:'jetpack'},
+ {n:'guardian',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECB,mel:'ffield'},
+ {n:'medic',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECB,mel:'pmed'},
+ {n:'trickster',w:2,pri:k=>WPN[k].rng<=900&&!/Sniper|Minigun/.test(WPN[k].cls),sec:SECB,mel:'ebox'}];
 function botLoadout(){let r=Math.random()*BROLES.reduce((a,b)=>a+b.w,0),ro=BROLES[0];for(const x of BROLES){if((r-=x.w)<0){ro=x;break}}
- const pl=PRIM.filter(ro.pri),pri=(pl.length?pl:PRIM)[(Math.random()*(pl.length||PRIM.length))|0],sl=ro.sec.filter(k=>WPN[k]&&WPN[k].sec),sec=(sl.length?sl:SECS)[(Math.random()*(sl.length||SECS.length))|0];
+ const pl=PRIM.filter(ro.pri),pri=(pl.length?pl:PRIM)[(Math.random()*(pl.length||PRIM.length))|0],sl=ro.sec.filter(k=>WPN[k]&&WPN[k].sec),sec=(sl.length?sl:SECB)[(Math.random()*(sl.length||SECB.length))|0];
  return{role:ro.n,pri,sec,mel:ro.mel==='knife'&&Math.random()<.25?'eknife':ro.mel,perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}}
 function mkBot(team,name,idx,mode){const L=(mode==='gg'||mode==='br')?{role:'assault',pri:mode==='br'?'smg':LAD[0],sec:'pistol',mel:'knife',perk:(Math.random()*4)|0,op:(Math.random()*OPS.length)|0}:botLoadout();
  const p=newPlayer(team,false,L.op,L.pri,L.sec,name,idx);p.role=L.role;p.perk=L.perk;if(L.perk===1){p.maxhp+=30;p.hp=p.maxhp}if(L.mel==='shield'&&mode!=='gg')p.w[2].k='shield';if((L.mel==='zstaff'||L.mel==='ebox'||L.mel==='dpack'||L.mel==='tripwire'||L.mel==='sledge'||L.mel==='ffield'||L.mel==='pmed'||L.mel==='jetpack')&&mode!=='gg'&&mode!=='br')p.w[2].k=L.mel;if(L.mel==='eknife'&&mode!=='gg'&&mode!=='br'){p.w[2].k='eknife';p.w[2].ammo=1}{const rr=DRK[Math.min(C.dif,4)]||DRK[1],X=C.dif>=4,mxn=X?(Math.random()<.2?0:10+Math.floor(Math.random()*91)):0,L2=X?(mxn?33:32):rr[0]+Math.floor(Math.pow(Math.random(),1.2)*(rr[1]-rr[0]+1)),fx=rankFx(X?30+(mxn?Math.round(mxn/10)+2:2):L2);p.bd=L2;if(mxn)p.mx=mxn;p.dmgM=fx.dmg*(X?1.15:1);p.maxhp=Math.round(p.maxhp*fx.hp*(X?1.1:1));p.hp=p.maxhp}{const r=Math.random();p.ai.pers=(mode==='gg'||mode==='br')?(r<.5?'rusher':'flanker'):r<.28?'rusher':r<.5?'camper':r<.68?'sniper':r<.86?'flanker':'normal'}return p}
@@ -2408,6 +2423,7 @@ function heroHud(ctx,g,pl){const n=pl.hpw.length;if(!n)return;ctx.textAlign='cen
  if(pl.invis>0){ctx.fillStyle='#9ad8ff';ctx.font='bold 12px monospace';ctx.fillText('INVISIBLE '+Math.ceil(pl.invis),W/2,H-76)}}
 syncPacks();
 function bot(p,dt){
+ if(p.husk)return;
  if(p.plane){planeAI(p,dt);return}
  if(G.mode==='tr'){p.stunT=0;if(p.ai)p.ai.tgt=null;p.vx=p.vy=0;return}
  if(p.frz>0){p.frz-=dt;p.vx=p.vy=0;if(p.ai)p.ai.tgt=null;return}
@@ -2686,6 +2702,7 @@ mpistol:h=>{const{A,Cy,sight,mag,x0,bc,ac,dk,md,mt}=h;A(.36,.08,.06,x0+.25,.012,
 revolver:h=>{const{A,Cy,Cz,sight,x0,bc,ac,dk,md,mt,wd}=h;A(.2,.09,.056,x0+.15,.02,0,bc);Cy(.04,.07,x0+.3,.02,0,mt,0,0,12);for(let i=0;i<6;i++){const a=i/6*6.283;Cy(.009,.072,x0+.3,.02+Math.sin(a)*.027,Math.cos(a)*.027,0x15151a,0,0,6)}Cy(.017,.28,x0+.5,.04,0,0x23232b,0,0,10);Cy(.01,.2,x0+.45,-.01,.03,mt,0,0,6);A(.07,.15,.05,x0+.06,-.08,0,wd,0,-.35);A(.16,.012,.05,x0+.15,-.04,0,dk);A(.012,.05,.05,x0+.08,-.065,0,dk);A(.012,.05,.05,x0+.22,-.065,0,dk);A(.16,.012,.05,x0+.15,-.09,0,dk);A(.03,.04,.03,x0+.0,.07,0,dk,0,.3);sight(x0+.63,.06)},
 handcannon:h=>{const{A,Cy,Cz,sight,x0,bc,ac,dk,md,mt,wd}=h;A(.26,.11,.07,x0+.17,.02,0,bc);Cy(.05,.09,x0+.34,.02,0,mt,0,0,12);for(let i=0;i<6;i++){const a=i/6*6.283;Cy(.011,.092,x0+.34,.02+Math.sin(a)*.033,Math.cos(a)*.033,0x15151a,0,0,6)}Cy(.026,.4,x0+.62,.045,0,0x2a2a32,0,0,12);for(let i=0;i<5;i++)A(.012,.03,.012,x0+.55+i*.04,.075,0,0x15151a);A(.4,.02,.04,x0+.62,.08,0,md);A(.36,.035,.05,x0+.55,-.015,0,0x2a2a32);A(.08,.17,.06,x0+.07,-.09,0,wd,0,-.35);A(.18,.012,.056,x0+.17,-.05,0,dk);A(.012,.05,.05,x0+.09,-.075,0,dk);A(.012,.05,.05,x0+.25,-.075,0,dk);A(.18,.012,.056,x0+.17,-.1,0,dk);A(.04,.05,.04,x0-.0,.08,0,md,0,.4);sight(x0+.8,.09);Cy(.028,.02,x0+.84,.045,0,dk)},
 arcpistol:h=>{const{A,Cy,x0,bc,ac,dk,md,mt,gl}=h;A(.34,.08,.062,x0+.24,.012,0,bc);A(.3,.016,.066,x0+.24,.054,0,0xaedcff);A(.064,.15,.054,x0+.07,-.09,0,ac,0,-.16);for(const z of[-.03,.03]){A(.2,.012,.014,x0+.5,.02,z,0x3a4a5a);A(.2,.01,.01,x0+.5,.02,z,0,gl)}A(.14,.06,.07,x0+.4,.012,0,md);A(.06,.05,.07,x0+.2,.07,0,0,gl);A(.1,.012,.05,x0+.2,-.058,0,dk);A(.012,.05,.05,x0+.15,-.083,0,dk);A(.012,.05,.05,x0+.25,-.083,0,dk);A(.1,.012,.05,x0+.2,-.108,0,dk);Cy(.012,.12,x0+.62,.02,0,0,gl,0,6)},
+hijack:h=>{const{A,Cy,x0,bc,ac,dk,md,mt,gl}=h;A(.34,.08,.062,x0+.24,.012,0,bc);A(.3,.016,.066,x0+.24,.054,0,0xaedcff);A(.064,.15,.054,x0+.07,-.09,0,ac,0,-.16);for(const z of[-.03,.03]){A(.2,.012,.014,x0+.5,.02,z,0x3a4a5a);A(.2,.01,.01,x0+.5,.02,z,0,gl)}A(.14,.06,.07,x0+.4,.012,0,md);A(.06,.05,.07,x0+.2,.07,0,0,gl);A(.1,.012,.05,x0+.2,-.058,0,dk);A(.012,.05,.05,x0+.15,-.083,0,dk);A(.012,.05,.05,x0+.25,-.083,0,dk);A(.1,.012,.05,x0+.2,-.108,0,dk);Cy(.012,.12,x0+.62,.02,0,0,gl,0,6)},
 sparker:h=>{const{A,Cy,x0,bc,ac,dk,md,mt,gl}=h;const vc=0xe08aff;A(.34,.08,.062,x0+.24,.012,0,bc);A(.064,.15,.054,x0+.07,-.09,0,ac,0,-.16);A(.2,.06,.07,x0+.4,.012,0,0x3a1048);for(let i=0;i<3;i++){const y=[.0,.045,-.025][i],z=[0,0,.0][i];Cy(.016,.06,x0+.54,y+.012,[-.035,0,.035][i],0x2a0a38,0,0,8);Cy(.011,.012,x0+.575,y+.012,[-.035,0,.035][i],0,vc,0,8)}A(.2,.014,.068,x0+.2,.056,0,0,vc);Cy(.03,.04,x0+.16,.09,0,0x2a0a38,0,0,10);Cy(.02,.02,x0+.16,.115,0,0,vc,0,10);A(.1,.012,.05,x0+.2,-.058,0,dk);A(.012,.05,.05,x0+.15,-.083,0,dk);A(.012,.05,.05,x0+.25,-.083,0,dk);A(.1,.012,.05,x0+.2,-.108,0,dk)},
 blaster:h=>{const{A,Cy,x0,bc,ac,dk,md,mt,gl}=h;const ec=0x7ad8ff;A(.4,.09,.07,x0+.28,.012,0,0xf2f6fa);A(.34,.02,.074,x0+.28,.062,0,0xaab4c4);A(.07,.16,.06,x0+.07,-.1,0,0xe0e6ee,0,-.17);Cy(.045,.14,x0+.5,.012,0,0xdfe8f0,0,0,12);for(let i=0;i<3;i++)Cy(.052,.012,x0+.46+i*.045,.012,0,0,ec,0,12);for(const z of[-.045,.045]){A(.16,.012,.012,x0+.62,.03,z,0x7a8494);A(.16,.008,.008,x0+.62,.03,z,0,ec)}Cy(.02,.04,x0+.58,.012,0,0,0xffffff,0,8);A(.2,.04,.076,x0+.22,.012,0,0,ec);A(.1,.012,.05,x0+.2,-.058,0,dk);A(.012,.05,.05,x0+.15,-.083,0,dk);A(.012,.05,.05,x0+.25,-.083,0,dk);A(.1,.012,.05,x0+.2,-.108,0,dk);A(.05,.05,.074,x0+.06,.05,0,0,ec)}
 };
@@ -3405,6 +3422,8 @@ if(pl.w[pl.cur].k==='zstaff'&&pl.dead<=0&&!g.kc){const n=pl.souls|0,tb=zsPick();
  ctx.textAlign='left';ctx.font='11px monospace';if(UAV){ctx.fillStyle='#37e6ff';ctx.fillText('UAV ONLINE '+Math.ceil(g.uav),14,mh2+28)}else if(g.uav>0){ctx.fillStyle='#ff4d6a';ctx.fillText('UAV OFFLINE',14,mh2+28)}
  ctx.fillStyle='#ffd84d';ctx.fillText('STREAK '+pl.streak+(pl.ks.length?'   ['+kn('ks')+'] '+pl.ks[0]+(pl.ks.length>1?' +'+(pl.ks.length-1):''):'   next: '+(pl.streak<3?'UAV at 3':pl.streak<5?'STRIKE at 5':pl.streak<7?'SENTRY at 7':'-')),14,mh2+(g.uav>0?44:28));
  ctx.restore();
+ if(g.hjp>0){ctx.textAlign='center';ctx.fillStyle='#d28bff';ctx.font='bold 14px monospace';ctx.fillText('HIJACKING '+Math.round(g.hjp*100)+'%',W/2,H*.62)}
+ if(g.ctrl){ctx.textAlign='center';ctx.fillStyle='#d28bff';ctx.font='bold 15px monospace';ctx.fillText('MIND CONTROL '+Math.ceil(g.ctrl.t)+'s - YOUR BODY IS EXPOSED',W/2,H*.12)}
  if(g.banner.t>0){ctx.textAlign='center';ctx.fillStyle='#ffd84d';ctx.font='bold 18px monospace';ctx.fillText(g.banner.txt,W/2,86)}
  // name tags
  if(pl.dead<=0)for(const p of g.ps){if(p===pl||p.dead>0)continue;const en=p.team!==pl.team,vis=los(pl.x,pl.y,p.x,p.y);if(en&&!vis&&!UAV)continue;const q=proj(p.x,p.y,2.25+p.z-.65*p.cr);if(q.z>=1||q.x<-40||q.x>W+40)continue;
