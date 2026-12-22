@@ -1308,7 +1308,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v495';window.__BUILD=BUILD;
+const BUILD='v496';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2188,6 +2188,7 @@ function step(dt){
   if(S.aah&&mouse.right&&!pl.plane&&!pl.bus&&!pl.gl&&!(pl.zapS>0)&&pl.cd<=0){const S1=WPN[pl.w[pl.cur].k];let sp=false;
    if(S1.zstaff)sp=pl.souls>0;
    else if(S1.dpack)sp=!(pl.dpCd>0)&&(pl.hp<pl.maxhp||!!pl.psn);
+   else if(S1.sp==='hammer')sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<450&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.9&&los(pl.x,pl.y,q.x,q.y));
    else if((pl.w[pl.cur].k==='knife'&&!pl.lodge)||S1.fists)sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<(S1.fists?80:88)&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.7);
    if(sp){g.aahOn=true;if(!autoF&&touch.fire===null)pl._held=false;autoF=true}}
   g.autoF=autoF;
