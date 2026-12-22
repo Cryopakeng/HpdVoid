@@ -16,8 +16,8 @@
     var p = b.split('-').map(Number), t12 = new Date(p[0] + 12, p[1] - 1, p[2]);
     return { set: true, ok: new Date() >= t12, turns: t12 };
   }
-  var S = { on: false, want: false, key: 'KeyM', vol: 1 };
-  function load() { var o = jget(LS, {}); S.want = o.on === true; S.on = S.want && ageInfo().ok; S.vol = typeof o.vol === 'number' && o.vol >= 0 && o.vol <= 1 ? o.vol : 1; S.key = typeof o.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(o.key) ? o.key : 'KeyM'; }
+  var S = { on: false, want: false, key: 'KeyM', vol: 1, ptt: false };
+  function load() { var o = jget(LS, {}); S.want = o.on === true; S.on = S.want && ageInfo().ok; S.vol = typeof o.vol === 'number' && o.vol >= 0 && o.vol <= 1 ? o.vol : 1; S.key = typeof o.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(o.key) ? o.key : 'KeyM'; S.ptt = o.ptt === true; }
   load();
   var muted = {}; jget(MU, []).forEach(function (n) { muted[String(n).toLowerCase()] = 1; });
   function saveMu() { try { localStorage.setItem(MU, JSON.stringify(Object.keys(muted).slice(0, 200))); } catch (e) {} }
@@ -92,16 +92,18 @@
       if (s.meAn) { var mo = s.track && s.track.enabled && level(s.meAn, s.meBuf) > .06; s.meSp = mo ? .4 : Math.max(0, s.meSp - dt); var son = s.meSp > 0 ? 1 : 0; if (son !== (s.spk.me || 0)) { s.spk.me = son; o.onSpeak && o.onSpeak('me', !!son); paint(); } }
     }
     s.micOn = function () { return !!s.mic; };
-    s.toggle = function () {
-      if (s.dead) return; load(); if (!S.on) { var why = ageInfo().ok ? 'Voice chat is off. Turn it on in the hub Settings.' : (ageInfo().set ? 'Voice chat unlocks when you turn 12.' : 'Voice chat is off. Enter your birthday in the hub Settings to use it.'); toast(why); return; }
-      if (s.mic) { s.mic.getTracks().forEach(function (t) { t.stop(); }); s.mic = null; s.track = null; s.meAn = null; for (var k in s.VC) if (s.VC[k].snd) s.VC[k].snd.replaceTrack(null).catch(function () {}); paint(); o.onState && o.onState(false); toast('Voice chat muted'); return; }
+    s.toggle = function () { s.setMic(!s.mic); };
+    s.setMic = function (want, quiet) {
+      if (s.dead) return; s.want = want; load(); if (!S.on) { var why = ageInfo().ok ? 'Voice chat is off. Turn it on in the hub Settings.' : (ageInfo().set ? 'Voice chat unlocks when you turn 12.' : 'Voice chat is off. Enter your birthday in the hub Settings to use it.'); toast(why); return; }
+      if (!want && !s.mic) return; if (want && s.mic) return;
+      if (s.mic) { s.mic.getTracks().forEach(function (t) { t.stop(); }); s.mic = null; s.track = null; s.meAn = null; for (var k in s.VC) if (s.VC[k].snd) s.VC[k].snd.replaceTrack(null).catch(function () {}); paint(); o.onState && o.onState(false); if (!quiet) toast('Voice chat muted'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { o.onMsg && o.onMsg('Voice chat is not supported in this browser.'); return; }
       navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
-        if (s.dead) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        if (s.dead || s.want === false) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
         s.mic = st; s.track = st.getAudioTracks()[0];
         for (var k in s.VC) if (s.VC[k].snd) s.VC[k].snd.replaceTrack(s.track).catch(function () {});
         var c = acx(); if (c) { try { var src = c.createMediaStreamSource(st); s.meAn = c.createAnalyser(); s.meAn.fftSize = 256; s.meBuf = new Uint8Array(256); src.connect(s.meAn); } catch (e) {} }
-        paint(); o.onState && o.onState(true); toast('Voice chat unmuted');
+        paint(); o.onState && o.onState(true); if (!quiet) toast('Voice chat unmuted');
       }).catch(function () { o.onMsg && o.onMsg('Could not use the microphone. Allow it in your browser settings and try again.'); });
     };
     s.stop = function () {
@@ -111,25 +113,29 @@
     };
     function paint() {
       if (!btn) return; btn.style.display = S.on ? '' : 'none';
-      btn.textContent = (s.mic ? '\uD83C\uDFA4 MIC ON' : '\uD83C\uDFA4 MIC OFF') + ' (' + keyName(S.key) + ')';
+      btn.textContent = S.ptt ? (s.mic ? '\uD83C\uDFA4 TALKING' : '\uD83C\uDFA4 HOLD ' + keyName(S.key)) : (s.mic ? '\uD83C\uDFA4 MIC ON' : '\uD83C\uDFA4 MIC OFF') + ' (' + keyName(S.key) + ')';
       btn.style.background = s.mic ? '#1f7a3a' : 'rgba(10,5,25,.78)'; btn.style.outline = s.meSp > 0 ? '3px solid #7dff9a' : 'none';
     }
     if (o.ui !== false) {
       btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('data-voicebtn', '1');
       btn.style.cssText = (o.pos || 'right:10px;bottom:34px') + ';position:fixed;z-index:2147482000;color:#fff;border:1px solid rgba(179,107,255,.7);border-radius:10px;padding:7px 11px;font:bold 12px/1 monospace;cursor:pointer;touch-action:manipulation;opacity:.85';
-      btn.onclick = function (e) { e.stopPropagation(); s.toggle(); }; document.body.appendChild(btn); paint();
+      btn.onclick = function (e) { e.stopPropagation(); if (!S.ptt) s.toggle(); };
+      btn.onpointerdown = function (e) { if (S.ptt) { e.stopPropagation(); s.setMic(true, true); } };
+      btn.onpointerup = btn.onpointerleave = btn.onpointercancel = function () { if (S.ptt && s.mic) s.setMic(false, true); }; document.body.appendChild(btn); paint();
     }
     last = Date.now(); s.timer = setInterval(tick, 400); cur = s; return s;
   }
   addEventListener('keydown', function (e) {
     if (!cur || e.repeat) return; var t = e.target, tag = t && t.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
-    if (e.code === S.key && S.on) { cur.toggle(); }
+    if (e.code === S.key && S.on) { if (S.ptt) cur.setMic(true, true); else cur.toggle(); }
   });
+  addEventListener('keyup', function (e) { if (cur && S.ptt && e.code === S.key) cur.setMic(false, true); });
+  addEventListener('blur', function () { if (cur && S.ptt && cur.mic) cur.setMic(false, true); });
   addEventListener('storage', function (e) { if (e.key === LS) load(); });
   window.VoidVoice = {
     start: start,
-    settings: function () { load(); var a = ageInfo(); return { on: S.on, want: S.want, key: S.key, vol: S.vol, bd: bdGet(), set: a.set, ok: a.ok, turns: a.turns }; },
+    settings: function () { load(); var a = ageInfo(); return { on: S.on, want: S.want, key: S.key, vol: S.vol, ptt: S.ptt, bd: bdGet(), set: a.set, ok: a.ok, turns: a.turns }; },
     set: function (p) {
       load(); var res = { ok: true };
       if (p && typeof p.bd === 'string') {
@@ -140,8 +146,9 @@
       }
       if (p && typeof p.on === 'boolean') S.want = p.on && ageInfo().ok;
       if (p && typeof p.key === 'string' && /^[A-Za-z0-9]{1,16}$/.test(p.key)) S.key = p.key;
+      if (p && typeof p.ptt === 'boolean') S.ptt = p.ptt;
       if (p && typeof p.vol === 'number' && p.vol >= 0 && p.vol <= 1) S.vol = Math.round(p.vol * 100) / 100;
-      try { localStorage.setItem(LS, JSON.stringify({ on: S.want, key: S.key, vol: S.vol })); } catch (e) {}
+      try { localStorage.setItem(LS, JSON.stringify({ on: S.want, key: S.key, vol: S.vol, ptt: S.ptt })); } catch (e) {}
       load(); notify(); return res;
     },
     keyName: keyName,

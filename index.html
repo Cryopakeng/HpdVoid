@@ -1761,9 +1761,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){
     }else{
       var on=el('button','btn ghost','Voice chat: '+(st.on?'ON':'OFF'));on.type='button';on.style.outline=st.on?'3px solid var(--accent)':'none';
       on.onclick=function(){V.set({on:!st.on});paint(st.on?'Voice chat is off. The mic button is hidden in games.':'Voice chat is on. Your mic stays off until you press the key or the MIC button in a game.')};
-      var kb=el('button','btn ghost',cap?'Press a key... (Esc to cancel)':'Mute / unmute key: '+V.keyName(st.key));kb.type='button';kb.disabled=!st.on;
+      var kb=el('button','btn ghost',cap?'Press a key... (Esc to cancel)':(st.ptt?'Push-to-talk key: ':'Mute / unmute key: ')+V.keyName(st.key));kb.type='button';kb.disabled=!st.on;
       kb.onclick=function(){cap=true;paint('')};
       var w=el('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center';w.appendChild(on);w.appendChild(kb);box.appendChild(w);
+      var pt=el('button','btn ghost','Mode: '+(st.ptt?'Push-to-talk (hold the key)':'Toggle (press to mute / unmute)'));pt.type='button';pt.disabled=!st.on;pt.style.marginTop='10px';pt.onclick=function(){V.set({ptt:!st.ptt});paint(st.ptt?'Toggle mode: press the key once to turn your mic on, again to turn it off.':'Push-to-talk: your mic is only on while you hold the key.')};box.appendChild(pt);
       var vr=el('div');vr.style.cssText='display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap';
       var vl=el('label',null,'Voice chat volume');vl.setAttribute('for','vcVol');var vs=el('input');vs.type='range';vs.id='vcVol';vs.min='0';vs.max='100';vs.step='5';vs.value=String(Math.round(st.vol*100));vs.style.cssText='flex:1;min-width:140px;max-width:240px';
       var vt=el('span',null,vs.value+'%');vt.style.minWidth='44px';
