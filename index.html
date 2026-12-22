@@ -113,6 +113,7 @@ dialog#notif .err,dialog#friends .err{color:#ff6b6b;min-height:1.2em;font-size:1
 #ntList small,#frList small,#frRes small{display:block;color:var(--dim)}#ntList li .acts,#frList li .acts,#frRes li .acts{display:flex;gap:6px}#ntList button,#frList button,#frRes button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:4px 10px;cursor:pointer}#frSearch{display:flex;gap:8px;margin:0 0 10px}#frSearch input{flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:15px var(--font-b)}#frSearch button{padding:9px 14px;border-radius:10px;border:0;background:var(--accent);color:#fff;font:600 14px var(--font-b);cursor:pointer}#frRes{margin-bottom:10px}dialog#friends h3{margin:14px 0 8px;font-size:15px;color:var(--dim)}#frList{max-height:34vh}#frRes .ok,#frList .ok,#ntList .ok{background:var(--accent);color:#fff;border-color:var(--accent)}
 .themebtn .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;text-align:center}.themebtn .dot[hidden]{display:none}
 .themebtn[hidden]{display:none}
+.card.lkd art,.card.lkd img{filter:grayscale(.7) brightness(.55)}.lkov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(10,5,25,.45);color:#fff;pointer-events:none;border-radius:inherit;z-index:1}.lkov span{font-size:42px;line-height:1}.lkov b{font:800 13px var(--font-b);letter-spacing:1px;text-transform:uppercase;background:#ffd84d;color:#1a1033;padding:3px 9px;border-radius:6px}
 .nw{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#ffd84d;color:#1a1033;font:800 10px var(--font-b);letter-spacing:1px;vertical-align:middle}
 .chip[data-t="New"]{border-color:#ffd84d}
 .tabsw{position:relative}#tabsMenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;gap:6px;min-width:230px;max-width:calc(100vw - 24px);padding:10px;background:var(--panel,var(--bg));border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0008}#tabsMenu[hidden]{display:none}
@@ -610,7 +611,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
 (function(){
   var U='https://claude.ai/artifact/';
   var GAMES=[
-    {id:'void-adventure',name:"Void's Adventure",tag:'Adventure',url:'games/void-adventure/index.html',
+    {id:'void-adventure',locked:1,name:"Void's Adventure",tag:'Adventure',url:'games/void-adventure/index.html',
       short:'Explore, fight and cast powers in a dark purple world.',
       desc:"Take control of Void and push through a world of shadow. Move with the stick or keyboard, chain your skills, and call on your special attack when the bar fills.",
       facts:[['Genre','Action adventure'],['Players','1 player, with a second-player option'],['Controls','Keyboard, gamepad or on-screen touch pad'],['Works on','Desktop and phone']],
@@ -805,7 +806,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   function cards(el,list){
     el.innerHTML=list.map(function(g){
       var on=favs.indexOf(g.id)>-1;
-      return '<div class="cw"><a class="card" href="#'+g.id+'">'+art(g)+'<div class="txt"><span class="tag">'+g.tag+(isNew(g)?' <b class="nw">NEW</b>':'')+'</span><h3>'+g.name+'</h3><p>'+g.short+'</p></div></a>'
+      return '<div class="cw"><a class="card'+(g.locked?' lkd':'')+'" href="#'+g.id+'">'+art(g)+(g.locked?'<div class="lkov"><span>&#128274;</span><b>Being worked on</b></div>':'')+'<div class="txt"><span class="tag">'+g.tag+(isNew(g)?' <b class="nw">NEW</b>':'')+'</span><h3>'+g.name+'</h3><p>'+g.short+'</p></div></a>'
         +'<button type="button" class="fav'+(on?' on':'')+'" data-id="'+g.id+'" aria-pressed="'+on+'" aria-label="'+(on?'Remove from favourites':'Add to favourites')+': '+g.name.replace(/"/g,'')+'">'+(on?'\u2665':'\u2661')+'</button></div>';
     }).join('');
   }
@@ -850,7 +851,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
       document.getElementById('gFacts').innerHTML=g.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('');
       var nt=document.getElementById('gNote');nt.textContent=g.note||'';nt.hidden=!g.note;var cb=document.getElementById('gCtl'),cl=CONTROLS[g.id];if(cl){cb.hidden=false;cb.innerHTML='<h3>Controls</h3><dl>'+cl.map(function(r){return '<dt>'+r[0].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</dt><dd>'+r[1].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</dd>'}).join('')+'</dl>'}else{cb.hidden=true}
       var ex=document.getElementById('gExtra');ex.hidden=!g.extra;if(g.extra){ex.textContent=g.extra.label;ex.href=g.extra.url}
-      paintFav(g.id);strips();var pl=document.getElementById('gPlay');pl.href=g.url;if(/^games\//.test(g.url)){pl.removeAttribute('target')}else{pl.target='_blank'}
+      paintFav(g.id);strips();var pl=document.getElementById('gPlay');pl.href=g.url;if(/^games\//.test(g.url)){pl.removeAttribute('target')}else{pl.target='_blank'}if(g.locked){pl.removeAttribute('href');pl.innerHTML='&#128274; Being worked on';pl.setAttribute('aria-disabled','true');pl.style.opacity='.55';pl.style.pointerEvents='none'}else{pl.innerHTML='&#9654; Play now';pl.removeAttribute('aria-disabled');pl.style.opacity='';pl.style.pointerEvents=''}
       cards(document.getElementById('gridMore'),GAMES.filter(function(x){return x!==g}));
       window.scrollTo(0,0);
     }else{
