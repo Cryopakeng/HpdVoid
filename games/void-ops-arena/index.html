@@ -680,7 +680,7 @@ const STAFFC={fire:{h:'FIREBALL',n:'Fire Core',c:'#ff7a2a',d:'Shoots a fireball 
  toxic:{pk:1,h:'TOXIC CLOUD',n:'Toxic Core',c:'#b6ff3a',d:'A poison cloud where you aim: 20 damage plus strong poison. Laser poisons.'},
  quake:{pk:1,h:'QUAKE',n:'Quake Core',c:'#c08a4a',d:'Ground slam around you: 40 damage and stuns everyone nearby. Laser shakes enemies.'},
  shadow:{pk:1,h:'SHADOW BLINK',n:'Shadow Core',c:'#b36bff',d:'Blink forward and hit enemies where you land (30 damage). Laser drains health.'}};
-const hasCore=k=>!!STAFFC[k]&&(!!(SV.cores&&SV.cores[k])||(!!STAFFC[k].pk&&!!SV.packs.cores));
+function hasCore(k){try{return !!STAFFC[k]&&(!!(SV.cores&&SV.cores[k])||(!!STAFFC[k].pk&&!!SV.packs.cores))}catch(e){return true}}
 const curCore=()=>{const k=C.core;return k&&hasCore(k)?k:null};
 const EVENTS=[{id:'fistsev',pack:'fists',n:'Fists Pack Quest',d:'Prove yourself with your fists to unlock the Iron Fist.',quests:[{id:'iron',t:'Kill 50 enemies with any fists type',goal:50,ev:'fistkill',reward:{n:'Iron Fist (melee)',own:'ironfist'}}]},
 {id:'staff',n:'The Staff Event',d:'Unlock the Magic Staff handle, then earn power sources to equip on it. Each core gives the staff a different ability.',quests:[
@@ -1328,7 +1328,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v517';window.__BUILD=BUILD;
+const BUILD='v519';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
