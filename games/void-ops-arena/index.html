@@ -1014,6 +1014,8 @@ function dpStep(g,dt){
   if(p.psn){const q=p.psn;q.t-=dt;q.tk-=dt;if(q.tk<=0){q.tk=.5;g.fx.push({k:'bit',x:p.x,y:p.y,vx:rnd(-40,40),vy:rnd(-40,40),t:.5,c:q.c||'#7dff6a'});if(q.by&&!q.by.net)hurt(p,q.k?5:9,q.by,q.k||'dpack')}if(q.t<=0)p.psn=null}}
  for(let i=(g.dfx||[]).length-1;i>=0;i--){const f=g.dfx[i];f.t+=dt;const u=f.t/f.d;
   if(f.k==='red'){f.m.scale.setScalar(.3+f.R*Math.min(1,u*2.5));f.m.material.opacity=Math.max(0,.55*(1-Math.max(0,u-.55)/.45))}
+  else if(f.k==='beam'){f.m.material.opacity=Math.max(0,.9*(1-u));const w=1-u*.7;f.m.scale.x=f.m.scale.z=w}
+  else if(f.k==='aura'){const o=f.o;if(!o||o.dead>0||!(o.aura>0)){f.t=f.d}else{f.m.position.set(o.x*K,1+(o.z||0),o.y*K);const pl=1+.03*Math.sin(g.t*5);f.m.scale.setScalar(f.R*K*pl);f.m.material.opacity=.2+.06*Math.sin(g.t*4);for(const q of g.ps){if(q.dead>0||q.team!==o.team||q.net)continue;if(dist(q.x,q.y,o.x,o.y)<f.R+q.r*.3&&q.hp<q.maxhp)q.hp=Math.min(q.maxhp,q.hp+14*dt)}}}
   else if(f.k==='gib'){f.m.scale.setScalar(.4+f.R*Math.min(1,f.t/.25));f.m.material.opacity=Math.max(0,.75*(1-f.t/f.d))}
   if(f.t>=f.d){MAPG.remove(f.m);g.dfx.splice(i,1)}}}
 function dkpFall(p,g){const a=g.t-(p.dkT||0),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};if(p.dkSyk)return a<2.2?.14*sm(a/.5):.14+.86*sm((a-2.2)/1);return Math.min(1,a/2.6)}
@@ -1308,7 +1310,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v503';window.__BUILD=BUILD;
+const BUILD='v504';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1722,6 +1724,7 @@ function staffFire(p){
  const g=G,core=p.isP?curCore():null,en=t=>t.dead<=0&&t!==p&&t.team!==p.team&&t.inv<=0;
  p.fh=(p.fh|0)^1;p.stabT=1;p.stabH=0;p.ping=1.5;if(p.isP&&g.net)g.net.c.send('e',{k:'m',h:0});
  const ca=Math.cos(p.ang),sa=Math.sin(p.ang);
+ if(p.isP&&mouse.right)return staffSpecial(p,core,en);
  if(core==='fire'){p.cd=1.4;let x=p.x,y=p.y,hit=false;for(let d=24;d<=700&&!hit;d+=16){x=p.x+ca*d;y=p.y+sa*d;if(solidAt(x,y,6)){x-=ca*16;y-=sa*16;break}for(const t of g.ps)if(en(t)&&dist(x,y,t.x,t.y)<t.r+8){hit=true;break}}
   explode({x,y,own:p,k:'staff'},130,85);snd(160,.35,'sawtooth',.09,-120);return true}
  if(core==='ice'){p.cd=1.5;let n=0;for(const t of g.ps){if(!en(t))continue;const d=dist(p.x,p.y,t.x,t.y);if(d>320||angD(Math.atan2(t.y-p.y,t.x-p.x),p.ang)>.55||!los(p.x,p.y,t.x,t.y))continue;n++;g.fx.push({k:'boom',x:t.x,y:t.y,t:.35,rr:2});hurt(t,20,p,'staff');if(!t.net&&t.dead<=0)t.frz=2}
@@ -1732,6 +1735,25 @@ function staffFire(p){
   g.fx.push({k:'boom',x:p.x,y:p.y,t:.5,rr:6});snd(520,.4,'sine',.07,300);if(p.isP)g.hitTxt={t:1.1,txt:'HEALED +45',z:'front'};return true}
  p.cd=.5;let best=null,bd=1e9;for(const t of g.ps){if(!en(t))continue;const d=dist(p.x,p.y,t.x,t.y);if(d>80+t.r*.3||d>=bd||angD(Math.atan2(t.y-p.y,t.x-p.x),p.ang)>.8||!los(p.x,p.y,t.x,t.y))continue;bd=d;best=t}
  snd(240,.1,'square',.05,-120);if(best){if(p.isP){g.hitTxt={t:1,txt:'STAFF 45',z:'front'};g.shake=Math.max(g.shake,3)}hurt(best,45,p,'staff')}return !!best}
+function staffSpecial(p,core,en){
+ const g=G,ca=Math.cos(p.ang),sa=Math.sin(p.ang),col=core?STAFFC[core].c:'#e8e8f0';
+ if(core==='life'){
+  if(p.auCd>0&&!(p.aura>0)){g.banner={t:1.2,txt:'FORCE FIELD READY IN '+Math.ceil(p.auCd)+'s'};p.cd=.3;return false}
+  if(p.aura>0){g.banner={t:1,txt:'FORCE FIELD ALREADY ACTIVE'};p.cd=.3;return false}
+  p.cd=1;p.aura=8;p.auCd=14;const geo=new THREE.SphereGeometry(1,24,16);dfxAdd('aura',p.x,p.y,1,130*K,8,0x62ff7a,geo);const f=g.dfx[g.dfx.length-1];f.o=p;f.R=130;f.m.material.opacity=.22;
+  snd(420,.5,'sine',.07,400);if(p.isP)g.banner={t:2,txt:'HEALING FIELD - FOLLOWS YOU'};return true}
+ p.cd=2.2;let x=p.x,y=p.y,hit=null,L=0;
+ for(let d=20;d<=900;d+=10){x=p.x+ca*d;y=p.y+sa*d;L=d;if(solidAt(x,y,3))break;for(const t of g.ps)if(en(t)&&dist(x,y,t.x,t.y)<t.r+8){hit=t;break}if(hit)break}
+ const col3=parseInt(col.slice(1),16),len=Math.max(30,L)*K,y0=1.15+(p.z||0),mx=(p.x+ca*L/2)*K,mz=(p.y+sa*L/2)*K;
+ const geo=new THREE.CylinderGeometry(.07,.07,len,8);dfxAdd('beam',0,0,y0,1,.35,col3,geo);const f=g.dfx[g.dfx.length-1];f.m.position.set(mx,y0,mz);f.m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(ca,0,sa));f.m.material.opacity=.9;
+ snd(core==='bolt'?900:core==='ice'?700:core==='fire'?160:400,.3,'sawtooth',.08,core==='ice'?-300:200);
+ if(hit){const t=hit;g.fx.push({k:'boom',x:t.x,y:t.y,t:.4,rr:3});
+  if(core==='fire'){hurt(t,40,p,'staff');if(!t.net&&t.dead<=0)t.psn={t:4,by:p,tk:.5,k:'staff',c:'#ff7a2a'}}
+  else if(core==='ice'){hurt(t,25,p,'staff');if(!t.net&&t.dead<=0)t.frz=2.5}
+  else if(core==='bolt'){hurt(t,40,p,'staff');if(t.dead<=0)stunP(t,1)}
+  else{hurt(t,30,p,'staff');if(!t.net){const a=Math.atan2(t.y-p.y,t.x-p.x);move(t,Math.cos(a)*40,Math.sin(a)*40)}}
+  if(p.isP){g.hitTxt={t:1.1,txt:(core?STAFFC[core].h:'BEAM')+' HIT',z:'front'};g.shake=Math.max(g.shake,4)}}
+ return true}
 function potionFire(p){
  const g=G;if(p.pot&&p.pot.ph==='drink')return false;
  if(p.pot){p.cd=1.4;p.gsl=.55;if(p.isP&&g.net)g.net.c.send('e',{k:'m',h:1});if(p.isP)snd(90,.4,'sawtooth',.05,120);return true}
@@ -2188,6 +2210,7 @@ function step(dt){
   if(S.aah&&mouse.right&&!pl.plane&&!pl.bus&&!pl.gl&&!(pl.zapS>0)&&pl.cd<=0){const S1=WPN[pl.w[pl.cur].k];let sp=false;
    if(S1.zstaff)sp=pl.souls>0;
    else if(S1.dpack)sp=!(pl.dpCd>0)&&(pl.hp<pl.maxhp||!!pl.psn);
+   else if(S1.staff)sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<700&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.25&&los(pl.x,pl.y,q.x,q.y));
    else if(S1.sp==='hammer')sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<450&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.9&&los(pl.x,pl.y,q.x,q.y));
    else if((pl.w[pl.cur].k==='knife'&&!pl.lodge)||S1.fists)sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<(S1.fists?80:88)&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.7);
    if(sp){g.aahOn=true;if(!autoF&&touch.fire===null)pl._held=false;autoF=true}}
@@ -2219,7 +2242,7 @@ function step(dt){
  potionStep(p,dt);
  if(p.spn>0){const d=Math.min(dt,p.spn);p.spn-=d;const da=6.2832*d/.4;if(p.isP)yaw+=da;p.ang+=da;if(p.spn<=0)p.spn=-1}
  if(p.tk){const t0=p.tk;t0.t-=dt;if(p.dead>0)p.tk=null;else{move(p,Math.cos(p.ang)*560*dt,Math.sin(p.ang)*560*dt);let hit=false;for(const t of G.ps){if(t.dead>0||t===p||t.team===p.team||t.inv>0)continue;if(dist(p.x,p.y,t.x,t.y)<46+t.r*.3){hit=true;break}}if(hit){p.tk=null;p.stabT=.75;fistStrike(p,true,{dm:(WPN[p.w[p.cur].k]||{}).td,reach:60,cone:3.2,kb:1.2,st:2});p.cd=.05;p.stabT=0;if(p.isP)G.banner={t:1.5,txt:'TACKLED! PUNCH THEM!'}}else if(t0.t<=0)p.tk=null}}
- if(p.cnt>0){p.cnt-=dt;if(!p.isP)p.stunT=Math.max(p.stunT||0,.1);if(p.dead>0)p.cnt=0;if(p.cnt<=0){p.cnt=0;p.cd=Math.max(p.cd,.8)}}
+ if(p.aura>0)p.aura-=dt;if(p.auCd>0)p.auCd-=dt;if(p.cnt>0){p.cnt-=dt;if(!p.isP)p.stunT=Math.max(p.stunT||0,.1);if(p.dead>0)p.cnt=0;if(p.cnt<=0){p.cnt=0;p.cd=Math.max(p.cd,.8)}}
  if(p.lg){const k=Math.min(dt,p.lg.t),f=k/.14;move(p,p.lg.dx*f,p.lg.dy*f);p.lg.t-=k;if(p.lg.t<=0)p.lg=null}
  if(p.cq){if(p.dead>0)p.cq=null;else{p.cqT-=dt;if(p.cqT<=0&&!p.tk&&!p.bar&&!(p.fw>0)&&!p.lg){const s=p.cq.shift();if(s)ironStep(p,s);else p.cq=null}}}
  if(p.bar){const b=p.bar;b.t-=dt;if(p.dead>0)p.bar=null;else if(b.t<=0){b.t=.1;const FSb=WPN[p.w[p.cur].k]||WPN.fists,last=b.n===1;p.fh=(p.fh|0)^1;p.stabT=1;p.stabH=0;if(p.isP&&G.net)G.net.c.send('e',{k:'m',h:0});fistStrike(p,last,{dm:last?FSb.bf:FSb.bd,reach:75,cone:.8,kb:last?1.6:.3});b.n--;if(b.n<=0)p.bar=null}}
@@ -3582,7 +3605,7 @@ if(pl.w[pl.cur].k==='zstaff'&&pl.dead<=0&&!g.kc){const n=pl.souls|0,tb=zsPick();
   for(const b of g.bodies){if(b.got)continue;const q=proj(b.x,b.y,.5);if(q.z>=1||q.z<0)continue;const hot=b===tb;ctx.strokeStyle=hot?'#ffffff':'#7dff9a';ctx.lineWidth=hot?3:1.5;ctx.beginPath();ctx.arc(q.x,q.y,hot?16:9,0,TAU);ctx.stroke();if(hot){ctx.fillStyle='#7dff9a';ctx.font='bold 12px monospace';ctx.fillText('CLICK: COLLECT SOUL',q.x,q.y-24)}}}
  if(pl.batT&&pl.dead<=0&&pl.tsh<=0){ctx.textAlign='center';ctx.fillStyle='#6fdcff';ctx.font='bold 16px monospace';ctx.fillText('HOLD FIRE TO ELECTROCUTE',W/2,H*.72);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(W/2-70,H*.72+10,140,8);ctx.fillStyle='#6fdcff';ctx.fillRect(W/2-70,H*.72+10,140*clamp(pl.chg||0,0,1),8)}
  if(pl.lodge&&pl.shock<=0){ctx.textAlign='center';ctx.fillStyle='#6fdcff';ctx.font='bold 16px monospace';ctx.fillText((isTouch?'TAP AIM: ELECTROCUTE (ANY DISTANCE)':'RIGHT-CLICK: PRESS THE BUTTON (ANY DISTANCE)'),W/2,H*.72)}else if(pl.knifedBy&&pl.dead<=0){ctx.textAlign='center';ctx.fillStyle='#ff9a6a';ctx.font='bold 16px monospace';ctx.fillText('KNIFED! CLICK TO PUNCH',W/2,H*.72)}
- if(S2.c4){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: THROW C4 (STICKS) · AIM: DETONATOR, CLICK NOT NEEDED',W-14,H-90)}else if(S2.shield){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: BASH · AIM: RUSH (HIT = DAMAGE, MISS = STUNNED 1 s)',W-14,H-90)}else if(S2.swing){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: SWING '+(S2===WPN.sledge?'(KNOCKBACK)':'(CAUSES BLEEDING)'),W-14,H-90)}else if(S2.dpack){ctx.fillStyle='#7dff9a';ctx.fillText(pl.dpCd>0?'HEAL READY IN '+Math.ceil(pl.dpCd)+'s · CLICK: POISON STAB':'CLICK: POISON STAB · AIM: HEAL YOURSELF',W-14,H-90)}else if(S2.tripwire){ctx.fillStyle='#ffd84d';ctx.fillText(pl.twA?'CLICK: WELD THE SECOND STICK (WIRE MUST BE STRAIGHT, NO WALLS)':'CLICK: WELD THE FIRST STICK',W-14,H-90)}else if(S2.pmed){ctx.fillStyle='#7dff6a';ctx.fillText('CLICK: PLACE MEDKIT (20 s COOLDOWN) · TEAMMATES NEAR IT HEAL',W-14,H-90)}else if(S2.ffield){ctx.fillStyle='#37e6ff';ctx.fillText('CLICK: PLACE FORCE FIELD (15 s COOLDOWN) · TEAM PASSES, ENEMIES MUST BREAK IT',W-14,H-90)}else if(S2.ebox){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: PLACE EFFECT BOX (10 s COOLDOWN)',W-14,H-90)}else if(S2.zstaff){ctx.fillStyle='#7dff9a';ctx.fillText('CLICK BODY: COLLECT · AIM+CLICK: RAISE',W-14,H-90)}else if(S2.staff){ctx.fillStyle=curCore()?STAFFC[curCore()].c:'#ffd84d';ctx.fillText(curCore()?'CLICK: '+STAFFC[curCore()].h:'CLICK: BASH · EQUIP A CORE IN LOADOUT',W-14,H-90)}else if(S2.potion){ctx.fillStyle='#62ff7a';ctx.fillText(pl.pot&&pl.pot.ph==='giant'?'CLICK: GROUND SLAM (ONLY ATTACK) · SLOWER':'CLICK: DRINK TO GROW GIANT FOR 30 s',W-14,H-90)}else if(S2.fists){ctx.fillStyle='#ffd84d';ctx.fillText(mouse.right?(S2.sn||'FACE PUNCH').toUpperCase()+' READY — CLICK':'CLICK: JAB · AIM + CLICK: '+(S2.sn||'FACE PUNCH + DISARM').toUpperCase(),W-14,H-90)}else if(S2.melee){ctx.fillStyle='#ffd84d';ctx.fillText(mouse.right?'HEAVY STAB READY — CLICK':'CLICK: STAB · AIM + CLICK: HEAVY STAB',W-14,H-90)}else if(pl.w[2].k==='shield'){ctx.fillStyle='#7fd0ff';ctx.fillText('RIOT SHIELD ON YOUR BACK: BLOCKS BULLETS FROM BEHIND',W-14,H-90)}
+ if(S2.c4){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: THROW C4 (STICKS) · AIM: DETONATOR, CLICK NOT NEEDED',W-14,H-90)}else if(S2.shield){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: BASH · AIM: RUSH (HIT = DAMAGE, MISS = STUNNED 1 s)',W-14,H-90)}else if(S2.swing){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: SWING '+(S2===WPN.sledge?'(KNOCKBACK)':'(CAUSES BLEEDING)'),W-14,H-90)}else if(S2.dpack){ctx.fillStyle='#7dff9a';ctx.fillText(pl.dpCd>0?'HEAL READY IN '+Math.ceil(pl.dpCd)+'s · CLICK: POISON STAB':'CLICK: POISON STAB · AIM: HEAL YOURSELF',W-14,H-90)}else if(S2.tripwire){ctx.fillStyle='#ffd84d';ctx.fillText(pl.twA?'CLICK: WELD THE SECOND STICK (WIRE MUST BE STRAIGHT, NO WALLS)':'CLICK: WELD THE FIRST STICK',W-14,H-90)}else if(S2.pmed){ctx.fillStyle='#7dff6a';ctx.fillText('CLICK: PLACE MEDKIT (20 s COOLDOWN) · TEAMMATES NEAR IT HEAL',W-14,H-90)}else if(S2.ffield){ctx.fillStyle='#37e6ff';ctx.fillText('CLICK: PLACE FORCE FIELD (15 s COOLDOWN) · TEAM PASSES, ENEMIES MUST BREAK IT',W-14,H-90)}else if(S2.ebox){ctx.fillStyle='#ffd84d';ctx.fillText('CLICK: PLACE EFFECT BOX (10 s COOLDOWN)',W-14,H-90)}else if(S2.zstaff){ctx.fillStyle='#7dff9a';ctx.fillText('CLICK BODY: COLLECT · AIM+CLICK: RAISE',W-14,H-90)}else if(S2.staff){ctx.fillStyle=curCore()?STAFFC[curCore()].c:'#ffd84d';ctx.fillText((curCore()?'CLICK: '+STAFFC[curCore()].h:'CLICK: BASH')+' · AIM+CLICK: '+(curCore()==='life'?'HEALING FIELD':'BEAM'),W-14,H-90)}else if(S2.potion){ctx.fillStyle='#62ff7a';ctx.fillText(pl.pot&&pl.pot.ph==='giant'?'CLICK: GROUND SLAM (ONLY ATTACK) · SLOWER':'CLICK: DRINK TO GROW GIANT FOR 30 s',W-14,H-90)}else if(S2.fists){ctx.fillStyle='#ffd84d';ctx.fillText(mouse.right?(S2.sn||'FACE PUNCH').toUpperCase()+' READY — CLICK':'CLICK: JAB · AIM + CLICK: '+(S2.sn||'FACE PUNCH + DISARM').toUpperCase(),W-14,H-90)}else if(S2.melee){ctx.fillStyle='#ffd84d';ctx.fillText(mouse.right?'HEAVY STAB READY — CLICK':'CLICK: STAB · AIM + CLICK: HEAVY STAB',W-14,H-90)}else if(pl.w[2].k==='shield'){ctx.fillStyle='#7fd0ff';ctx.fillText('RIOT SHIELD ON YOUR BACK: BLOCKS BULLETS FROM BEHIND',W-14,H-90)}
  if(g.hitTxt&&g.hitTxt.t>0){ctx.textAlign='center';ctx.font='bold 20px monospace';ctx.fillStyle=g.hitTxt.z==='head'||g.hitTxt.z==='back'?'#ff4d4d':g.hitTxt.z==='front'?'#ffd84d':'#9fd8ff';ctx.globalAlpha=Math.min(1,g.hitTxt.t*2);ctx.fillText(g.hitTxt.txt,W/2,H/2+70);ctx.globalAlpha=1}
  if(pl.dead>0)ripText(g,pl);
  if(g.kc&&g.kc.potg){const bh=Math.round(H*.1);ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillRect(0,0,W,bh);ctx.fillRect(0,H-bh,W,bh);ctx.fillStyle='#ffd84d';ctx.font='bold 22px monospace';ctx.fillText('PLAY OF THE GAME - '+g.potg.n+' KILLS IN 10 SECONDS',W/2,bh*.65);ctx.fillStyle='#fff';ctx.font='12px monospace';ctx.fillText('CLICK TO SKIP',W/2,H-bh*.4)}
