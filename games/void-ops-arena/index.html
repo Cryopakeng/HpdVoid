@@ -1305,7 +1305,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v485';window.__BUILD=BUILD;
+const BUILD='v486';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1608,7 +1608,7 @@ function ldScreen(){if(!G)return;const g=G,old=document.getElementById('ldscr');
   inf=[goal,g.online?'ONLINE'+(nrem?' - '+(nrem+1)+' PLAYERS':''):'OFFLINE - '+bots+' BOT'+(bots===1?'':'S')+' - '+((DIFF[C.dif]||DIFF[1]).n),ff?'FREE-FOR-ALL':'TEAMS'].join('&nbsp;&nbsp;|&nbsp;&nbsp;');
  o.innerHTML='<div style="font-size:34px;font-weight:900;letter-spacing:6px;color:#b36bff;text-shadow:0 0 18px #7a2cff">VOID OPS ARENA</div><div style="color:#ffd84d;font-size:18px;letter-spacing:3px">'+mn+'</div><div style="color:#37e6ff;font-size:14px;letter-spacing:2px">MAP: '+g.M.name+'</div><div style="font-size:12px;opacity:.85;letter-spacing:1px;max-width:92vw">'+inf+'</div><div style="width:min(360px,80vw);height:10px;border:2px solid #7a2cff;border-radius:6px;overflow:hidden"><i id="ldbar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#7a2cff,#37e6ff)"></i></div><div id="ldmsg" style="font-size:13px;letter-spacing:2px;height:18px">LOADING...</div><div style="max-width:420px;font-size:12px;opacity:.75;line-height:1.5">TIP: '+tip+'</div><div id="ldro" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:min(980px,96vw);margin-top:6px"></div>';
  document.body.appendChild(o);const ro=()=>{const e=document.getElementById('ldro');if(e&&o.isConnected)try{e.innerHTML=rosterHTML(g)}catch(x){}};ro();const riv=setInterval(()=>{if(!o.isConnected)clearInterval(riv);else ro()},700);const off=!g.online;if(off){g.paused=true;try{document.exitPointerLock()}catch(e){}}let t0=performance.now(),done=0,fr=0,ok=0;
- const fin=()=>{if(done)return;done=1;o.style.opacity=0;setTimeout(()=>o.remove(),420);if(off&&G===g){if(S.cim&&loadOk(g)){try{loadPick(g)}catch(e){g.paused=false;try{grab()}catch(e2){}}}else{g.paused=false;try{grab()}catch(e){}}}};
+ const fin=()=>{if(done)return;done=1;o.style.opacity=0;setTimeout(()=>o.remove(),420);if(off&&G===g){if(g.fist){try{fistPick(g)}catch(e){g.paused=false;try{grab()}catch(e2){}}}else if(S.cim&&loadOk(g)){try{loadPick(g)}catch(e){g.paused=false;try{grab()}catch(e2){}}}else{g.paused=false;try{grab()}catch(e){}}}};
  const ST=['LOADING ENGINE','BUILDING MAP','SPAWNING PLAYERS','COMPILING SHADERS'];
  const tick=()=>{if(!o.isConnected)return;const m=document.getElementById('ldmsg'),el=performance.now()-t0;let st=0,u=0;
   if(!R3&&el>6000){if(m)m.textContent='3D UNAVAILABLE - CHECK YOUR CONNECTION';u=0;st=-1}
@@ -1618,6 +1618,13 @@ function ldScreen(){if(!G)return;const g=G,old=document.getElementById('ldscr');
   if(m&&st>=0)m.textContent=g.online?'READY - DEPLOYING':isTouch?'TAP TO DEPLOY':'CLICK TO DEPLOY';o.style.cursor='pointer';['click','pointerdown','mousedown','touchstart'].forEach(ev=>o.addEventListener(ev,fin,true));if(g.online&&st>=0)setTimeout(fin,1200)};
  requestAnimationFrame(tick)}
 const loadOk=g=>!g.online&&!g.fist&&!g.camp&&!g.hero&&!g.dog&&!g.boat&&!g.pp&&!g.tbr&&!['gg','br','tbr','tr','sv'].includes(g.mode);
+function fistPick(g){
+ const KS=['fists'].concat(FPK).filter(k=>k==='fists'||SV.packs.fists);let sel=KS.includes(C.mel)?C.mel:'fists';
+ const o=document.createElement('div');o.id='fpick';o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(7,3,15,.96);overflow-y:auto;font-family:monospace;color:#cfe;padding:20px 20px 100px;text-align:center';
+ const render=()=>{o.innerHTML='<div style="font-size:28px;font-weight:900;letter-spacing:5px;color:#b36bff">CHOOSE YOUR FISTS TYPE</div><div style="opacity:.7;font-size:12px;margin:4px 0 16px">Fist Fight: fists only. Aim + click uses the special.</div><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">'+KS.map(k=>{const w=WPN[k],sp=w.sn||'Face punch',on=sel===k;return '<button data-k="'+k+'" style="cursor:pointer;width:200px;font:13px monospace;padding:12px;border-radius:10px;border:2px solid '+(on?'#ffd84d':'#3a2a6a')+';background:'+(on?'#4a2a8a':'#1a0f33')+';color:#cfe"><img src="'+wIconURL(k)+'" alt="" style="width:110px;height:64px;object-fit:contain;display:block;margin:0 auto 6px"><b style="color:#fff;font-size:15px">'+w.n+'</b><br><span style="color:#ffd84d">Special: '+sp+'</span><br><span style="opacity:.8;font-size:11px">'+escH(w.desc||'Jab 14. Special: face punch, 22 damage + disarm.')+'</span></button>'}).join('')+'</div><div style="position:fixed;left:0;right:0;bottom:30px;padding:10px;background:#07030f;text-align:center"><button id="fpgo" style="cursor:pointer;font:900 20px monospace;letter-spacing:4px;padding:12px 40px;border-radius:10px;border:2px solid #ffd84d;background:linear-gradient(#9b4dff,#6a2fd0);color:#fff">FIGHT</button></div>'};
+ render();document.body.appendChild(o);
+ o.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){sel=b.dataset.k;const y=o.scrollTop;render();o.scrollTop=y;return}
+  if(e.target.id==='fpgo'){g.fk=sel;o.remove();g.paused=false;try{grab()}catch(x){}}})}
 function loadPick(g){
  const pl=g.pl,sel={pri:pl.w[0].k,sec:pl.w[1].k,mel:pl.w[2].k,gt:pl.gt,perk:pl.perk,op:OPS.indexOf(pl.op)};
  const o=document.createElement('div');o.id='lpick';o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(7,3,15,.96);overflow-y:auto;font-family:monospace;color:#cfe;padding:16px 20px 90px';
@@ -2134,7 +2141,7 @@ function ctKey(e){if(e.code!=='F9'&&e.code!=='F10')return;if(!ADM.on||ADM.rank!=
   const u=V.user&&V.user(),nm=u&&u.username||u;return V.req('POST','/admin/watch/start',{username:String(nm)}).then(x=>{if(x&&x.ok){CT.ok=true;WT.on=true;if(G)G.banner={t:3,txt:'CHEAT TEST: YOU ARE NOW ON THE WATCH LIST (OFFLINE). ONLINE: REJOIN THE SERVER. PRESS AGAIN'}}})}).catch(()=>{})}
 addEventListener('keydown',ctKey);
 function step(dt){
- const g=G,pl=g.pl;g.t+=dt;if(g.fist&&!g.fistOk){g.fistOk=1;const KS=['fists'].concat(FPK);for(const p of g.ps){const k=p.isP?(KS.includes(C.mel)&&SV.own[C.mel]?C.mel:'fists'):KS[(Math.random()*KS.length)|0];p.w=[0,1,2].map(()=>({k,ammo:1,res:0}));p.cur=2;p.gren=0;if(p.isP)g.banner={t:3,txt:'FIST FIGHT - FISTS ONLY ('+WPN[k].n.toUpperCase()+')'}}}
+ const g=G,pl=g.pl;g.t+=dt;if(g.fist&&!g.fistOk){g.fistOk=1;const KS=['fists'].concat(FPK);for(const p of g.ps){const k=p.isP?(g.fk&&KS.includes(g.fk)?g.fk:KS.includes(C.mel)&&SV.own[C.mel]?C.mel:'fists'):KS[(Math.random()*KS.length)|0];p.w=[0,1,2].map(()=>({k,ammo:1,res:0}));p.cur=2;p.gren=0;if(p.isP)g.banner={t:3,txt:'FIST FIGHT - FISTS ONLY ('+WPN[k].n.toUpperCase()+')'}}}
  if(g.fist){for(const p of g.ps)if(p.cur!==2&&p.dead<=0)p.cur=2}
  if(WT.on&&!g.online)try{wtStep(g,pl,dt)}catch(e){}if(g.trn){const T=g.trn;T.t+=dt;g.shake=Math.max(g.shake,T.k==='sub'?1.2:.8);if(!T.done&&T.t>=T.d*.5){T.done=1;try{T.fn()}catch(e){}}if(T.t>=T.d)g.trn=null}if(g.shT>0)g.shT-=dt;shieldStep(g);mdStep(g,dt);twStep(g,dt);dpStep(g,dt);if(g.smB>0)g.smB-=dt;fpStep(g,dt);if(g.dog)dogStep(g,dt);if(g.hero){heroStep(g,dt);if(g.noGun>0)g.noGun-=dt}
  if(g.ctf&&!g.over)ctfStep(g,dt);
