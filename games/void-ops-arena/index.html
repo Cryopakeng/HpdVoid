@@ -239,7 +239,7 @@ const WPN={
  ember:{n:'Ember Rifle',cls:'Energy',pr:3000,dmg:24,rate:.1,mag:30,rel:2,spr:.035,spd:1200,rng:820,pel:1,auto:1,len:1.2,col:'#5a2a1a',tr:'#ff9a4d'},
  sidekick:{n:'Sidekick',cls:'Pistol',sec:1,pr:700,dmg:20,rate:.2,mag:14,rel:1.1,spr:.025,spd:850,rng:580,pel:1,auto:0,len:.62,col:'#3a3a4a',tr:'#fff2a0'},
  dualp:{n:'Dual Pistols',cls:'Dual pistols',sec:1,dual:1,pr:2600,dmg:9,rate:.09,mag:40,rel:1.7,spr:.07,spd:780,rng:420,pel:1,auto:1,len:.6,col:'#3a3a4a',tr:'#fff2a0'},
- grapple:{n:'Grappling Hook',cls:'Pistol',sec:1,pr:2400,dmg:10,rate:.3,mag:12,rel:1.2,spr:.03,spd:800,rng:450,pel:1,auto:0,len:.55,col:'#6b7280',tr:'#c8d0dc',grapple:1},
+ grapple:{n:'Grappling Hook',cls:'Pistol',sec:1,pr:2400,dmg:10,rate:.3,mag:12,rel:1.2,spr:.03,spd:800,rng:2250,pel:1,auto:0,len:.55,col:'#6b7280',tr:'#c8d0dc',grapple:1},
  hellcat:{n:'Hellcat',cls:'Machine pistol',sec:1,pr:1700,dmg:9,rate:.05,mag:22,rel:1.4,spr:.08,spd:760,rng:380,pel:1,auto:1,len:.6,col:'#4a2a2a',tr:'#ffb0b0'},
  thumper:{n:'Thumper',cls:'Revolver',sec:1,pr:2200,dmg:95,rate:.9,mag:5,rel:2.4,spr:.01,spd:1000,rng:680,pel:1,auto:0,len:.8,col:'#4a3a1a',tr:'#fff2a0'},
  flame:{n:'Flamethrower',cls:'Flamer',flame:1,pr:2200,dmg:5,rate:.07,mag:120,rel:3.2,spr:0,spd:450,rng:260,pel:1,auto:1,len:1.1,col:'#5a2a1a',tr:'#ff7a2a'},
@@ -1336,7 +1336,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v535';window.__BUILD=BUILD;
+const BUILD='v536';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1805,15 +1805,15 @@ function lzUpdate(p){
  const m=p.lzM,w=1+.2*Math.sin(g.t*60);m.material.color.set(col3);m.visible=true;m.scale.set(w,len,w);m.position.set((sx3+ex3)/2,(sy3+ey3)/2,(sz3+ez3)/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(vx/len,vy/len,vz/len))}
 function grappleFire(p){const g=G;if(p.ghCd>0){if(p.isP)g.banner={t:1,txt:'GRAPPLE READY IN '+Math.ceil(p.ghCd)+'s'};p.cd=.3;return false}
  const ca=Math.cos(p.ang),sa=Math.sin(p.ang);let hit=null,px=p.x,py=p.y;
- for(let d=20;d<=750;d+=8){const x=p.x+ca*d,y=p.y+sa*d;const t=g.ps.find(q=>q!==p&&q.dead<=0&&q.team!==p.team&&!(q.inv>0)&&dist(x,y,q.x,q.y)<q.r+8);if(t){hit={x:t.x,y:t.y,en:t};break}if(solidAt(x,y,0)){hit={x:px,y:py};break}px=x;py=y}
+ for(let d=20;d<=3750;d+=10){const x=p.x+ca*d,y=p.y+sa*d;const t=g.ps.find(q=>q!==p&&q.dead<=0&&q.team!==p.team&&!(q.inv>0)&&dist(x,y,q.x,q.y)<q.r+8);if(t){hit={x:t.x,y:t.y,en:t};break}if(solidAt(x,y,0)){hit={x:px,y:py};break}px=x;py=y}
  p.cd=.4;snd(520,.12,'square',.06,-250);
  if(!hit){p.ghCd=.8;if(p.isP)g.banner={t:.9,txt:'NO TARGET IN RANGE'};return true}
- p.gh={x:hit.x,y:hit.y,t:1.4,en:hit.en||null};p.ghCd=4;if(hit.en){hurt(hit.en,10,p,'grapple')}if(p.isP)g.banner={t:.9,txt:hit.en?'HOOKED! PULLING THEM IN':'GRAPPLING...'};snd(240,.2,'sawtooth',.05,200);return true}
+ p.gh={x:hit.x,y:hit.y,t:1.4+dist(p.x,p.y,hit.x,hit.y)/1500,en:hit.en||null};p.ghCd=4;if(hit.en){hurt(hit.en,10,p,'grapple')}if(p.isP)g.banner={t:.9,txt:hit.en?'HOOKED! PULLING THEM IN':'GRAPPLING...'};snd(240,.2,'sawtooth',.05,200);return true}
 function grappleStep(p,dt){if(p.ghCd>0)p.ghCd-=dt;const h=p.gh;
  if(!h||p.dead>0){if(p.ghM)p.ghM.visible=false;p.gh=null;return}
  h.t-=dt;let end=h.t<=0;
- if(h.en){const t=h.en;if(t.dead>0||t.net)end=true;else{h.x=t.x;h.y=t.y;const d=dist(p.x,p.y,t.x,t.y);if(d<70)end=true;else{const a=Math.atan2(p.y-t.y,p.x-t.x);move(t,Math.cos(a)*720*dt,Math.sin(a)*720*dt);t.stunT=Math.max(t.stunT||0,.2)}}}
- else{const d=dist(p.x,p.y,h.x,h.y);if(d<50)end=true;else{const a=Math.atan2(h.y-p.y,h.x-p.x),ox=p.x,oy=p.y;move(p,Math.cos(a)*900*dt,Math.sin(a)*900*dt);if(dist(ox,oy,p.x,p.y)<900*dt*.25)h.stuck=(h.stuck||0)+1;else h.stuck=0;if(h.stuck>4)end=true}}
+ if(h.en){const t=h.en;if(t.dead>0||t.net)end=true;else{h.x=t.x;h.y=t.y;const d=dist(p.x,p.y,t.x,t.y);if(d<70)end=true;else{const a=Math.atan2(p.y-t.y,p.x-t.x);move(t,Math.cos(a)*1200*dt,Math.sin(a)*1200*dt);t.stunT=Math.max(t.stunT||0,.2)}}}
+ else{const d=dist(p.x,p.y,h.x,h.y);if(d<50)end=true;else{const a=Math.atan2(h.y-p.y,h.x-p.x),ox=p.x,oy=p.y;move(p,Math.cos(a)*1500*dt,Math.sin(a)*1500*dt);if(dist(ox,oy,p.x,p.y)<1500*dt*.25)h.stuck=(h.stuck||0)+1;else h.stuck=0;if(h.stuck>4)end=true}}
  if(end){if(p.ghM)p.ghM.visible=false;p.gh=null;return}
  if(!p.ghM){p.ghM=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1,6),new THREE.MeshBasicMaterial({color:0xc8d0dc}));MAPG.add(p.ghM)}
  {const sx=(p.x-Math.sin(p.ang)*8+Math.cos(p.ang)*20)*K,sy=1.2+(p.z||0),sz=(p.y+Math.cos(p.ang)*8+Math.sin(p.ang)*20)*K,ex=h.x*K,ey=h.en?1.2:1.0+(p.z||0),ez=h.y*K,vx=ex-sx,vy=ey-sy,vz=ez-sz,L=Math.max(.2,Math.hypot(vx,vy,vz)),m=p.ghM;m.visible=true;m.scale.set(1,L,1);m.position.set((sx+ex)/2,(sy+ey)/2,(sz+ez)/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(vx/L,vy/L,vz/L))}}
