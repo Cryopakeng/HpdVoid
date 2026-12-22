@@ -1334,7 +1334,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v530';window.__BUILD=BUILD;
+const BUILD='v531';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -2940,6 +2940,8 @@ function rig(o){
  let shield=null;if(o.shield){shield=mkShield(.8,1.15);shield.position.set(-.3,.36,0);torso.add(shield)}
  return{g,hips,legs,torso,head,arms,gun,gun2,gc:o.gun,knife:kn,staff:stf,mst,ebx,ffx,pmx,twm,dpm,sym,slm,axm,jbm,shield,hp,hs,hk,lap,gogs:GOG}}
 const GUNU={
+portal:h=>{const{A,Cy,x0,dk,md,mt}=h,wh=0xe8ecf4,bl=0x2a8cff,og=0xff7a1a;A(.46,.11,.09,x0+.3,0,0,wh);A(.3,.06,.1,x0+.2,.07,0,wh);A(.08,.15,.06,x0+.1,-.11,0,md,0,-.2);A(.1,.13,.05,x0+.34,-.1,0,dk);
+ A(.22,.075,.075,x0+.62,0,0,mt);Cy(.04,.1,x0+.76,0,0,0xf4f4fa,0,0,12);Cy(.05,.012,x0+.8,0,0,0,bl,0,12);Cy(.05,.012,x0+.64,0,0,0,og,0,12);A(.34,.012,.1,x0+.3,.057,0,0,bl);A(.012,.07,.1,x0+.45,0,0,0,og)},
 // ---- SMGs
 smg:h=>{const{A,Cy,rail,sight,mag,x0,bc,ac,dk,md,mt}=h;A(.46,.1,.07,x0+.3,0,0,bc);A(.4,.02,.074,x0+.3,.06,0,dk);rail(x0+.3,.36,.072);A(.2,.07,.07,x0+.55,0,0,md);for(let i=0;i<4;i++)A(.01,.05,.074,x0+.5+i*.04,.0,0,dk);Cy(.028,.2,x0+.76,.012,0,dk,0,0,10);Cy(.03,.008,x0+.68,.012,0,mt);A(.05,.13,.052,x0+.12,-.1,0,ac,0,-.2);A(.15,.012,.05,x0-.05,.0,0,mt);A(.012,.1,.05,x0-.13,-.01,0,dk);mag(x0+.36,-.14,.042,.19,0);A(.05,.05,.075,x0+.2,.0,0,md);sight(x0+.62,.06);sight(x0+.1,.07);A(.012,.04,.06,x0-.12,.0,0,mt)},
 vector:h=>{const{A,Cy,rail,sight,mag,x0,bc,ac,dk,md,mt}=h;A(.4,.12,.08,x0+.25,.0,0,bc);A(.34,.02,.084,x0+.25,.075,0,dk);rail(x0+.25,.3,.087);A(.1,.18,.06,x0+.42,-.12,0,ac,0,.35);A(.04,.15,.05,x0+.1,-.11,0,dk,0,-.2);A(.22,.07,.064,x0-.02,-.02,0,0x26262e,0,.1);A(.02,.12,.07,x0-.14,-.03,0,dk);Cy(.016,.12,x0+.5,.01,0,0x15151a);A(.1,.06,.07,x0+.48,.01,0,md);sight(x0+.4,.087);A(.06,.025,.09,x0+.1,.06,0,0xff6a3a);Cy(.012,.14,x0+.33,-.16,0,mt,0,0,6)},
