@@ -1195,7 +1195,7 @@ function netEv(from,d){const g=G;if(!g||!g.net||!d)return;if(d.k==='v'){if(VSN)V
    g.bl.push({x:+b[0],y:+b[1],vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,d:0,life:S2.rng/sp,own:p,k:d.w,z:+b[5]||0,h:+b[6]||0,blast:S2.blast||0,bd:S2.bdmg||0,vz:b[3]===null?undefined:+b[3],y3:+b[4],age:0})}
   if(dist(p.x,p.y,pl.x,pl.y)<700)sShot(d.w)}
  else if(d.k==='g'&&p){g.gr.push({x:+d.x,y:+d.y,vx:+d.vx,vy:+d.vy,z:+d.z,vz:+d.vz,t:1.5,own:p,gt:GRENS[d.gt]?d.gt:'frag'})}
- else if(d.k==='m'&&p){p.stabT=d.h===2?.75:d.h?1.6:1;p.stabH=d.h|0;p.fh=(p.fh|0)^1}else if(d.k==='sl'&&p){slamFx(+d.x,+d.y,190,p);p.stabT=1}
+ else if(d.k==='gp'&&p){p.gtg=d.s?10:1}else if(d.k==='m'&&p){p.stabT=d.h===2?.75:d.h?1.6:1;p.stabH=d.h|0;p.fh=(p.fh|0)^1}else if(d.k==='sl'&&p){slamFx(+d.x,+d.y,190,p);p.stabT=1}
  else if(d.k==='zp'){const v=d.v===g.net.c.id?pl:g.net.rem[d.v];if(v){const t=clamp(+d.t||2,0,3);v.zapT=Math.max(v.zapT||0,t);if(v===pl)pl.zapS=Math.max(pl.zapS||0,t)}}
  else if(d.k==='kl'&&p){const v=d.v===g.net.c.id?pl:g.net.rem[d.v];if(v){v.knifedBy=p;if(v===pl)g.banner={t:2,txt:'KNIFED! CLICK TO PUNCH'}}}
  else if(d.k==='kf'&&p){for(const q of g.ps)if(q.knifedBy===p)q.knifedBy=null}
@@ -1281,7 +1281,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v480';
+const BUILD='v481';
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1674,7 +1674,7 @@ function potionFire(p){
 function potionStep(p,dt){
  if(p.potCd>0)p.potCd-=dt;
  let tg=1;
- if(p.pot){const q=p.pot;q.t-=dt;if(p.dead>0){p.pot=null;p.potCd=40;p.gsl=0}else if(q.ph==='drink'){tg=1.15;{const gl=q.gl=(q.gl||0)-dt;if(gl<=0&&q.t<1&&q.t>.2){q.gl=.22;if(p.isP)snd(150+Math.random()*60,.09,'sine',.05,-80)}}if(q.t<=0){q.ph='giant';q.t=30;if(p.isP){G.banner={t:2.4,txt:'GIANT FORM - 30 SECONDS - CLICK TO SLAM'};G.shake=Math.max(G.shake,6);snd(60,.6,'sawtooth',.08,-30)}}}else{tg=10;p.cur=2;if(q.t<=0){p.pot=null;p.potCd=40;p.gsl=0;if(p.isP)G.banner={t:1.6,txt:'BACK TO NORMAL SIZE'}}}}
+ if(p.pot){const q=p.pot;q.t-=dt;if(p.dead>0){p.pot=null;p.potCd=40;p.gsl=0;if(p.isP&&G.net)G.net.c.send('e',{k:'gp',s:0})}else if(q.ph==='drink'){tg=1.15;{const gl=q.gl=(q.gl||0)-dt;if(gl<=0&&q.t<1&&q.t>.2){q.gl=.22;if(p.isP)snd(150+Math.random()*60,.09,'sine',.05,-80)}}if(q.t<=0){q.ph='giant';q.t=30;if(p.isP&&G.net)G.net.c.send('e',{k:'gp',s:1});if(p.isP){G.banner={t:2.4,txt:'GIANT FORM - 30 SECONDS - CLICK TO SLAM'};G.shake=Math.max(G.shake,6);snd(60,.6,'sawtooth',.08,-30)}}}else{tg=10;p.cur=2;if(q.t<=0){p.pot=null;p.potCd=40;p.gsl=0;if(p.isP&&G.net)G.net.c.send('e',{k:'gp',s:0});if(p.isP)G.banner={t:1.6,txt:'BACK TO NORMAL SIZE'}}}}
  if(p.pgt>0){p.pgt-=dt}
  if(p.gsl>0){p.gsl-=dt;if(p.gsl<=0){p.gsl=0;if(p.dead<=0&&p.pot){p.pgt=.3;sledgeSlam(p,WPN.potion,480);if(p.isP)G.shake=Math.max(G.shake,12)}}}
  const gs=p.gs||1,ng=gs+(tg-gs)*Math.min(1,dt*(tg>gs?3:5));p.gs=Math.abs(ng-1)<.005&&tg===1?1:ng;
@@ -3344,7 +3344,7 @@ P.c4.visible=false;P.det.visible=false;
  for(const p0 of g.ps){const m=p0.mesh;if(!m)continue;const kq=KC?KC(p0):null,p=KC?(kq||{al:0}):p0,vis=KC?!!(kq&&kq.al>0&&p0!==g.kc.by):(p0.dead<1e8&&!(p0.isP&&!p0.plane&&p0.dead<=0&&!bombV&&!(p0.jo>0)&&!(p0.camT>0)&&(!VIEW()||(VIEW()===1&&g.tpd<.7))));m.visible=vis;if(!vis)continue;holoModel(p0,m,g);burnModel(p0,m,g);zapModel(p0,m,g);batModel(p0,m,g);lapShieldModel(p0,m,g);ekModel(p0,m,g);
   const o=KC?kq:{lt:!!(p0.bl&&(p0.bl.ph==='choose'||p0.bl.ph==='type')),x:p0.x,y:p0.y,ang:p0.ang,z:p0.z,cr:p0.cr,dead:p0.dead,sh:p0.w[2].k==='shield'&&p0.cur===2,wk:p0.w[p0.cur].k,pk:p0.w[0].k,sc:p0.w[1].k,mk:p0.w[2].k,cur:p0.cur,stabT:p0.stabT,fl:p0.fl,flinch:p0.flinch,rel:p0.rel,sl:p0.slide>0};
   const nx=o.x*K,nz=o.y*K,dx=nx-m.userData.px,dz=nz-m.userData.pz,spd=RDT>0?Math.min(8,Math.hypot(dx,dz)/RDT):0;m.userData.px=nx;m.userData.pz=nz;
-  m.position.set(nx,o.z+(p0.rk?2.6:0),nz);m.scale.setScalar(p0.gs||1);m.rotation.y=-((p0.isP&&p0.jo>0&&g.bus)?g.bus.a+Math.PI:o.ang);if(m.userData.jp){const jp=m.userData.jp,fy=p0.fly>0||p0.jet>0||(p0.jf!==undefined&&p0.w[2].k==='jetpack'&&p0.vz>.5&&p0.z>.1);jp.visible=jp.userData.always||fy;jp.userData.fl.visible=fy}if(!KC)deathModel(p0,m,g);else if(p0.dkf){if(o.dead>0){if(!m.userData.blk){m.userData.blk=1;charModel(m,1)}}else if(m.userData.blk===1){m.userData.blk=0;charModel(m,false)}}
+  m.position.set(nx,o.z+(p0.rk?2.6:0),nz);if(p0.net&&p0.gtg){p0.gs=(p0.gs||1)+(p0.gtg-(p0.gs||1))*Math.min(1,RDT*3);if(Math.abs(p0.gs-p0.gtg)<.02)p0.gs=p0.gtg}m.scale.setScalar(p0.gs||1);m.rotation.y=-((p0.isP&&p0.jo>0&&g.bus)?g.bus.a+Math.PI:o.ang);if(m.userData.jp){const jp=m.userData.jp,fy=p0.fly>0||p0.jet>0||(p0.jf!==undefined&&p0.w[2].k==='jetpack'&&p0.vz>.5&&p0.z>.1);jp.visible=jp.userData.always||fy;jp.userData.fl.visible=fy}if(!KC)deathModel(p0,m,g);else if(p0.dkf){if(o.dead>0){if(!m.userData.blk){m.userData.blk=1;charModel(m,1)}}else if(m.userData.blk===1){m.userData.blk=0;charModel(m,false)}}
   const an=m.userData.an;an.ph+=RDT*(4+spd*1.1);an.t+=RDT;
   if(p0.plane){const pm=m.userData.pm;if(p0.boat){pm.rotation.x=(p0.bank||0)*.25;pm.rotation.z=Math.sin(g.t*1.6+p0.x*.01)*.04;pm.position.y=.15+Math.sin(g.t*2+p0.y*.01)*.12;continue}
    pm.rotation.x=(p0.bank||0)*.9;pm.rotation.z=(p0.isP?pitch:Math.atan2((p0.tz||p0.z)-p0.z,300))*.7;m.position.y=o.z;pm.userData.pr.rotation.x+=RDT*40;continue}
