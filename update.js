@@ -21,6 +21,15 @@
     (document.body||document.documentElement).appendChild(b);
   }
   function chk(){ver().then(function(v){if(!v)return;var cur=window.__BUILD||base;if(!cur){base=v;return}if(v!==cur)show()}).catch(function(){})}
+  /* manual check: resolves {latest,current,newer} */
+  window.__updCheck=function(){
+    return ver().then(function(v){
+      if(!v)return {latest:null,current:null,newer:false,err:1};
+      var cur=window.__BUILD||null;
+      var p=cur?Promise.resolve(cur):(window.caches?caches.keys().then(function(ks){var n=ks.filter(function(k){return /^void-games-v\d+$/.test(k)}).map(function(k){return +k.replace(/\D/g,'')}).sort(function(a,b){return a-b});return n.length?'v'+n[0]:null}):Promise.resolve(null));
+      return p.then(function(c){c=c||base;return {latest:v,current:c,newer:!!c&&c!==v}});
+    });
+  };
   setInterval(chk,60000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});
   window.addEventListener('focus',chk);
