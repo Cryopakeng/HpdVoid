@@ -1334,7 +1334,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v526';window.__BUILD=BUILD;
+const BUILD='v527';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -1810,9 +1810,21 @@ function portalAim(p){const g=G,ca=Math.cos(p.ang),sa=Math.sin(p.ang),eye=EYE-.6
    if(sx&&!sy||(sx&&sy&&Math.abs(ca)>=Math.abs(sa))){nx=ca>0?-1:1}else{ny=sa>0?-1:1}
    return{x:fx+nx*1.5,y:fy+ny*1.5,nx,ny,fl:false}}}
  return null}
-function portalFire(p){const g=G;p.cd=.35;const col=mouse.right?'r':'b',h=portalAim(p);snd(col==='b'?600:380,.12,'sine',.06,-200);
- if(!h){g.banner={t:.8,txt:'NO SURFACE'};return true}
- g.pt=g.pt||{};g.pt[col]=h;if(g.net)g.net.c.send('e',{k:'pt',c:col,h:[h.x,h.y,h.nx,h.ny,h.fl?1:0]});p.ping=1.5;g.fx.push({k:'boom',x:h.x,y:h.y,t:.4,rr:3});if(g.pt.b&&g.pt.r)g.banner={t:1,txt:'PORTALS LINKED'};return true}
+function portalPlace(col,h,own){const g=G;g.pt=g.pt||{};g.pt[col]=h;g.fx.push({k:'boom',x:h.x,y:h.y,t:.4,rr:3});snd(col==='b'?600:380,.12,'sine',.06,-200);if(own&&g.net)g.net.c.send('e',{k:'pt',c:col,h:[h.x,h.y,h.nx,h.ny,h.fl?1:0]});if(g.pt.b&&g.pt.r)g.banner={t:1,txt:'PORTALS LINKED'}}
+function portalFire(p){const g=G,col=mouse.right?'r':'b',ca=Math.cos(p.ang),sa=Math.sin(p.ang),SP=1500;p.cd=.35;p.ping=1.5;snd(col==='b'?700:450,.1,'sine',.05,-300);
+ g.pp=g.pp||[];g.pp.push({x:p.x+ca*16,y:p.y+sa*16,vx:ca*SP,vy:sa*SP,h:EYE-.62*(p.cr||0)+(p.z||0)-.1,vh:Math.tan(pitch)*SP*K,col,t:3,own:p});return true}
+function ppStep(g,dt){if(!g.pp||!g.pp.length)return;g.ppm=g.ppm||new Map();
+ for(let i=g.pp.length-1;i>=0;i--){const q=g.pp[i];let done=false;const n=Math.ceil(Math.hypot(q.vx,q.vy)*dt/8)||1;
+  for(let s2=0;s2<n&&!done;s2++){const px=q.x,py=q.y,ph=q.h;q.x+=q.vx*dt/n;q.y+=q.vy*dt/n;q.h+=q.vh*dt/n;
+   if(q.h<=.02){done=true;const f=Math.max(0,(ph-.02)/Math.max(1e-6,ph-q.h)),fx=px+(q.x-px)*f,fy=py+(q.y-py)*f;if(!solidAt(fx,fy,14))portalPlace(q.col,{x:fx,y:fy,nx:0,ny:0,fl:true},q.own&&q.own.isP);break}
+   if(q.h>3.4){done=true;break}
+   if(solidAt(q.x,q.y,0)){done=true;let lo=0,hi=1;for(let k=0;k<7;k++){const m=(lo+hi)/2;if(solidAt(px+(q.x-px)*m,py+(q.y-py)*m,0))hi=m;else lo=m}
+    const fx=px+(q.x-px)*lo,fy=py+(q.y-py)*lo,ex=px+(q.x-px)*hi,ey=py+(q.y-py)*hi;let nx=0,ny=0;const sx=solidAt(ex,fy,0),sy=solidAt(fx,ey,0),cx=q.vx,cy=q.vy;
+    if(sx&&!sy||(sx&&sy&&Math.abs(cx)>=Math.abs(cy)))nx=cx>0?-1:1;else ny=cy>0?-1:1;
+    portalPlace(q.col,{x:fx+nx*1.5,y:fy+ny*1.5,nx,ny,fl:false},q.own&&q.own.isP)}}
+  q.t-=dt;if(q.t<=0)done=true;
+  let m=g.ppm.get(q);if(!done){if(!m){m=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:q.col==='b'?0x2a8cff:0xff7a1a}));MAPG.add(m);g.ppm.set(q,m)}m.position.set(q.x*K,q.h,q.y*K)}
+  if(done){if(m){MAPG.remove(m);g.ppm.delete(q)}g.pp.splice(i,1)}}}
 function portalTp(p){const g=G,P2=g.pt;if(!P2||!P2.b||!P2.r||p.dead>0||p.net||p.plane||p.bus||p.gl)return;
  if(p.ptIgn&&dist(p.x,p.y,p.ptIgn.x,p.ptIgn.y)>90)p.ptIgn=null;
  for(const c of ['b','r']){const P=P2[c],Q=P2[c==='b'?'r':'b'];if(p.ptIgn===P)continue;let hit=false;
@@ -2301,7 +2313,7 @@ function step(dt){
    if(S1.zstaff)sp=pl.souls>0;
    else if(S1.dpack)sp=!(pl.dpCd>0)&&(pl.hp<pl.maxhp||!!pl.psn);
    else if(S1.staff)sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<700&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.25&&los(pl.x,pl.y,q.x,q.y));
-   else if(S1.portal){const h=portalAim(pl);sp=!!h&&!(g.pt&&g.pt.r&&dist(g.pt.r.x,g.pt.r.y,h.x,h.y)<40&&!!g.pt.r.fl===h.fl)}
+   else if(S1.portal){const h=portalAim(pl);sp=!!h&&!(g.pp&&g.pp.some(q=>q.col==='r'))&&!(g.pt&&g.pt.r&&dist(g.pt.r.x,g.pt.r.y,h.x,h.y)<40&&!!g.pt.r.fl===h.fl)}
    else if(S1.sp==='hammer')sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<450&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.9&&los(pl.x,pl.y,q.x,q.y));
    else if((pl.w[pl.cur].k==='knife'&&!pl.lodge)||S1.fists)sp=g.ps.some(q=>q!==pl&&q.dead<=0&&q.team!==pl.team&&q.inv<=0&&dist(pl.x,pl.y,q.x,q.y)<(S1.fists?80:88)&&angD(Math.atan2(q.y-pl.y,q.x-pl.x),yaw)<.7);
    if(sp){g.aahOn=true;if(!autoF&&touch.fire===null)pl._held=false;autoF=true}}
@@ -2363,6 +2375,7 @@ if(p.stabT>0)p.stabT-=dt*(p.w&&p.w[p.cur]?(p.w[p.cur].k==='sledge'?1.2:p.w[p.cur
  for(let i=g.sent.length-1;i>=0;i--){const q=g.sent[i];q.t-=dt;q.cd-=dt;let best=null,bd=520;for(const e of g.ps){if(e.dead>0||e.team===pl.team)continue;const d=dist(q.x,q.y,e.x,e.y);if(d<bd&&los(q.x,q.y,e.x,e.y)){bd=d;best=e}}
   if(best){q.a=Math.atan2(best.y-q.y,best.x-q.x);if(q.cd<=0){q.cd=.11;const a=q.a+rnd(-.05,.05);g.bl.push({x:q.x+Math.cos(a)*14,y:q.y+Math.sin(a)*14,vx:Math.cos(a)*850*BS,vy:Math.sin(a)*850*BS,d:12,life:.7/BS*1.3,own:pl,k:'smg'});snd(380,.05,'square',.025,-150)}}
   if(q.t<=0)g.sent.splice(i,1)}
+ ppStep(g,dt);
  for(let i=g.bl.length-1;i>=0;i--){const b=g.bl[i];let dead=false;
   const steps=Math.ceil(Math.hypot(b.vx,b.vy)*dt/10);
   for(let s=0;s<steps&&!dead;s++){b.x+=b.vx*dt/steps;b.y+=b.vy*dt/steps;if(g.pt&&g.pt.b&&g.pt.r)portalB(b);if(b.vz!==undefined)b.y3+=b.vz*dt/steps;
