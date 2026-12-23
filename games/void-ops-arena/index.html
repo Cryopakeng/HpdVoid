@@ -1336,7 +1336,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v553';window.__BUILD=BUILD;
+const BUILD='v554';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -2950,7 +2950,7 @@ function rig(o){
  for(let i=-1;i<=1;i++){const pc=new THREE.Mesh(bx(.07,.12,.12),M(o.gear||'#1b1b24'));pc.position.set(.22,.18,i*.15);torso.add(pc);const fl=new THREE.Mesh(bx(.072,.03,.125),M('#2a2a35'));fl.position.set(.22,.24,i*.15);torso.add(fl)}
  const pack=new THREE.Mesh(bx(.18,.36,.34),M(o.pack||'#1d1d27'));pack.position.set(-.27,.38,0);pack.name='bpk';torso.add(pack);
  const mag=new THREE.Mesh(bx(.07,.14,.06),M('#33333d'));mag.position.set(.22,.5,.2);torso.add(mag);const mag2=mag.clone();mag2.position.z=-.2;torso.add(mag2);
- if(o.badge>=0){const L=o.badge|0;let tx=BTX[L];if(!tx){tx=BTX[L]=new THREE.TextureLoader().load(rankIcon(L));tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false}const bd=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));bd.rotation.y=Math.PI/2;bd.position.set(.206,.42,-.12);torso.add(bd)}
+ if(o.badge>=0){const L=o.badge|0;let tx=BTX[L];if(!tx){tx=BTX[L]=new THREE.TextureLoader().load(rankIcon(L));tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false}const bd=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));bd.rotation.y=Math.PI/2;bd.position.set(.246,.44,-.1);bd.scale.setScalar(.62);bd.renderOrder=3;torso.add(bd)}
  const belt=new THREE.Mesh(bx(.38,.08,.56),M(o.gear||'#101018'));belt.position.y=.06;torso.add(belt);
  const buc=new THREE.Mesh(bx(.04,.06,.08),M('#9aa0aa'));buc.position.set(.2,.06,0);torso.add(buc);
 {const GR=o.gear||'#1b1b24',PL=new THREE.Color(o.vest).multiplyScalar(.55).getStyle();
@@ -3612,7 +3612,18 @@ if(gt){const u=1-pv.grT/.5,pb=Math.min(u/.45,1),th=u<.45?0:(u-.45)/.55;P.hand.po
   else{const q=(ru-.85)/.15;hx=-.05-.1*q;hy=-.14-.05*q;hz=.18}
   P.hand2.position.set(hx,hy,hz);limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}
  {const bz=(Wd.elec||Wd.batt||/^Energy/.test(Wd.cls||''))&&!KC;P.mf.material.color.setHex((Wd.elec||Wd.batt)?0x8fe3ff:0xfff2a0);if(!(Wd.eknife&&!KC))P.batA.visible=false;if(bz){P.mag.material=new THREE.MeshBasicMaterial({color:0x5cc8ff});if(ru>=.2&&ru<.7){const q=clamp((ru-.2)/.35,0,1);P.batA.visible=q<1;const sx=-.15,sy=-.2;P.batA.position.set(sx-q*.9,sy+Math.sin(q*Math.PI)*.35-q*q*.5,-.1+q*.3);P.batA.rotation.set(q*7,0,q*9)}if(ru>=.2&&ru<.45){P.hand2.position.x=-.15-Math.sin((ru-.2)/.25*Math.PI)*.35;limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}}}
- P.mf.visible=KC&&ks0?ks0.fl>.5:g.flash>0;P.mf.position.z=P.barrel.position.z-.25;if(g.flash>0)g.flash-=1/60;
+ P.mf.visible=KC&&ks0?ks0.fl>.5:g.flash>0;P.mf.position.z=P.barrel.position.z-.25;
+ {const fl=!KC&&g.flash>0&&Wd.mag>0&&!Wd.melee&&!Wd.elec&&!Wd.batt;if(!P.ff){const F=P.ff={on:0,sm:[],cs:[]};for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xc4c4cc,transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.renderOrder=11;vm.add(m);F.sm.push({m,t:0,vx:0,vy:0,vz:0})}
+   for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,.034),new THREE.MeshBasicMaterial({color:0xe0b84a}));m.visible=false;m.renderOrder=11;vm.add(m);F.cs.push({m,t:0,vx:0,vy:0,vz:0,rx:0})}
+   F.lt=new THREE.PointLight(0xffb060,0,5);vm.add(F.lt);P.mf.material.transparent=true;P.mf.material.blending=THREE.AdditiveBlending;P.mf.material.depthWrite=false;P.mf2=P.mf.clone();P.mf2.material=P.mf.material;P.mf.parent.add(P.mf2)}
+  const F=P.ff,start=fl&&!F.on;F.on=fl;const dtt=Math.min(.05,RDT||.016);
+  if(start){const mz=P.mf.position.z;F.si=((F.si||0)+1)%8;const s2=F.sm[F.si];s2.t=.7;s2.m.position.set(P.mf.position.x,P.mf.position.y,mz);s2.vx=(Math.random()-.5)*.06;s2.vy=.08+Math.random()*.06;s2.vz=-.05-Math.random()*.1;s2.m.rotation.z=Math.random()*6.28;s2.m.visible=true;
+   if(!Wd.sec||Wd.cls!=='Revolver'){F.ci=((F.ci||0)+1)%4;const c=F.cs[F.ci];c.t=.55;c.m.position.set(.07,.03,-.12);c.vx=.9+Math.random()*.5;c.vy=.7+Math.random()*.4;c.vz=.2+Math.random()*.3;c.rx=Math.random()*20;c.m.visible=true}}
+  for(const s2 of F.sm){if(s2.t>0){s2.t-=dtt;s2.m.position.x+=s2.vx*dtt;s2.m.position.y+=s2.vy*dtt;s2.m.position.z+=s2.vz*dtt;const k=1-s2.t/.7;s2.m.scale.setScalar(.06+.22*k);s2.m.material.opacity=Math.max(0,.4*(1-k)*(k<.1?k/.1:1));if(s2.t<=0)s2.m.visible=false}}
+  for(const c of F.cs){if(c.t>0){c.t-=dtt;c.vy-=3.2*dtt;c.m.position.x+=c.vx*dtt;c.m.position.y+=c.vy*dtt;c.m.position.z+=c.vz*dtt;c.m.rotation.x+=c.rx*dtt;c.m.rotation.y+=c.rx*.6*dtt;if(c.t<=0)c.m.visible=false}}
+  F.lt.position.set(P.mf.position.x,P.mf.position.y,P.mf.position.z+.1);F.lt.intensity=fl?2.4*(.6+Math.random()*.4):0;
+  if(P.mf.visible&&!KC){const q=.3+Math.random()*.3;P.mf.scale.set(q,q,1);P.mf.rotation.z=Math.random()*6.28;P.mf2.visible=true;P.mf2.scale.set(q*.45,q*1.5,1);P.mf2.rotation.z=Math.random()*6.28;P.mf2.position.copy(P.mf.position)}else{P.mf2.visible=false}}
+ if(g.flash>0)g.flash-=1/60;
 P.lap.visible=!!lpv;
  if(lpv){const L=g.lp,th=L.ph==='throw',u=th?clamp(L.t/.7,0,1):0,rise=th?1:clamp(L.t/.8,0,1),rs=rise*rise*(3-2*rise),tap=th?0:(rise<1?0:Math.abs(Math.sin(g.t*15))*.035),alt=Math.sin(g.t*15)>0?.04:-.04;
   vm.position.set(0,-.12-(1-rs)*.6,-.5);vm.rotation.set(.18,0,0);
@@ -3632,6 +3643,7 @@ P.c4.visible=false;P.det.visible=false;
   for(const k2 in P.gms)P.gms[k2].visible=false;P.gmCur=null;
   if(gOk){let m=P.gms[ck];if(!m){m=mkGunModel(ck,SV.skin.gun);m.rotation.y=Math.PI/2;m.position.set(0,-.01,.3);m.userData.mgs=[];m.traverse(o=>{if(o.isMesh){o.renderOrder=10;if(o.userData.mg)m.userData.mgs.push(o)}});vm.add(m);P.gms[ck]=m}
    m.visible=true;P.gmCur=m;for(const n of ['body','barrel','grip','mag'])P[n].visible=false;
+   {const cc=!KC&&CAMOS[gcA(ck).camo][2]||null;if(m.userData.cm!==cc){const bc=new THREE.Color(Wd.col).getHex();m.traverse(o=>{if(!o.isMesh)return;if(o.userData.om===undefined)o.userData.om=o.material;const om=o.userData.om;if(om.color&&om.color.getHex()===bc)o.material=cc?mat(new THREE.Color(cc).getHex()):om});m.userData.cm=cc}}
    if(ru>=0){const hm=m.userData.mgs.length>0;if(hm){for(const o of m.userData.mgs)o.visible=!(ru>=.1&&ru<.72);P.mag.visible=ru>=.45&&ru<.72}else P.mag.visible=false}
    else{for(const o of m.userData.mgs)o.visible=true}}}
  {const on=!!Wd.dual&&!gt&&!lpv&&!KC&&!dead;if(!P.dg){P.dgn=['body','barrel','grip','mag','sil'];for(const nm of ['dg','dgR']){const gr=new THREE.Group();for(const n of P.dgn){const c=P[n].clone();c.renderOrder=P[n].renderOrder;gr.add(c)}vm.add(gr);P[nm]=gr}}P.dg.visible=P.dgR.visible=on;
