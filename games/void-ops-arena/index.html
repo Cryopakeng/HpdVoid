@@ -1553,7 +1553,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v594';window.__BUILD=BUILD;
+const BUILD='v595';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -3894,7 +3894,7 @@ function render(){
    else{CAM.position.set(ex+cy*3.4,ey+.35,ez+sy*3.4);CAM.rotation.y=-yaw+Math.PI/2;CAM.rotation.x=-pitch*.5}}}
  if(KC&&ks0&&VM._own!==g.kc.by){VM._own=g.kc.by;skinVMFor(g.kc.by.sk)}else if(!KC&&VM._own){VM._own=null;skinVM()}
  const pv=KC&&ks0?{w:[{k:ks0.wk}],cur:0,stabT:ks0.stabT,swapT:0,rel:ks0.rel,grT:0}:pl,mr=KC?false:mouse.right,kk=KC&&ks0?ks0.fl*.8:g.kick,pw=pv.w[pv.cur].k,Wd=WPN[pw],kn=!!Wd.melee&&!Wd.shield&&!Wd.c4,c4v=!!Wd.c4,shd=!!Wd.shield,ads=mr&&!dead&&!Wd.melee,sn=Wd.len>=1.5&&!Wd.melee;
- const _o2=ads&&!VIEW()&&gcA(pl.w[pl.cur].k).optic&&!WPN[pl.w[pl.cur].k].melee,_b=sn?22:S.fov*.66,tf=(ads&&!VIEW()?(_o2?2*Math.atan(Math.tan(_b*Math.PI/360)/2)*180/Math.PI:_b):S.fov)+((pl.slR||0)>.01?(pl.slR/.09)*7:0);CAM.fov+=(tf-CAM.fov)*.25;CAM.updateProjectionMatrix();
+ const _o2=ads&&!VIEW()&&gcA(pl.w[pl.cur].k).optic&&!WPN[pl.w[pl.cur].k].melee,_b=sn?22:S.fov*.66,tf=(ads&&!VIEW()?(_o2?2*Math.atan(Math.tan(_b*Math.PI/360)/2)*180/Math.PI:_b):S.fov)+((pl.slR||0)>.01?(pl.slR/.09)*7:0);CAM.fov+=(tf-CAM.fov)*.25;CAM.updateProjectionMatrix();laserUpd(pl,sn,!!KC);
  if(g.kd&&g.kdm)for(const D of g.kd){const m=g.kdm[D.i];if(!m)continue;D.a=D.a||0;const tg=D.open?(D.dir||1)*1.65:0;D.a+=(tg-D.a)*Math.min(1,RDT*7);m.rotation.y=D.a;m.position.y=0;m.visible=true}
  if(g.pt){g.ptm=g.ptm||{};for(const c of ['b','r']){const P0=g.pt[c];let m=g.ptm[c];if(!P0){if(m)m.visible=false;continue}
    if(!m||m.parent!==MAPG){const col=c==='b'?0x2a8cff:0xff7a1a,gr=new THREE.Group(),fl=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false})),rg=new THREE.Mesh(new THREE.RingGeometry(.84,1,32),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide})),sw=new THREE.Mesh(new THREE.RingGeometry(.4,.55,24,1,0,4.2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,side:THREE.DoubleSide}));gr.add(fl,rg,sw);gr.userData.sw=sw;MAPG.add(gr);g.ptm[c]=m=gr}
@@ -4350,6 +4350,20 @@ function xhEditor(){
  let raf=0,last=performance.now();const loop=()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;kick=Math.max(0,kick-dt*5);tx.clearRect(0,0,420,260);for(const t of tg){t.x+=t.vx*dt;if(t.x<30||t.x>390)t.vx*=-1;t.hit=Math.max(0,(t.hit||0)-dt);tx.fillStyle=t.hit>0?'#ffd84d':'#ff3b3b';tx.beginPath();tx.arc(t.x,t.y,t.r,0,TAU);tx.fill();tx.fillStyle='#fff';tx.beginPath();tx.arc(t.x,t.y,t.r*.45,0,TAU);tx.fill()}
   drawXc(tx,mx,my,X,S.xh,1+kick*.5);tx.fillStyle='#fff';tx.font='11px monospace';tx.fillText('HITS '+score,8,16);raf=requestAnimationFrame(loop)};drawG();loop();
  o.querySelector('#xdone').onclick=()=>{cancelAnimationFrame(raf);o.remove();save();renderMenu()}}
+let LZ=null;
+function laserUpd(pl,sn,kc){
+ if(!LZ||LZ.sc!==SC){const mt=new THREE.MeshBasicMaterial({color:0xff1a1a,transparent:true,opacity:.85,depthWrite:false}),bm=new THREE.Mesh(new THREE.CylinderGeometry(.0035,.0035,1,6),mt),dt=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),new THREE.MeshBasicMaterial({color:0xff2020})),gl=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.25,depthWrite:false}));bm.renderOrder=dt.renderOrder=gl.renderOrder=20;bm.frustumCulled=dt.frustumCulled=gl.frustumCulled=false;SC.add(bm,dt,gl);LZ={sc:SC,bm,dt,gl}}
+ const on=G&&G.run&&pl&&pl.dead<=0&&!pl.plane&&!pl.bus&&!kc&&(()=>{const k=pl.w[pl.cur].k,w=WPN[k];return w&&!w.melee&&!w.dual&&gcA(k).laser})();
+ LZ.bm.visible=LZ.dt.visible=LZ.gl.visible=!!on;if(!on||(mouse.right&&sn))return;
+ const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),ex=pl.x*K,ey=EYE-.62*pl.cr+pl.z,ez=pl.y*K;
+ // start: just in front of and below the eye on the gun side
+ const rx=-sy,rz=cy,ad=mouse.right,sx=ex+cy*cp*.55+rx*(ad?0:.2),sy2=ey+sp*.55-.18*(ad?.3:1),sz=ez+sy*cp*.55+rz*(ad?0:.2);
+ // end: follow the aim line until it hits a wall or the floor
+ const y0=ey+Math.tan(pitch)*.56,tp=Math.tan(Math.max(-1.3,Math.min(1.3,pitch)));let d=30,hx=pl.x+cy*1500,hy=pl.y+sy*1500,hh=y0+tp*1500*K;
+ for(d=24;d<1500;d+=6){const x=pl.x+cy*d,y=pl.y+sy*d,h=y0+tp*d*K;if(h<(G.M.nav?-9:0)||(h>WH+1.5&&!G.M.air)||solidAt(x,y,0,pl.z,h)){hx=x-cy*3;hy=y-sy*3;hh=h;break}}
+ const E=new THREE.Vector3(hx*K,hh,hy*K),S0=new THREE.Vector3(sx,sy2,sz),D=E.clone().sub(S0),L=D.length();
+ LZ.bm.position.copy(S0).addScaledVector(D,.5);LZ.bm.scale.set(1,Math.max(.01,L),1);LZ.bm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.normalize());
+ LZ.dt.position.copy(E);LZ.gl.position.copy(E);LZ.gl.scale.setScalar(.8+.3*Math.sin(performance.now()/90))}
 function btnEditor(){
  try{document.exitPointerLock()}catch(e){}
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(5,2,15,.92);touch-action:none;user-select:none;font-family:monospace;color:#fff';
