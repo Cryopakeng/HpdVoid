@@ -703,7 +703,14 @@ function lvOpen(L0){
   else if(e.t==='chest'){bx(1.2,.6,.8,0,.3,0);bx(1.24,.3,.84,0,.75,0,new THREE.MeshLambertMaterial({color:0x8a5f1c}));bx(.2,.2,.1,0,.6,.42,new THREE.MeshBasicMaterial({color:0xffd84d}))}
   if(e.t!=='stairs')g.rotation.y=0;g.position.set(e.x*K,0,e.y*K);g.userData.e=e;return g}
  function mk(e){const o=mm.get(e);if(o)els.remove(o);const m=mesh(e);els.add(m);mm.set(e,m);if(sel===e)hl()}
- let hlp=null;function hl(){if(hlp){sc.remove(hlp);hlp=null}if(sel&&mm.get(sel)){hlp=new THREE.BoxHelper(mm.get(sel),0xffff00);sc.add(hlp)}}
+ let hlp=null,gmode='move',gz=null;
+ function hl(){if(hlp){sc.remove(hlp);hlp=null}if(gz){sc.remove(gz);gz=null}if(sel&&mm.get(sel)){hlp=new THREE.BoxHelper(mm.get(sel),0xffff00);sc.add(hlp);gizmo()}}
+ function gizmo(){const e=sel,T=LVT[e.t];gz=new THREE.Group();gz.position.set(e.x*K,0,e.y*K);const ey=Math.max(.8,Math.min(e.h,3)/2),mt=c=>new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}),sm=gmode==='scale'&&T.s;
+  const hd=(ax,sg,x,y,z,col)=>{const g=sm?new THREE.BoxGeometry(.8,.8,.8):new THREE.ConeGeometry(.55,1.3,10),m=new THREE.Mesh(g,mt(col));m.position.set(x,y,z);m.renderOrder=999;if(!sm){if(ax==='x')m.rotation.z=-sg*Math.PI/2;else m.rotation.x=sg*Math.PI/2}m.userData.h={ax,sg};gz.add(m);if(sm||true){const l=new THREE.Mesh(new THREE.BoxGeometry(ax==='x'?Math.abs(x)-.5:.08,.08,ax==='y'?Math.abs(z)-.5:.08),mt(col));l.position.set(x/2,y,z/2);l.renderOrder=998;gz.add(l)}};
+  const ex=e.w*K/2+1.6,ez=e.d*K/2+1.6;hd('x',1,ex,ey,0,0xff4a4a);hd('x',-1,-ex,ey,0,0xff4a4a);hd('y',1,0,ey,ez,0x4a9aff);hd('y',-1,0,ey,-ez,0x4a9aff);
+  if(sm){const m=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),mt(0x4aff7a));m.position.set(0,e.h+1.2,0);m.renderOrder=999;m.userData.h={ax:'h',sg:1};gz.add(m)}
+  sc.add(gz)}
+ function gHit(ev){if(!gz)return null;rc.setFromCamera(ndc(ev),cam);const h=rc.intersectObjects(gz.children,false).filter(q=>q.object.userData.h);return h.length?h[0].object.userData.h:null}
  L.el.forEach(mk);
  const rc=new THREE.Raycaster(),pl0=new THREE.Plane(new THREE.Vector3(0,1,0),0),v3=new THREE.Vector3(),sn=v=>Math.round(v/10)*10,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  const ndc=ev=>{const r=cv.getBoundingClientRect();return new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1)};
@@ -716,7 +723,7 @@ function lvOpen(L0){
  function select(e){sel=e;hl();pn()}
  function pn(){const P=$$('lvPn');if(!sel){P.style.display='none';return}const T=LVT[sel.t];P.style.display='block';
   P.innerHTML='<b style="letter-spacing:2px;color:#ffd84d">'+T.n.toUpperCase()+'</b>'+(T.s?'<div class="r"><span>Color</span><input type="color" id="lvC" value="'+sel.c+'"></div><div class="r"><span>Width</span><input type="range" id="lvW" min="10" max="600" step="10" value="'+sel.w+'"><i>'+sel.w+'</i></div><div class="r"><span>Length</span><input type="range" id="lvD" min="10" max="600" step="10" value="'+sel.d+'"><i>'+sel.d+'</i></div><div class="r"><span>Height</span><input type="range" id="lvH" min="0.2" max="8" step="0.1" value="'+sel.h+'"><i>'+sel.h.toFixed(1)+'</i></div>':'')
-   +'<div class="mv"><button data-m="l">&larr;</button><button data-m="r">&rarr;</button><button data-m="u">&uarr;</button><button data-m="d">&darr;</button></div><div class="mv" style="grid-template-columns:repeat(3,1fr)">'+(sel.t==='spawn'||!T.s&&sel.t!=='stairs'?'':'<button data-m="rot">ROTATE</button>')+'<button data-m="dup">COPY</button><button data-m="del" style="background:#7a1c2c">DELETE</button></div><button data-m="x" style="width:100%">DONE</button>'}
+   +'<div class="mv" style="grid-template-columns:1fr 1fr"><button data-m="gm" style="'+(gmode==='move'?'background:#1c7a3a':'')+'">MOVE</button>'+(T.s?'<button data-m="gs" style="'+(gmode==='scale'?'background:#1c7a3a':'')+'">SCALE</button>':'')+'</div><div class="mv"><button data-m="l">&larr;</button><button data-m="r">&rarr;</button><button data-m="u">&uarr;</button><button data-m="d">&darr;</button></div><div class="mv" style="grid-template-columns:repeat(3,1fr)">'+(sel.t==='spawn'||!T.s&&sel.t!=='stairs'?'':'<button data-m="rot">ROTATE</button>')+'<button data-m="dup">COPY</button><button data-m="del" style="background:#7a1c2c">DELETE</button></div><button data-m="x" style="width:100%">DONE</button>'}
  $$('lvPn').addEventListener('input',e=>{if(!sel)return;const id=e.target.id,val=e.target.value;if(id==='lvC')sel.c=val;else if(id==='lvW')sel.w=+val;else if(id==='lvD')sel.d=+val;else if(id==='lvH')sel.h=+val;else return;const i=e.target.nextElementSibling;if(i&&i.tagName==='I')i.textContent=id==='lvH'?(+val).toFixed(1):val;mk(sel);changed()});
  $$('lvPn').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||!sel)return;const m=b.dataset.m;
   if(m==='l')sel.x-=10;else if(m==='r')sel.x+=10;else if(m==='u')sel.y-=10;else if(m==='d')sel.y+=10;
@@ -724,13 +731,14 @@ function lvOpen(L0){
   else if(m==='dup'){const n=Object.assign({},sel);n.x+=20;n.y+=20;fit(n);L.el.push(n);mk(n);select(n);changed();return}
   else if(m==='del'){const o=mm.get(sel);if(o)els.remove(o);mm.delete(sel);L.el=L.el.filter(q=>q!==sel);select(null);changed();return}
   else if(m==='x'){select(null);return}
+  else if(m==='gm'||m==='gs'){gmode=m==='gm'?'move':'scale';hl();pn();return}
   fit(sel);mk(sel);changed()});
  // pointer: pick, move, look
- let drag=null,look=null,pdrag=null;const gh=$$('lvGh');
+ let drag=null,look=null,pdrag=null,gdrag=null;const gh=$$('lvGh');
  cv.addEventListener('contextmenu',e=>e.preventDefault());
- cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture&&cv.setPointerCapture(ev.pointerId);const e=ev.button===2?null:pick(ev);if(e){select(e);const g=gnd(ev);drag=g?{e,ox:e.x-g.x,oy:e.y-g.y}:null}else{if(ev.button!==2&&sel)select(null);look={x:ev.clientX,y:ev.clientY}}});
- cv.addEventListener('pointermove',ev=>{if(drag){const g=gnd(ev);if(g){drag.e.x=g.x+drag.ox;drag.e.y=g.y+drag.oy;fit(drag.e);mk(drag.e);changed()}}else if(look){yaw-=(ev.clientX-look.x)*.005;pit=cl(pit-(ev.clientY-look.y)*.005,-1.5,1.5);look.x=ev.clientX;look.y=ev.clientY}});
- const up=()=>{drag=null;look=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture&&cv.setPointerCapture(ev.pointerId);const gh0=ev.button===2?null:gHit(ev);if(gh0){const g=gnd(ev);gdrag={h:gh0,g,x:sel.x,y:sel.y,w:sel.w,d:sel.d,hh:sel.h,sy:ev.clientY};return}const e=ev.button===2?null:pick(ev);if(e){select(e);const g=gnd(ev);drag=g?{e,ox:e.x-g.x,oy:e.y-g.y}:null}else{if(ev.button!==2&&sel)select(null);look={x:ev.clientX,y:ev.clientY}}});
+ cv.addEventListener('pointermove',ev=>{if(gdrag){const D=gdrag,h=D.h,e=sel;if(h.ax==='h'){e.h=cl(Math.round((D.hh-(ev.clientY-D.sy)*.03)*10)/10,.2,8)}else{const g=gnd(ev);if(g&&D.g){const dv=h.ax==='x'?g.x-D.g.x:g.y-D.g.y;if(gmode==='move'){if(h.ax==='x')e.x=D.x+dv;else e.y=D.y+dv;fit(e)}else{const k=h.ax==='x'?'w':'d',v0=D[k],nv=cl(sn(v0+h.sg*dv),10,800),c0=h.ax==='x'?D.x:D.y,nc=c0+h.sg*(nv-v0)/2;e[k]=nv;if(h.ax==='x')e.x=nc;else e.y=nc}}}mk(e);changed()}else if(drag){const g=gnd(ev);if(g){drag.e.x=g.x+drag.ox;drag.e.y=g.y+drag.oy;fit(drag.e);mk(drag.e);changed()}}else if(look){yaw-=(ev.clientX-look.x)*.005;pit=cl(pit-(ev.clientY-look.y)*.005,-1.5,1.5);look.x=ev.clientX;look.y=ev.clientY}});
+ const up=()=>{if(gdrag){gdrag=null;pn()}drag=null;look=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?3:-3;cam.position.x+=-Math.sin(yaw)*Math.cos(pit)*f;cam.position.y+=Math.sin(pit)*f;cam.position.z+=-Math.cos(yaw)*Math.cos(pit)*f},{passive:false});
  // palette: drag onto the baseplate (or just tap to drop at screen centre)
  ov.querySelector('#lvBar').addEventListener('pointerdown',ev=>{const it=ev.target.closest('.lvI[data-t]');if(!it)return;ev.preventDefault();pdrag={t:it.dataset.t,x:ev.clientX,y:ev.clientY,mv:0};gh.textContent=LVT[pdrag.t].i+' '+LVT[pdrag.t].n;gh.style.left=ev.clientX+12+'px';gh.style.top=ev.clientY-30+'px'});
@@ -756,7 +764,7 @@ function lvOpen(L0){
  function loop(now){raf=requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
   const sp=((ks.ShiftLeft||ks.ShiftRight)?34:14)*dt,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);let mx=0,mz=0,my=0;
   if(ks.KeyW||ks.ArrowUp||pad.f){mx+=fx;mz+=fz}if(ks.KeyS||ks.ArrowDown||pad.b){mx-=fx;mz-=fz}if(ks.KeyD||ks.ArrowRight||pad.r){mx+=rx;mz+=rz}if(ks.KeyA||ks.ArrowLeft||pad.l){mx-=rx;mz-=rz}if(ks.KeyE||ks.Space||pad.u)my+=1;if(ks.KeyQ||pad.d)my-=1;
-  cam.position.x+=mx*sp;cam.position.z+=mz*sp;cam.position.y=cl(cam.position.y+my*sp,1.5,120);cam.rotation.set(pit,yaw,0);if(hlp)hlp.update();R.render(sc,cam)}
+  cam.position.x+=mx*sp;cam.position.z+=mz*sp;cam.position.y=cl(cam.position.y+my*sp,1.5,120);cam.rotation.set(pit,yaw,0);if(hlp)hlp.update();if(gz){const d=cam.position.distanceTo(gz.position),k=cl(d/22,.6,3);gz.children.forEach(c=>{if(c.userData.h)c.scale.setScalar(k)})}R.render(sc,cam)}
  raf=requestAnimationFrame(loop);
  LVE={stop(){cancelAnimationFrame(raf);clearTimeout(ov._s);dirty=1;save();window.removeEventListener('keydown',kd,true);window.removeEventListener('keyup',ku,true);window.removeEventListener('pointermove',wm);window.removeEventListener('pointerup',wu);R.dispose();try{R.forceContextLoss()}catch(e){}ov.remove();{const bk=$('back');if(bk)bk.style.display=bk.dataset.dp||''}},L,cam,add,select,mm,get sel(){return sel}}}
 
@@ -1476,7 +1484,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v556';window.__BUILD=BUILD;
+const BUILD='v557';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
