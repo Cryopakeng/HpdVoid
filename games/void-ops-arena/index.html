@@ -1336,7 +1336,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v551';window.__BUILD=BUILD;
+const BUILD='v552';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -3209,7 +3209,7 @@ function mkGunModel(k,gc){
  const Cy=(r,l,x,y,z,c,em,r2,seg)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r2||r,r,l,seg||10),em?new THREE.MeshBasicMaterial({color:em}):mat(c));m.rotation.z=Math.PI/2;m.position.set(x,y,z);g.add(m);return m};
  const rail=(x,l,y,z)=>{A(l,.012,.04,x,y,z||0,dk);for(let i=0;i<Math.floor(l/.03);i++)A(.012,.014,.042,x-l/2+.015+i*.03,y+.012,z||0,md)};
  const sight=(x,y)=>{A(.012,.03,.012,x,y+.015,0,dk);A(.022,.012,.04,x,y+.003,0,dk)};
- const mag=(x,y,w,h,rz,c)=>{const m=A(w,h,.05,x,y,0,c||dk,0,rz);A(w+.004,.012,.056,x,y-h/2,0,mt,0,rz);return m};
+ const mag=(x,y,w,h,rz,c)=>{const m=A(w,h,.05,x,y,0,c||dk,0,rz);m.userData.mg=1;A(w+.004,.012,.056,x,y-h/2,0,mt,0,rz).userData.mg=1;return m};
  const Cz=(r,l,x,y,z,c,em,r2,seg)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r2||r,r,l,seg||14),em?new THREE.MeshBasicMaterial({color:em}):mat(c));m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);return m};
  const x0=-.2;
  if(GUNU[k]){GUNU[k]({A,Cy,Cz,rail,sight,mag,x0,bc,ac,dk,md,mt,wd,gl,g});A(.05,.012,.05,x0+.1,.078,0,ac);return g}
@@ -3623,7 +3623,12 @@ P.c4.visible=false;P.det.visible=false;
   else{P.det.position.set(-.12,-.1,-.12);P.det.rotation.set(-.3,0,0);P.hand2.position.set(-.12,-.2,-.1);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.hand.position.set(-.1,.0-press*.04,-.2+press*.03);limb(P.arm,P.hand,.55,-.75,.75,.45);P.det.userData.btn.position.y=.055-press*.02}}
  if(!KC&&!lpv&&!gt&&pl.lodge&&Wd.eknife){const press=pl.shock>1.25?1:0;P.det.visible=true;P.hand.visible=P.hand2.visible=P.arm.visible=P.arm2.visible=true;vm.position.set(-.02,-.2,-.5);vm.rotation.set(.1,0,0);P.det.position.set(-.12,-.1,-.12);P.det.rotation.set(-.3,0,0);P.hand2.position.set(-.12,-.2,-.1);limb(P.arm2,P.hand2,-.85,-.75,.75,.4);P.hand.position.set(-.1,-press*.04,-.2+press*.03);limb(P.arm,P.hand,.55,-.75,.75,.45);P.det.userData.btn.position.y=.055-press*.02}
  if(Wd.fists&&!gt&&!lpv&&!KC){const st=Math.max(0,pl.stabT||0),hv=pl.stabH,rh=pl.fh?1:0;let pu=0,wu=0;if(hv){const u=Math.max(0,Math.min(1,1-st/1.6));if(u<.55)wu=Math.sin(u/.55*Math.PI/2);else{wu=Math.max(0,1-(u-.55)/.12);pu=Math.sin(Math.min(1,(u-.55)/.45)*Math.PI)}if(st<=0){wu=0;pu=0}}else pu=Math.sin(Math.min(1,st)*Math.PI);const ex=(sd,m)=>{if(pl.cnt>0){const c=pl.cnt,rs=Math.min(1,(1-c)/.18),lw=Math.min(1,c/.15),e0=Math.min(rs,lw),e=e0*e0*(3-2*e0),tr=Math.sin(g.t*45+sd)*.004*e0;return [sd*(.3-.22*e)+tr,-.26+.42*e+tr,-.5+.1*e-.03*Math.sin(g.t*30)*e0]}const e=(m||hv===2)?pu:0,w=(m&&hv!==2)?wu:0;return hv===4?[sd*(.3-.15*e-.05*w),-.3+.8*w-.6*e,-.5+.2*w-.5*e]:hv===3?[sd*(.3-.2*e-.05*w),-.3-.4*w+.72*e,-.5-.8*e+.25*w]:hv?[sd*(.3-.26*e-.1*w),-.28+.2*e+.12*w,-.5-1.25*e+.3*w]:[sd*(.3-.1*e),-.26+.1*e,-.5-.8*e]};{const gcol=Wd.glove;for(const hh of [P.hand,P.hand2]){let gl=hh.userData.gl;if(!gl){gl=hh.userData.gl=new THREE.Mesh(new THREE.BoxGeometry(.17,.17,.2),mat(0xffffff));gl.renderOrder=11;hh.add(gl);const sg=new THREE.Group();for(const sx of [-.055,0,.055]){const c=new THREE.Mesh(new THREE.ConeGeometry(.034,.16,8),mat(0xeef1f8));c.rotation.set(-Math.PI/2+.45,0,-sx*5);c.position.set(sx*1.3,.1,-.16);c.renderOrder=11;sg.add(c)}gl.add(sg);gl.userData.sg=sg}gl.visible=!!gcol;if(gcol)gl.material.color.set(gcol);gl.userData.sg.visible=!!Wd.spikes}}P.hand.visible=P.arm.visible=P.hand2.visible=P.arm2.visible=true;const R=ex(1,rh),L2=ex(-1,!rh);P.hand.position.set(R[0],R[1],R[2]);limb(P.arm,P.hand,.55,-.75,.75,.45);P.hand2.position.set(L2[0],L2[1],L2[2]);limb(P.arm2,P.hand2,-.85,-.75,.75,.4)}else{for(const hh of [P.hand,P.hand2])if(hh.userData.gl)hh.userData.gl.visible=false}
- {if(!P.pgm){const m=mkGunModel('portal','#e8ecf4');m.rotation.y=Math.PI/2;m.position.set(0,-.01,.3);m.traverse(o=>{if(o.isMesh)o.renderOrder=10});vm.add(m);P.pgm=m}const pon=!!Wd.portal&&!gt&&!lpv&&!KC&&!dead;P.pgm.visible=pon;if(pon){for(const n of ['body','barrel','grip','mag','sil','opt'])P[n].visible=false}}
+ {P.gms=P.gms||{};const ck=pl.w[pl.cur].k,gOk=!Wd.melee&&!Wd.dual&&!Wd.staff&&!Wd.timew&&!Wd.shield&&Wd.mag>0&&!gt&&!lpv&&!KC&&!dead&&!kn&&!shd&&!c4v;
+  for(const k2 in P.gms)P.gms[k2].visible=false;P.gmCur=null;
+  if(gOk){let m=P.gms[ck];if(!m){m=mkGunModel(ck,SV.skin.gun);m.rotation.y=Math.PI/2;m.position.set(0,-.01,.3);m.userData.mgs=[];m.traverse(o=>{if(o.isMesh){o.renderOrder=10;if(o.userData.mg)m.userData.mgs.push(o)}});vm.add(m);P.gms[ck]=m}
+   m.visible=true;P.gmCur=m;for(const n of ['body','barrel','grip','mag'])P[n].visible=false;
+   if(ru>=0){const hm=m.userData.mgs.length>0;if(hm){for(const o of m.userData.mgs)o.visible=!(ru>=.1&&ru<.72);P.mag.visible=ru>=.45&&ru<.72}else P.mag.visible=false}
+   else{for(const o of m.userData.mgs)o.visible=true}}}
  {const on=!!Wd.dual&&!gt&&!lpv&&!KC&&!dead;if(!P.dg){P.dgn=['body','barrel','grip','mag','sil'];for(const nm of ['dg','dgR']){const gr=new THREE.Group();for(const n of P.dgn){const c=P[n].clone();c.renderOrder=P[n].renderOrder;gr.add(c)}vm.add(gr);P[nm]=gr}}P.dg.visible=P.dgR.visible=on;
   if(on){const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
    P.silV=P.sil.visible;P.opt.visible=false;
