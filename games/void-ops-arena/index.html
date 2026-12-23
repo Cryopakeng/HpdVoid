@@ -422,7 +422,7 @@ function snd(f,d,t='square',v=.05,sl=0){if(!S.vol)return;try{AC=AC||new (window.
 const sShot=k=>{const w=WPN[k];k==='sniper'||k==='railgun'?snd(160,.25,'sawtooth',.09,-100):w.pel>1?snd(120,.2,'sawtooth',.09,-70):w.cls==='Energy'?snd(700,.1,'sine',.05,-400):snd(w.rate<.1?420:300,.07,'square',.04,-200)};
 
 /* ---------- resize / settings apply ---------- */
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);if(R3){R3.setPixelRatio(Math.min(DPR,1.5)*S.scale/100);R3.setSize(W,H,false);CAM.aspect=W/H;CAM.updateProjectionMatrix()}}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);if(R3){R3.setPixelRatio(Math.min(DPR,('ontouchstart' in window)?1.5:2)*S.scale/100);R3.setSize(W,H,false);CAM.aspect=W/H;CAM.updateProjectionMatrix()}}
 addEventListener('resize',resize);resize();
 function applySet(){resize();$('fps').classList.toggle('hide',!S.fps)}
 /* ---------- menu ---------- */
@@ -1336,7 +1336,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v540';window.__BUILD=BUILD;
+const BUILD='v541';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='';
@@ -3326,11 +3326,12 @@ function boatModel(team){const g=new THREE.Group(),col=team?0xb04a40:0x3a6aa8,m1
 function pmodel(p){if(p.plane){const w=new THREE.Group(),pm=p.boat?boatModel(p.team):planeModel(p.team);w.add(pm);w.userData={rg:null,an:{ph:0,t:0},px:0,pz:0,pm};return w}const r=rig({mask:p.sk.mask|0,pack:p.sk.pack,boots:p.sk.boots,gloves:p.sk.gloves,goggles:p.sk.goggles,gear:p.sk.gear,hair:p.sk.hair,maskc:p.sk.maskc,badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;return g}
 function initGL(){
  if(R3||!THREE_OK)return;
- R3=new THREE.WebGLRenderer({canvas:glc,antialias:true});R3.setPixelRatio(Math.min(DPR,1.5)*S.scale/100);R3.setSize(W,H,false);
+ R3=new THREE.WebGLRenderer({canvas:glc,antialias:true});R3.setPixelRatio(Math.min(DPR,('ontouchstart' in window)?1.5:2)*S.scale/100);R3.setSize(W,H,false);if(THREE.sRGBEncoding!==undefined)0;
  CAM=new THREE.PerspectiveCamera(78,W/H,.05,260);CAM.rotation.order='YXZ';
  SC=new THREE.Scene();SC.background=new THREE.Color(0x1b1040);SC.fog=new THREE.Fog(0x1b1040,25,110);
  SC.add(new THREE.HemisphereLight(0xb9a8ff,0x2a1a55,1.0));
- const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(20,40,10);SC.add(dl);
+ const dl=new THREE.DirectionalLight(0xfff1dc,.85);dl.position.set(20,40,10);SC.add(dl);
+ {const rl=new THREE.DirectionalLight(0x7aa8ff,.35);rl.position.set(-25,18,-20);SC.add(rl)}
  SC.add(CAM);
  VM=new THREE.Group();VM.userData.parts={};
  const add=(n,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.renderOrder=10;VM.add(o);VM.userData.parts[n]=o;return o};
