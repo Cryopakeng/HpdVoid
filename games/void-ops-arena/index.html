@@ -1553,7 +1553,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v577';window.__BUILD=BUILD;
+const BUILD='v578';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -3766,14 +3766,14 @@ const _D=new THREE.Object3D(),_QF=new THREE.Quaternion().setFromEuler(new THREE.
 let _bt=null,_bt2=null;
 function bloodTex(drip){if(drip?_bt2:_bt)return drip?_bt2:_bt;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);
  let sd=drip?7:3;const rd=()=>{sd=(sd*9301+49297)%233280;return sd/233280};
- const blob=(cx,cy,R)=>{const n=40,ph=rd()*6,ph2=rd()*6;x.beginPath();for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,rr=R*(.86+.13*Math.sin(a*3+ph)+.07*Math.sin(a*5+ph2)+.03*Math.sin(a*9+ph));const px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr;i?x.lineTo(px,py):x.moveTo(px,py)}x.closePath();const g=x.createRadialGradient(cx,cy,0,cx,cy,R*1.05);g.addColorStop(0,'rgba(150,150,150,1)');g.addColorStop(.55,'rgba(205,205,205,1)');g.addColorStop(1,'rgba(255,255,255,.92)');x.fillStyle=g;x.fill()};
+ const blob=(cx,cy,R)=>{const n=40,ph=rd()*6,ph2=rd()*6;x.beginPath();for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,rr=R*(.86+.13*Math.sin(a*3+ph)+.07*Math.sin(a*5+ph2)+.03*Math.sin(a*9+ph));const px=cx+Math.cos(a)*rr,py=cy+Math.sin(a)*rr;i?x.lineTo(px,py):x.moveTo(px,py)}x.closePath();const g=x.createRadialGradient(cx,cy,0,cx,cy,R*1.05);g.addColorStop(0,'rgba(215,215,215,1)');g.addColorStop(.55,'rgba(240,240,240,1)');g.addColorStop(1,'rgba(255,255,255,.92)');x.fillStyle=g;x.fill()};
  if(drip){blob(0,-18,22);blob(-6,-6,16);blob(5,4,14);x.fillStyle='rgba(205,205,205,1)';x.fillRect(-4,-10,8,60);x.beginPath();x.arc(0,52,6,0,7);x.fill();x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.arc(-2,48,2,0,7);x.fill()}
  else{blob(0,0,34);for(let i=0;i<5;i++)blob(rd()*40-20,rd()*40-20,10+rd()*14);for(let i=0;i<14;i++){const a=rd()*6.28,d=36+rd()*22;x.fillStyle='rgba(235,235,235,.95)';x.beginPath();x.arc(Math.cos(a)*d,Math.sin(a)*d,1.5+rd()*4.5,0,7);x.fill()}
   for(let i=0;i<4;i++){const a=rd()*6.28;x.strokeStyle='rgba(225,225,225,.9)';x.lineWidth=3+rd()*3;x.lineCap='round';x.beginPath();x.moveTo(Math.cos(a)*30,Math.sin(a)*30);x.lineTo(Math.cos(a)*(46+rd()*14),Math.sin(a)*(46+rd()*14));x.stroke()}}
  x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(-8,-9,7,4,-.6,0,7);x.fill();
  const t=new THREE.CanvasTexture(c);if(drip)_bt2=t;else _bt=t;return t}
-const _bc0=new THREE.Color(0xc4121e),_bc1=new THREE.Color(0x3c0509),_bcc=new THREE.Color(),_qs=new THREE.Quaternion(),_zA=new THREE.Vector3(0,0,1);
-function bAge(t){return _bcc.copy(_bc0).lerp(_bc1,Math.min(1,t/26))}
+const _bc0=new THREE.Color(0xff1a26),_bc1=new THREE.Color(0xb00d18),_bcc=new THREE.Color(),_qs=new THREE.Quaternion(),_zA=new THREE.Vector3(0,0,1);
+function bAge(t){return _bcc.copy(_bc0).lerp(_bc1,Math.min(1,t/40))}
 function instMesh(name,mk,max){let P=pools[name];if(!P){const im=new THREE.InstancedMesh(mk[0](),mk[1](),max);im.frustumCulled=false;im.count=0;SC.add(im);P=pools[name]={a:[im],n:0}}return P.a[0]}
 function pool(name,mk){const Pl=pools[name]||(pools[name]={a:[],n:0,mk});Pl.n=0;return{get(){let m=Pl.a[Pl.n];if(!m){m=Pl.mk();SC.add(m);Pl.a.push(m)}m.visible=true;Pl.n++;return m},end(){for(let i=Pl.n;i<Pl.a.length;i++)Pl.a[i].visible=false}}}
 
