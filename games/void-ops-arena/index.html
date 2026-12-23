@@ -1499,7 +1499,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v565';window.__BUILD=BUILD;
+const BUILD='v566';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -2218,7 +2218,7 @@ function hurt(t,d,by,k,fn){
  if(by&&by.op&&by.op.bsk&&by.maxhp>0&&d>0)d*=1+clamp(1-by.hp/by.maxhp,0,1);
  if(G.net){if(t.net){if((by===G.pl||by.sxb)&&!t.dead&&d>0){bloodFx(t,d,by);if(by.isP)hitMark(by,t,d);if(t.sxa)G.net.c.send('e',{k:'hb',b:t.sxk,d:Math.round(d),w:k});else G.net.c.send('e',{k:'h',d:Math.round(d),w:k,bo:by.sxb?by.sxk:undefined},t.net)}return}if(by.net&&!fn)return}
  if(t.dead||t.inv>0)return;if(d>0)bloodFx(t,d,by);t.hp-=d;t.flinch=.3;hitMark(by,t,d,t.hp<=0);
- if(t.isP){G.dmg=.45;G.dmgA=Math.atan2(by.y-t.y,by.x-t.x);G.shake=Math.max(G.shake,5);snd(120,.12,'sawtooth',.06,-60)}
+ if(t.isP){G.dmg=1;G.dmgA=Math.atan2(by.y-t.y,by.x-t.x);G.shake=Math.max(G.shake,5);snd(120,.12,'sawtooth',.06,-60)}
  if(t.hp>0)return;
  if(G.ctrl&&(t===G.pl||t===G.ctrl.b)){ctrlEnd(t,by,k);return}
  if(t.op&&t.op.zom&&!t.zUsed){t.zUsed=1;t.hp=50;t.inv=1.5;t.flinch=.5;for(let i=0;i<16;i++)G.fx.push({k:'bit',x:t.x,y:t.y,vx:rnd(-140,140),vy:rnd(-140,140),t:.7,c:'#6fbf4a'});if(t.isP){G.banner={t:2,txt:'YOU ROSE AGAIN: 50 HP'};snd(160,.3,'sawtooth',.07,200)}return}
@@ -4072,7 +4072,11 @@ if(pl.w[pl.cur].k==='zstaff'&&pl.dead<=0&&!g.kc){const n=pl.souls|0,tb=zsPick();
  if(pl.hol>0&&pl.dead<=0){const u=clamp(1-pl.hol/1.5,0,1),a=u<.55?.28:.28*(1-(u-.55)/.45);ctx.fillStyle='rgba(55,230,255,'+a+')';ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(55,230,255,'+a*1.4+')';for(let y=(g.t*260)%14;y<H;y+=14)ctx.fillRect(0,y,W,2);ctx.textAlign='center';ctx.font='bold 16px monospace';ctx.fillStyle='rgba(180,250,255,'+Math.min(1,a*4)+')';ctx.fillText(u<.55?'HOLOGRAM SYNCING...':'MATERIALIZING',W/2,H*.3)}
  const aw=pl.dead<=0?aimWho():null,xc=aw?(aw.team===pl.team?'#3d9bff':'#ff3b3b'):S.xh;
  // damage feedback
- if(S.dmg&&g.dmg>0){ctx.fillStyle='rgba(255,0,0,'+Math.min(.45,g.dmg)+')';ctx.fillRect(0,0,W,H);const rel=g.dmgA-yaw,rr=Math.min(W,H)*.3;ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rel+Math.PI/2);ctx.fillStyle='rgba(255,60,60,'+Math.min(.9,g.dmg*2)+')';ctx.beginPath();ctx.moveTo(0,-rr-24);ctx.lineTo(-14,-rr);ctx.lineTo(14,-rr);ctx.fill();ctx.restore()}
+ if(S.dmg&&g.dmg>0){const u=Math.min(1,g.dmg),fa=u>.85?(1-u)/.15:Math.min(1,u/.5),R=Math.hypot(W,H)/2,vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,R);vg.addColorStop(0,'rgba(190,0,20,0)');vg.addColorStop(1,'rgba(190,0,20,'+(.55*fa)+')');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  const rel=g.dmgA-yaw,rr=Math.min(W,H)*.26,pop=1+.25*Math.max(0,(u-.8)/.2);ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rel+Math.PI/2);ctx.scale(pop,pop);ctx.globalAlpha=fa;ctx.shadowColor='#ff2a3a';ctx.shadowBlur=18;ctx.lineCap='round';
+  ctx.strokeStyle='rgba(255,70,80,.55)';ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,rr,-Math.PI/2-.55,-Math.PI/2+.55);ctx.stroke();
+  const ag=ctx.createLinearGradient(0,-rr-34,0,-rr+6);ag.addColorStop(0,'#ffffff');ag.addColorStop(.35,'#ff6a72');ag.addColorStop(1,'#d4102a');ctx.fillStyle=ag;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(0,-rr-34);ctx.lineTo(-17,-rr+4);ctx.lineTo(0,-rr-6);ctx.lineTo(17,-rr+4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
  if(S.dmg&&pl.hp<pl.maxhp*.3&&pl.dead<=0){ctx.fillStyle='rgba(120,0,0,'+(.15+.1*Math.sin(g.t*6))+')';ctx.fillRect(0,0,W,H)}
  if(g.zn&&pl.dead<=0&&dist(pl.x,pl.y,g.zn.cx,g.zn.cy)>g.zn.r){const sa=.16+.1*Math.sin(g.t*8);ctx.fillStyle='rgba(255,40,70,'+sa+')';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font='bold 15px monospace';ctx.fillStyle='#ff8a9a';ctx.fillText('YOU ARE IN THE STORM! GET INSIDE THE CIRCLE',W/2,H*.46)}
  if(pl.bv>0&&pl.dead<=0){const fa=.18+.1*Math.sin(g.t*14);const gr=ctx.createLinearGradient(0,H,0,H*.35);gr.addColorStop(0,'rgba(255,110,20,'+(fa*2.2)+')');gr.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=gr;ctx.fillRect(0,H*.35,W,H*.65);ctx.fillStyle='rgba(255,120,30,'+fa*.6+')';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font='bold 15px monospace';ctx.fillStyle='#ffb84d';ctx.fillText('YOU ARE BURNING!',W/2,H*.42)}
