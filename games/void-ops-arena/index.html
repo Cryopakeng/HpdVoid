@@ -1553,7 +1553,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v578';window.__BUILD=BUILD;
+const BUILD='v579';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -3218,7 +3218,7 @@ function rig(o){
   {const br=new THREE.Mesh(cy(.07,.066,.1,9),M(o.gear||'#14141c'));br.position.y=-.2;el.add(br);const wb=new THREE.Mesh(cy(.054,.054,.03,9),M('#2a2a35'));wb.position.y=-.27;el.add(wb);const sp3=new THREE.Mesh(sph,M(o.gear||'#1a1a22'));sp3.scale.set(.1,.06,.11);sp3.position.set(0,.02,0);up.add(sp3)}
   const fm=new THREE.Mesh(cy(.062,.05,.28,9),M(o.body));fm.position.y=-.14;el.add(fm);
   const gl=new THREE.Mesh(sph,M(o.gloves||'#15151d'));gl.scale.set(.052,.062,.05);gl.position.y=-.325;el.add(gl);
-  {const bi=new THREE.Mesh(sph,M(o.body));bi.scale.set(.082,.15,.078);bi.position.set(.005,-.11,0);up.add(bi);const fb=new THREE.Mesh(bx(.1,.17,.085),M(o.gear||'#1a1a22'));fb.position.set(.005,-.18,0);el.add(fb);const fb2=new THREE.Mesh(bx(.075,.11,.09),M('#3a3f4d'));fb2.position.set(.025,-.18,0);el.add(fb2);
+  {const fb=new THREE.Mesh(bx(.1,.17,.085),M(o.gear||'#1a1a22'));fb.position.set(.005,-.18,0);el.add(fb);const fb2=new THREE.Mesh(bx(.075,.11,.09),M('#3a3f4d'));fb2.position.set(.025,-.18,0);el.add(fb2);
    const gc=new THREE.Mesh(cy(.055,.052,.045,10),M(o.gloves||'#15151d'));gc.position.y=-.27;el.add(gc);const kn3=new THREE.Mesh(bx(.07,.03,.09),M(o.gear||'#1a1a22'));kn3.position.set(.02,-.35,0);el.add(kn3)}{const sg=new THREE.Group();for(const sx of [-.03,0,.03]){const c=new THREE.Mesh(new THREE.ConeGeometry(.014,.07,7),M('#dfe3ee'));c.rotation.x=Math.PI;c.position.set(sx,-.395,0);sg.add(c)}sg.visible=false;el.add(sg);el.userData.spk=sg}
   if(s===-1){const w=new THREE.Group(),rg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.03,14),new THREE.MeshBasicMaterial({color:0x37e6ff})),fc=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.034,14),new THREE.MeshBasicMaterial({color:0x07131c})),h1=new THREE.Mesh(bx(.008,.036,.05),new THREE.MeshBasicMaterial({color:0xffffff}));h1.position.z=-.02;w.add(rg,fc,h1);w.position.set(0,-.2,0);w.rotation.z=Math.PI/2;w.visible=false;el.add(w);el.userData.twm=w}
   const th2=new THREE.Mesh(bx(.035,.07,.035),M(o.gloves||'#15151d'));th2.position.set(.045,-.29,s*-.03);el.add(th2);
@@ -3754,7 +3754,7 @@ function initGL(){
    const bs=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,.2),dkm);bs.position.set(sd*.05,.0,-L*.2);
    const cf=new THREE.Mesh(new THREE.CylinderGeometry(.058,.054,.07,16).rotateX(Math.PI/2),a.material);cf.position.set(0,0,-L*.5+.04);
    const st=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.016,16).rotateX(Math.PI/2),dkm);st.position.set(0,0,-L*.5+.085);
-   for(const m of [ep,sl,br,br2,bs,cf,st]){m.renderOrder=10;a.add(m)}a.userData.kids=[ep,sl];a.userData.cuff=cf}
+   for(const m of [br,br2,bs,cf,st]){m.renderOrder=10;a.add(m)}a.userData.kids=[];a.userData.cuff=cf}
   for(const h of [P0.hand,P0.hand2]){h.geometry=new THREE.SphereGeometry(1,16,12).scale(.052,.044,h===P0.hand?.08:.068);{const kn=new THREE.Mesh(new THREE.BoxGeometry(.076,.02,.05),new THREE.MeshLambertMaterial({color:0x2a2d38}));kn.position.set(0,.038,-.03);kn.renderOrder=10;h.add(kn);h.userData.kn=kn}const th=new THREE.Mesh(bx(.03,.035,.06),h.material);th.position.set(h===P0.hand2?-.05:.05,.0,-.02);th.renderOrder=10;h.add(th);h.userData.th=th}}
  armKids(VM.userData.parts);const mf=add('mf',new THREE.PlaneGeometry(.3,.3),bas(0xfff2a0,.95),0,.02,-.7);mf.visible=false;
  VM.scale.setScalar(.62);CAM.add(VM)}
