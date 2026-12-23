@@ -1636,7 +1636,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v616';window.__BUILD=BUILD;
+const BUILD='v617';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -2276,16 +2276,16 @@ function discThrow(p){const w=p.w[p.cur];if(p.disc||w.ammo<=0||p.dead>0)return f
 function discStep(g,dt){if(!g.dc||!g.dc.length)return;
  for(let i=g.dc.length-1;i>=0;i--){const d=g.dc[i],o=d.own;d.t+=dt;
   if(o.dead>0||o.disc!==d){g.dc.splice(i,1);if(o.disc===d)o.disc=null;continue}
-  if(d.t>7&&d.m!=='ret'){d.m='ret'}
+  if(d.t>(d.lim||7)&&d.m!=='ret'){d.m='ret'}
   const SP=d.m==='ret'?950:820;let rem=SP*dt;
   while(rem>0&&g.dc[i]===d){const st=Math.min(rem,10);rem-=st;
    if(d.m==='ret'){const dx=o.x-d.x,dy=o.y-d.y,dd=Math.hypot(dx,dy)||1;if(dd<26||d.t>11){const w=o.w.find(q=>q.k==='disc');if(w)w.ammo=capOf(o,'disc');o.disc=null;g.dc.splice(i,1);if(o.isP){snd(700,.08,'triangle',.06,300);g.banner={t:1,txt:'DISC CAUGHT'}}break}d.vx=dx/dd;d.vy=dy/dd;d.x+=d.vx*st;d.y+=d.vy*st;d.z+=((1.25+(o.z||0))-d.z)*.1;continue}
    const nx=d.x+d.vx*st,ny=d.y+d.vy*st;
-   if(solidG(nx,ny,d.z)){d.m='ret';snd(300,.05,'square',.04);break}
+   if(solidG(nx,ny,d.z)){const bx2=solidG(nx,d.y,d.z),by2=solidG(d.x,ny,d.z);if((d.bn||0)>=10){d.m='ret';break}if(bx2||!by2)d.vx=-d.vx;if(by2||!bx2)d.vy=-d.vy;d.bn=(d.bn||0)+1;d.tr=Math.max(0,d.tr-220);d.lim=(d.lim||7)+1.5;snd(380+d.bn*40,.05,'square',.05);g.fx.push({k:'boom',x:d.x,y:d.y,t:.12,rr:.8});continue}
    d.x=nx;d.y=ny;d.tr+=st;
    if(d.tr>560){d.m='ret';break}
    let hit=null;for(const e of g.ps){if(e.dead>0||e===o||e===d.last||e.inv>0||(e.team===o.team&&g.mode!=='ffa'&&g.mode!=='gg')||e.dep>1)continue;if(dist(d.x,d.y,e.x,e.y)<(e.r||14)+12&&Math.abs((e.z||0)+1-d.z)<2.2){hit=e;break}}
-   if(hit){d.hits++;d.last=hit;hurt(hit,40*(o.dmgM||1),o,'disc');g.fx.push({k:'boom',x:hit.x,y:hit.y,t:.18,rr:1.5});snd(520,.08,'square',.06,-200);if(o.isP){g.hitTxt={t:.6,txt:'DISC 40',z:'front'}}
+   if(hit){d.hits++;d.last=hit;d.lim=(d.lim||7)+1.5;hurt(hit,40*(o.dmgM||1),o,'disc');g.fx.push({k:'boom',x:hit.x,y:hit.y,t:.18,rr:1.5});snd(520,.08,'square',.06,-200);if(o.isP){g.hitTxt={t:.6,txt:'DISC 40',z:'front'}}
     if(d.hits>=3){d.m='ret'}else{let b=null,bd=800;for(const e of g.ps){if(e.dead>0||e===hit||e===o||(e.team===o.team&&g.mode!=='ffa'&&g.mode!=='gg'))continue;const dd=dist(d.x,d.y,e.x,e.y);if(dd<bd&&los(d.x,d.y,e.x,e.y)){bd=dd;b=e}}
      if(b){const dx=b.x-d.x,dy=b.y-d.y,dd=Math.hypot(dx,dy)||1;d.vx=dx/dd;d.vy=dy/dd;d.tr=0}else d.m='ret'}}}}}
 function knifeStep(g,dt){
