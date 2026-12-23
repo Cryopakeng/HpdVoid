@@ -1582,7 +1582,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v606';window.__BUILD=BUILD;
+const BUILD='v607';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -4421,7 +4421,8 @@ function laserUpd(pl,sn,kc){
  // end: follow the aim line until it hits a wall or the floor
  const y0=ey+Math.tan(pitch)*.56,tp=Math.tan(Math.max(-1.3,Math.min(1.3,pitch)));let d=30,hx=pl.x+cy*1500,hy=pl.y+sy*1500,hh=y0+tp*1500*K;
  for(d=24;d<1500;d+=6){const x=pl.x+cy*d,y=pl.y+sy*d,h=y0+tp*d*K;if(h<(G.M.nav?-9:0)||(h>WH+1.5&&!G.M.air)||solidAt(x,y,0,pl.z,h)){hx=x-cy*3;hy=y-sy*3;hh=h;break}}
- const E=new THREE.Vector3(hx*K,hh,hy*K),S0=new THREE.Vector3(sx,sy2,sz),D=E.clone().sub(S0),L=D.length();
+ const E=new THREE.Vector3(hx*K,hh,hy*K),S0=new THREE.Vector3(sx,sy2,sz);try{const mf=VM&&VM.userData.parts.mf;if(mf&&VM.visible!==false){CAM.updateMatrixWorld(true);VM.updateMatrixWorld(true);mf.getWorldPosition(S0)}}catch(e){}
+ const E2=E,D=E.clone().sub(S0),L=D.length();
  LZ.bm.position.copy(S0).addScaledVector(D,.5);LZ.bm.scale.set(1,Math.max(.01,L),1);LZ.bm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.normalize());
  LZ.dt.position.copy(E);LZ.gl.position.copy(E);LZ.gl.scale.setScalar(.8+.3*Math.sin(performance.now()/90))}
 function btnEditor(){
