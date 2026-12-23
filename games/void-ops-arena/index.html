@@ -1546,7 +1546,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v572';window.__BUILD=BUILD;
+const BUILD='v573';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -4210,6 +4210,7 @@ if(pl.w[pl.cur].k==='zstaff'&&pl.dead<=0&&!g.kc){const n=pl.souls|0,tb=zsPick();
  if(g.hjp>0){ctx.textAlign='center';ctx.fillStyle='#d28bff';ctx.font='bold 14px monospace';ctx.fillText('HIJACKING '+Math.round(g.hjp*100)+'%',W/2,H*.62)}
  if(g.ctrl){ctx.textAlign='center';ctx.fillStyle='#d28bff';ctx.font='bold 15px monospace';ctx.fillText('MIND CONTROL '+Math.ceil(g.ctrl.t)+'s - YOUR BODY IS EXPOSED',W/2,H*.12)}
  if(g.banner.t>0){ctx.textAlign='center';ctx.fillStyle='#ffd84d';ctx.font='bold 18px monospace';ctx.fillText(g.banner.txt,W/2,86)}
+ if(S.dn!==0&&!pl.plane&&g.mode!=='gg'){const P=DN.day+DN.night,u=g.t%P,nt=u>=DN.day,rem=Math.ceil(nt?P-u:DN.day-u),mm=Math.floor(rem/60),ss=String(rem%60).padStart(2,'0'),lb=(nt?'\u263E DAWN IN ':'\u2600 NIGHT IN ')+mm+':'+ss;ctx.textAlign='center';ctx.font='bold 12px monospace';const tw=ctx.measureText(lb).width+20;ctx.fillStyle=nt?'rgba(10,14,40,.75)':'rgba(30,40,70,.6)';ctx.fillRect(W/2-tw/2,50,tw,20);ctx.fillStyle=nt?'#9ab4ff':'#ffd84d';ctx.fillText(lb,W/2,64)}
  // name tags
  if(pl.dead<=0)for(const p of g.ps){if(p===pl||p.dead>0)continue;const en=p.team!==pl.team,vis=los(pl.x,pl.y,p.x,p.y);if(en&&!vis&&!UAV)continue;if(en&&!UAV&&(g.nt||0)>.5&&dist(pl.x,pl.y,p.x,p.y)>260)continue;const q=proj(p.x,p.y,2.25+p.z-.65*p.cr);if(q.z>=1||q.x<-40||q.x>W+40)continue;
   const d=dist(pl.x,pl.y,p.x,p.y)*K;ctx.textAlign='center';ctx.font='11px monospace';ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(q.x-20,q.y-14,40,5);ctx.fillStyle=en?'#ff4d6a':'#7dff9a';ctx.fillRect(q.x-19,q.y-13,38*p.hp/p.maxhp,3);ctx.fillStyle=en?'#ff6a80':'#6ab8ff';ctx.fillText(p.name+(d>15||!vis?' '+Math.round(d)+'m':''),q.x,q.y-18);
