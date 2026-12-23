@@ -622,7 +622,7 @@ else if(TAB==='squad'){h+=frSquadHTML()+squadHTML()+rkHTML();rkLoad()}
  return h}
 
 // ================= LEVEL CREATOR =================
-const LVSZ=[[1600,1100],[2400,1600],[3200,2200]],LVPAL=['spawn','stairs','block','plat','hp','am','chest','door','wall','win'],LVSK='vo_levels';
+const LVSZ=[[32000,22000],[48000,32000],[64000,44000]],LVPAL=['spawn','stairs','block','plat','hp','am','chest','door','wall','win'],LVSK='vo_levels';
 const LVT={
  spawn:{n:'Spawn Point',i:'🚩',w:30,d:30,h:.1,c:'#37e6ff'},
  stairs:{n:'Stairs',i:'🪜',w:120,d:100,h:2,c:'#9a86e8',s:1},
@@ -637,9 +637,9 @@ const LVT={
 let LVE=null,LVC=null,LVCB=0,LVP=null,LVPB=0,LVMSG='';
 function lvClean(L){const o={v:1,id:String(L&&L.id||('l'+Date.now().toString(36))).replace(/[^\w]/g,'').slice(0,16),name:String(L&&L.name||'My Level').replace(/[<>&"]/g,'').slice(0,24)||'My Level',fd:L&&L.fd===0?0:1,sz:Math.max(0,Math.min(2,(L&&L.sz)|0)),el:[]},SZ=LVSZ[o.sz];
  for(const e of(L&&Array.isArray(L.el)?L.el:[]).slice(0,400)){const T=e&&LVT[e.t];if(!T)continue;const n=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
-  o.el.push({t:e.t,x:n(e.x,0,SZ[0],SZ[0]/2),y:n(e.y,0,SZ[1],SZ[1]/2),w:T.s?n(e.w,8,800,T.w):T.w,d:T.s?n(e.d,8,800,T.d):T.d,h:T.s?n(e.h,.2,8,T.h):T.h,c:/^#[0-9a-fA-F]{6}$/.test(e.c)?e.c:T.c,rot:(e.rot|0)&3})}
+  o.el.push({t:e.t,x:n(e.x,0,SZ[0],SZ[0]/2),y:n(e.y,0,SZ[1],SZ[1]/2),w:T.s?n(e.w,8,1e6,T.w):T.w,d:T.s?n(e.d,8,1e6,T.d):T.d,h:T.s?n(e.h,.2,1e5,T.h):T.h,c:/^#[0-9a-fA-F]{6}$/.test(e.c)?e.c:T.c,rot:(e.rot|0)&3})}
  return o}
-function lvSteps(e){const n=Math.max(2,Math.ceil(e.h/.4)),o=[],x0=e.x-e.w/2,y0=e.y-e.d/2,r=e.rot&3;for(let i=0;i<n;i++){const j=r>=2?n-1-i:i,z=e.h*(i+1)/n;if(r%2===0)o.push([x0+j*e.w/n,y0,e.w/n,e.d,z]);else o.push([x0,y0+j*e.d/n,e.w,e.d/n,z])}return o}
+function lvSteps(e){const n=Math.min(60,Math.max(2,Math.ceil(e.h/.4))),o=[],x0=e.x-e.w/2,y0=e.y-e.d/2,r=e.rot&3;for(let i=0;i<n;i++){const j=r>=2?n-1-i:i,z=e.h*(i+1)/n;if(r%2===0)o.push([x0+j*e.w/n,y0,e.w/n,e.d,z]);else o.push([x0,y0+j*e.d/n,e.w,e.d/n,z])}return o}
 function lvToMap(L){L=lvClean(L);const SZ=LVSZ[L.sz],r=[],kdl=[],cu={sp:[],pk:[],ch:[],fd:L.fd,st:[]};
  for(const e of L.el){const x0=e.x-e.w/2,y0=e.y-e.d/2;
   if(e.t==='block'||e.t==='wall'||e.t==='plat'){const b=[x0,y0,e.w,e.d,0,e.h];b.col=e.c;if(e.t==='plat'){b.st=1;cu.st.push(b)}r.push(b)}
@@ -684,13 +684,13 @@ function lvOpen(L0){
   +'<div id="lvPn"></div><div id="lvSetM"><div></div></div><div id="lvGh"></div>'+(isTouch?'<div class="lvPad"><span></span><button data-k="f">&#9650;</button><span></span><button data-k="l">&#9664;</button><button data-k="u">&#8679;</button><button data-k="r">&#9654;</button><button data-k="d">&#8681;</button><button data-k="b">&#9660;</button><span></span></div>':'');
  document.body.appendChild(ov);{const bk=$('back');if(bk){bk.dataset.dp=bk.style.display;bk.style.display='none'}}
  const cv=ov.querySelector('#lvCv'),$$=id=>ov.querySelector('#'+id),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
- const sc=new THREE.Scene();sc.background=new THREE.Color(0x1b1040);sc.fog=new THREE.Fog(0x1b1040,90,320);sc.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.85);dl.position.set(40,80,30);sc.add(dl);
- const cam=new THREE.PerspectiveCamera(65,1,.1,600);cam.rotation.order='YXZ';let yaw=0,pit=-.55;const SZ=()=>LVSZ[L.sz];
+ const sc=new THREE.Scene();sc.background=new THREE.Color(0x1b1040);sc.fog=new THREE.Fog(0x1b1040,400,6000);sc.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.85);dl.position.set(40,80,30);sc.add(dl);
+ const cam=new THREE.PerspectiveCamera(65,1,.1,60000);cam.rotation.order='YXZ';let yaw=0,pit=-.55;const SZ=()=>LVSZ[L.sz];
  const gr=new THREE.Group(),els=new THREE.Group();sc.add(gr,els);
  function ground(){while(gr.children.length)gr.remove(gr.children[0]);const[w,h]=SZ(),p=new THREE.Mesh(new THREE.PlaneGeometry(w*K,h*K),new THREE.MeshLambertMaterial({color:0x2e2268}));p.rotation.x=-Math.PI/2;p.position.set(w*K/2,0,h*K/2);gr.add(p);
-  const pts=[];for(let x=0;x<=w;x+=100)pts.push(x*K,.02,0,x*K,.02,h*K);for(let y=0;y<=h;y+=100)pts.push(0,.02,y*K,w*K,.02,y*K);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));gr.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x5a46b0})));
+  const pts=[];for(let x=0;x<=w;x+=200)pts.push(x*K,.02,0,x*K,.02,h*K);for(let y=0;y<=h;y+=200)pts.push(0,.02,y*K,w*K,.02,y*K);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));gr.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x5a46b0})));
   const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w*K,6,h*K)),new THREE.LineBasicMaterial({color:0xb36bff}));e.position.set(w*K/2,3,h*K/2);gr.add(e)}
- ground();cam.position.set(SZ()[0]*K/2,22,SZ()[1]*K*.95);
+ ground();cam.position.set(SZ()[0]*K/2,22,SZ()[1]*K/2+25);
  const mm=new Map();
  function mesh(e){const T=LVT[e.t],g=new THREE.Group(),mt=new THREE.MeshLambertMaterial({color:new THREE.Color(e.c||T.c)}),bx=(w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m||mt);q.position.set(x,y,z);g.add(q);return q},w=e.w*K,d=e.d*K;
   if(e.t==='block'||e.t==='wall'||e.t==='plat')bx(w,e.h,d,0,e.h/2,0);
@@ -722,7 +722,7 @@ function lvOpen(L0){
  function add(t,p){const T=LVT[t],e={t,x:p.x,y:p.y,w:T.w,d:T.d,h:T.h,c:T.c,rot:0};fit(e);L.el.push(e);mk(e);select(e);changed()}
  function select(e){sel=e;hl();pn()}
  function pn(){const P=$$('lvPn');if(!sel){P.style.display='none';return}const T=LVT[sel.t];P.style.display='block';
-  P.innerHTML='<b style="letter-spacing:2px;color:#ffd84d">'+T.n.toUpperCase()+'</b>'+(T.s?'<div class="r"><span>Color</span><input type="color" id="lvC" value="'+sel.c+'"></div><div class="r"><span>Width</span><input type="range" id="lvW" min="10" max="600" step="10" value="'+sel.w+'"><i>'+sel.w+'</i></div><div class="r"><span>Length</span><input type="range" id="lvD" min="10" max="600" step="10" value="'+sel.d+'"><i>'+sel.d+'</i></div><div class="r"><span>Height</span><input type="range" id="lvH" min="0.2" max="8" step="0.1" value="'+sel.h+'"><i>'+sel.h.toFixed(1)+'</i></div>':'')
+  P.innerHTML='<b style="letter-spacing:2px;color:#ffd84d">'+T.n.toUpperCase()+'</b>'+(T.s?'<div class="r"><span>Color</span><input type="color" id="lvC" value="'+sel.c+'"></div><div class="r"><span>Width</span><input type="range" id="lvW" min="10" max="'+Math.max(600,sel.w*2)+'" step="10" value="'+sel.w+'"><i>'+sel.w+'</i></div><div class="r"><span>Length</span><input type="range" id="lvD" min="10" max="'+Math.max(600,sel.d*2)+'" step="10" value="'+sel.d+'"><i>'+sel.d+'</i></div><div class="r"><span>Height</span><input type="range" id="lvH" min="0.2" max="'+Math.max(8,sel.h*2)+'" step="0.1" value="'+sel.h+'"><i>'+sel.h.toFixed(1)+'</i></div>':'')
    +'<div class="mv" style="grid-template-columns:1fr 1fr"><button data-m="gm" style="'+(gmode==='move'?'background:#1c7a3a':'')+'">MOVE</button>'+(T.s?'<button data-m="gs" style="'+(gmode==='scale'?'background:#1c7a3a':'')+'">SCALE</button>':'')+'</div><div class="mv"><button data-m="l">&larr;</button><button data-m="r">&rarr;</button><button data-m="u">&uarr;</button><button data-m="d">&darr;</button></div><div class="mv" style="grid-template-columns:repeat(3,1fr)">'+(sel.t==='spawn'||!T.s&&sel.t!=='stairs'?'':'<button data-m="rot">ROTATE</button>')+'<button data-m="dup">COPY</button><button data-m="del" style="background:#7a1c2c">DELETE</button></div><button data-m="x" style="width:100%">DONE</button>'}
  $$('lvPn').addEventListener('input',e=>{if(!sel)return;const id=e.target.id,val=e.target.value;if(id==='lvC')sel.c=val;else if(id==='lvW')sel.w=+val;else if(id==='lvD')sel.d=+val;else if(id==='lvH')sel.h=+val;else return;const i=e.target.nextElementSibling;if(i&&i.tagName==='I')i.textContent=id==='lvH'?(+val).toFixed(1):val;mk(sel);changed()});
  $$('lvPn').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||!sel)return;const m=b.dataset.m;
@@ -737,9 +737,9 @@ function lvOpen(L0){
  let drag=null,look=null,pdrag=null,gdrag=null;const gh=$$('lvGh');
  cv.addEventListener('contextmenu',e=>e.preventDefault());
  cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture&&cv.setPointerCapture(ev.pointerId);const gh0=ev.button===2?null:gHit(ev);if(gh0){const g=gnd(ev);gdrag={h:gh0,g,x:sel.x,y:sel.y,w:sel.w,d:sel.d,hh:sel.h,sy:ev.clientY};return}const e=ev.button===2?null:pick(ev);if(e){select(e);const g=gnd(ev);drag=g?{e,ox:e.x-g.x,oy:e.y-g.y}:null}else{if(ev.button!==2&&sel)select(null);look={x:ev.clientX,y:ev.clientY}}});
- cv.addEventListener('pointermove',ev=>{if(gdrag){const D=gdrag,h=D.h,e=sel;if(h.ax==='h'){e.h=cl(Math.round((D.hh-(ev.clientY-D.sy)*.03)*10)/10,.2,8)}else{const g=gnd(ev);if(g&&D.g){const dv=h.ax==='x'?g.x-D.g.x:g.y-D.g.y;if(gmode==='move'){if(h.ax==='x')e.x=D.x+dv;else e.y=D.y+dv;fit(e)}else{const k=h.ax==='x'?'w':'d',v0=D[k],nv=cl(sn(v0+h.sg*dv),10,800),c0=h.ax==='x'?D.x:D.y,nc=c0+h.sg*(nv-v0)/2;e[k]=nv;if(h.ax==='x')e.x=nc;else e.y=nc}}}mk(e);changed()}else if(drag){const g=gnd(ev);if(g){drag.e.x=g.x+drag.ox;drag.e.y=g.y+drag.oy;fit(drag.e);mk(drag.e);changed()}}else if(look){yaw-=(ev.clientX-look.x)*.005;pit=cl(pit-(ev.clientY-look.y)*.005,-1.5,1.5);look.x=ev.clientX;look.y=ev.clientY}});
+ cv.addEventListener('pointermove',ev=>{if(gdrag){const D=gdrag,h=D.h,e=sel;if(h.ax==='h'){e.h=cl(Math.round((D.hh-(ev.clientY-D.sy)*.03*Math.max(1,D.hh/8))*10)/10,.2,1e5)}else{const g=gnd(ev);if(g&&D.g){const dv=h.ax==='x'?g.x-D.g.x:g.y-D.g.y;if(gmode==='move'){if(h.ax==='x')e.x=D.x+dv;else e.y=D.y+dv;fit(e)}else{const k=h.ax==='x'?'w':'d',v0=D[k],nv=cl(sn(v0+h.sg*dv),10,1e6),c0=h.ax==='x'?D.x:D.y,nc=c0+h.sg*(nv-v0)/2;e[k]=nv;if(h.ax==='x')e.x=nc;else e.y=nc}}}mk(e);changed()}else if(drag){const g=gnd(ev);if(g){drag.e.x=g.x+drag.ox;drag.e.y=g.y+drag.oy;fit(drag.e);mk(drag.e);changed()}}else if(look){yaw-=(ev.clientX-look.x)*.005;pit=cl(pit-(ev.clientY-look.y)*.005,-1.5,1.5);look.x=ev.clientX;look.y=ev.clientY}});
  const up=()=>{if(gdrag){gdrag=null;pn()}drag=null;look=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
- cv.addEventListener('wheel',ev=>{ev.preventDefault();const f=ev.deltaY<0?3:-3;cam.position.x+=-Math.sin(yaw)*Math.cos(pit)*f;cam.position.y+=Math.sin(pit)*f;cam.position.z+=-Math.cos(yaw)*Math.cos(pit)*f},{passive:false});
+ cv.addEventListener('wheel',ev=>{ev.preventDefault();const f=(ev.deltaY<0?3:-3)*Math.max(1,cam.position.y/14);cam.position.x+=-Math.sin(yaw)*Math.cos(pit)*f;cam.position.y+=Math.sin(pit)*f;cam.position.z+=-Math.cos(yaw)*Math.cos(pit)*f},{passive:false});
  // palette: drag onto the baseplate (or just tap to drop at screen centre)
  ov.querySelector('#lvBar').addEventListener('pointerdown',ev=>{const it=ev.target.closest('.lvI[data-t]');if(!it)return;ev.preventDefault();pdrag={t:it.dataset.t,x:ev.clientX,y:ev.clientY,mv:0};gh.textContent=LVT[pdrag.t].i+' '+LVT[pdrag.t].n;gh.style.left=ev.clientX+12+'px';gh.style.top=ev.clientY-30+'px'});
  const wm=ev=>{if(!pdrag)return;if(Math.abs(ev.clientX-pdrag.x)+Math.abs(ev.clientY-pdrag.y)>8)pdrag.mv=1;if(pdrag.mv){gh.style.display='block';gh.style.left=ev.clientX+12+'px';gh.style.top=ev.clientY-30+'px'}};
@@ -762,9 +762,9 @@ function lvOpen(L0){
  $$('lvX').addEventListener('click',()=>{dirty=1;save();lvClose()});$$('lvSv').addEventListener('click',()=>{dirty=1;save();lvToast('Level saved')});$$('lvTp').addEventListener('click',()=>{dirty=1;save();lvPlay(L)});
  let raf=0,last=performance.now();
  function loop(now){raf=requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-  const sp=((ks.ShiftLeft||ks.ShiftRight)?34:14)*dt,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);let mx=0,mz=0,my=0;
+  const sp=((ks.ShiftLeft||ks.ShiftRight)?34:14)*Math.max(1,cam.position.y/14)*dt,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);let mx=0,mz=0,my=0;
   if(ks.KeyW||ks.ArrowUp||pad.f){mx+=fx;mz+=fz}if(ks.KeyS||ks.ArrowDown||pad.b){mx-=fx;mz-=fz}if(ks.KeyD||ks.ArrowRight||pad.r){mx+=rx;mz+=rz}if(ks.KeyA||ks.ArrowLeft||pad.l){mx-=rx;mz-=rz}if(ks.KeyE||ks.Space||pad.u)my+=1;if(ks.KeyQ||pad.d)my-=1;
-  cam.position.x+=mx*sp;cam.position.z+=mz*sp;cam.position.y=cl(cam.position.y+my*sp,1.5,120);cam.rotation.set(pit,yaw,0);if(hlp)hlp.update();if(gz){const d=cam.position.distanceTo(gz.position),k=cl(d/22,.6,3);gz.children.forEach(c=>{if(c.userData.h)c.scale.setScalar(k)})}R.render(sc,cam)}
+  cam.position.x+=mx*sp;cam.position.z+=mz*sp;cam.position.y=cl(cam.position.y+my*sp,1.5,5000);cam.rotation.set(pit,yaw,0);if(hlp)hlp.update();if(gz){const d=cam.position.distanceTo(gz.position),k=cl(d/22,.6,3);gz.children.forEach(c=>{if(c.userData.h)c.scale.setScalar(k)})}R.render(sc,cam)}
  raf=requestAnimationFrame(loop);
  LVE={stop(){cancelAnimationFrame(raf);clearTimeout(ov._s);dirty=1;save();window.removeEventListener('keydown',kd,true);window.removeEventListener('keyup',ku,true);window.removeEventListener('pointermove',wm);window.removeEventListener('pointerup',wu);R.dispose();try{R.forceContextLoss()}catch(e){}ov.remove();{const bk=$('back');if(bk)bk.style.display=bk.dataset.dp||''}},L,cam,add,select,mm,get sel(){return sel}}}
 
@@ -1484,7 +1484,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v557';window.__BUILD=BUILD;
+const BUILD='v558';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
