@@ -408,7 +408,7 @@ const SKINS=[
 const CALL=['RAVEN','VIPER','GHOST','NOVA','TALON','REAPER','COBRA','ECHO','FALCON','HAVOC','JINX','KODIAK','LYNX','MAVERICK','ORBIT','PHANTOM','QUASAR','ROGUE','SABER','TITAN','UMBRA','VEGA','WRAITH','ZENITH'];
 
 /* ---------- save ---------- */
-function defSave(){return{dbl:{xp:0,cr:0},name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,ek:0,sk:0,bd:-1,wc:{},wk:{},gc:{},ev:{},cores:{},packs:{},sp:{},spq:[],fr:{on:0},
+function defSave(){return{dbl:{xp:0,cr:0},name:'OPERATOR',cr:1500,own:{smg:1,rifle:1,pistol:1},skin:Object.assign({},SKINS[0]),st:{k:0,d:0,w:0,m:0},xp:0,ms:{},camp:{},tl:{},tut:0,inf:0,ek:0,sk:0,skl:{},skq:{},skon:{},bd:-1,wc:{},wk:{},gc:{},ev:{},cores:{},packs:{},sp:{},spq:[],fr:{on:0},
  cfg:{op:0,pri:'rifle',sec:'pistol',mel:'knife',gt:'frag',perk:0,mode:'tdm',map:0,dif:1,tgt:1},
  keys:{fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'ShiftLeft',reload:'KeyR',gren:'KeyG',swap:'KeyQ',s1:'Digit1',s2:'Digit2',s3:'Digit3',surge:'KeyC',use:'KeyE',ks:'KeyF',pause:'KeyP',p1:'Digit1',p2:'Digit2',p3:'Digit3'},
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,shd:('ontouchstart' in window)?0:1,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
@@ -1582,7 +1582,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v604';window.__BUILD=BUILD;
+const BUILD='v605';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
