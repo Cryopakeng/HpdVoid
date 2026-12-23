@@ -1336,7 +1336,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v550';window.__BUILD=BUILD;
+const BUILD='v551';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -2971,8 +2971,8 @@ function rig(o){
   const gm=M(o.goggles||'#a64ca6'),gs=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.045,20,1,true,Math.PI/2-1.15,2.3),gm);gs.scale.set(.193,1,.145);gs.position.set(0,.36,0);gs.material=new THREE.MeshLambertMaterial({color:new THREE.Color(o.goggles||'#a64ca6'),side:THREE.DoubleSide});head.add(gs);   // goggle strap
   const gl=new THREE.Mesh(bx(.05,.05,.19),new THREE.MeshBasicMaterial({color:0x3a1a55,transparent:true,opacity:.55}));gl.position.set(.172,.362,0);head.add(gl);GOG.push(gs,gl);
   const hc=M(o.maskc||o.helm||'#1b1b26'),rg2=new THREE.Mesh(bx(.04,.025,.24),hc);rg2.position.set(0,.465,0);head.add(rg2);
-  for(const e of [-1,1]){const ec=new THREE.Mesh(cy(.045,.045,.03,10),M('#15151d'));ec.rotation.x=Math.PI/2;ec.position.set(0,.27,e*.195);head.add(ec);const rl=new THREE.Mesh(bx(.2,.02,.01),M('#2a2a35'));rl.position.set(0,.35,e*.15);head.add(rl)}
-  const mc=new THREE.Mesh(cy(.004,.004,.12,5),M('#101014'));mc.rotation.z=1.2;mc.position.set(.1,.2,.16);head.add(mc)}   // goggle lens
+  for(const e of [-1,1]){const rl=new THREE.Mesh(bx(.2,.02,.01),M('#2a2a35'));rl.position.set(0,.35,e*.15);head.add(rl)}
+  }   // goggle lens
  const arms=[];
  for(const s of [-1,1]){
   const up=new THREE.Group();up.rotation.order='YZX';up.position.set(0,.56,s*.32);
