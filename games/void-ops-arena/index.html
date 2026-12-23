@@ -939,10 +939,10 @@ const SKILLS=[
 const jetMax=()=>3;
 function skInit(){if(!SV.skl)SV.skl={};if(!SV.skq)SV.skq={};if(!SV.skon)SV.skon={}}
 function skOn(id){return !!(SV.skl&&SV.skl[id])&&!(SV.skon&&SV.skon[id]===false)}
-function skEv(e,n){try{skInit();if(!SKILLS.some(q=>q.e===e))return;if(e==='jet'&&rankOf(SV.xp).L<27)return;SV.skq[e]=(SV.skq[e]||0)+(n&&e!=='streak'?1:1);for(const q of SKILLS)if(q.e===e&&!SV.skl[q.id]&&(!q.rk||rankOf(SV.xp).L>=q.rk)&&SV.skq[e]>=q.n2){SV.skl[q.id]=1;save();quitToast('SKILL UNLOCKED',q.n)}}catch(x){}}
-function skillsHTML(){skInit();let h='<div class="h2">SKILLS</div><div class="help">Finish quests to unlock skills. An unlocked skill works in every match until you turn it off.</div><div class="grid">';
- for(const q of SKILLS){const u=!!SV.skl[q.id],rkLock=q.rk&&rankOf(SV.xp).L<q.rk,pg=rkLock?0:Math.min(q.n2,SV.skq[q.e]||0),on=skOn(q.id);
-  h+='<div class="card'+(u?(on?' on':''):' lock')+'" style="min-height:170px"><div style="font-size:34px">'+q.ic+'</div><b>'+q.n+'</b><i>'+q.d+'</i><div class="st">QUEST: '+q.qt+'</div><div style="height:8px;background:#1a1030;border-radius:4px;margin:6px 0;overflow:hidden"><div style="height:100%;width:'+Math.round(100*pg/q.n2)+'%;background:'+(u?'#7dff9a':'#37e6ff')+'"></div></div><div class="st">'+(u?'UNLOCKED':rkLock?'LOCKED: REACH GENERALE I FIRST':pg+' / '+q.n2)+'</div>'+(u?'<button class="sm" data-a="skt" data-v="'+q.id+'">'+(on?'TURN OFF':'TURN ON')+'</button>':'')+'</div>'}
+function skEv(e,n){try{skInit();if(!SKILLS.some(q=>q.e===e))return;SV.skq[e]=(SV.skq[e]||0)+(n&&e!=='streak'?1:1);if(e==='jet')save();for(const q of SKILLS)if(q.e===e&&!SV.skl[q.id]&&(!q.rk||rankOf(SV.xp).L>=q.rk)&&SV.skq[e]>=q.n2){SV.skl[q.id]=1;save();quitToast('SKILL UNLOCKED',q.n)}}catch(x){}}
+function skillsHTML(){skInit();for(const q of SKILLS)if(q.rk&&!SV.skl[q.id]&&rankOf(SV.xp).L>=q.rk&&(SV.skq[q.e]||0)>=q.n2)SV.skl[q.id]=1;let h='<div class="h2">SKILLS</div><div class="help">Finish quests to unlock skills. An unlocked skill works in every match until you turn it off.</div><div class="grid">';
+ for(const q of SKILLS){const u=!!SV.skl[q.id],rkLock=q.rk&&rankOf(SV.xp).L<q.rk,pg=Math.min(q.n2,SV.skq[q.e]||0),on=skOn(q.id);
+  h+='<div class="card'+(u?(on?' on':''):' lock')+'" style="min-height:170px"><div style="font-size:34px">'+q.ic+'</div><b>'+q.n+'</b><i>'+q.d+'</i><div class="st">QUEST: '+q.qt+'</div><div style="height:8px;background:#1a1030;border-radius:4px;margin:6px 0;overflow:hidden"><div style="height:100%;width:'+Math.round(100*pg/q.n2)+'%;background:'+(u?'#7dff9a':'#37e6ff')+'"></div></div><div class="st">'+(u?'UNLOCKED':(rkLock?'REACH GENERALE I TO FINISH · ':(u?'':'QUEST ACTIVE · '))+pg+' / '+q.n2)+'</div>'+(u?'<button class="sm" data-a="skt" data-v="'+q.id+'">'+(on?'TURN OFF':'TURN ON')+'</button>':'')+'</div>'}
  return h+'</div>'}
 function missHTML(){const M=msGet(),done=M.l.filter(q=>q.c).length;
  let h='<div class="h2">DAILY MISSIONS</div><div class="help">3 new missions every day. Progress counts in every mode, offline and online. Claim each reward when it is complete, and claim all three for a +500 credit and +100 XP bonus.</div><div class="grid">';
@@ -1638,7 +1638,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v624';window.__BUILD=BUILD;
+const BUILD='v625';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
