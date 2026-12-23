@@ -86,6 +86,14 @@ function badComment(text) {
   return null;
 }
 
+/* ---- Void Ops level creator: players send levels in for a tryout, the owner accepts or declines ---- */
+let LV_READY = false;
+async function ensureLevels(env) {
+  if (LV_READY) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS levels (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, username TEXT NOT NULL, name TEXT NOT NULL, data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created INTEGER NOT NULL)").run();
+  LV_READY = true;
+}
+
 /* ---- bug reports, player reports and the watch system ---- */
 let WATCH_READY = false;
 async function ensureWatch(env) {
@@ -277,6 +285,34 @@ export default {
     }
 
     // ---- bug reports, player reports, the watch list ----
+    if (u.pathname === '/levels' && req.method === 'GET') {   // accepted community levels
+      await ensureLevels(env);
+      const rs = await env.DB.prepare("SELECT id, username, name, data FROM levels WHERE status = 'accepted' ORDER BY id DESC LIMIT 40").all();
+      const items = [];
+      for (const x of rs.results) { let d = null; try { d = JSON.parse(x.data); } catch (e) {} if (d) items.push({ id: x.id, user: x.username, name: x.name, data: d }); }
+      return json({ items });
+    }
+    if (u.pathname === '/levels' && req.method === 'POST') {  // a player sends a level in for a tryout
+      const t = await readToken(env, req);
+      if (!t) return json({ error: 'Sign in first.' }, 401);
+      await ensureLevels(env);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const name = String(b.name || '').replace(/[\u0000-\u001f<>&"]/g, '').trim().slice(0, 24);
+      const raw = String(b.data || '');
+      if (!name) return json({ error: 'Give your level a name first.' }, 400);
+      if (raw.length > 90000) return json({ error: 'That level is too big.' }, 400);
+      let d; try { d = JSON.parse(raw); } catch (e) { return json({ error: 'Bad level data.' }, 400); }
+      if (!d || !Array.isArray(d.el) || d.el.length > 400 || d.el.length < 1) return json({ error: 'Bad level data.' }, 400);
+      { const bad = badComment(name); if (bad) return json({ error: 'Please pick a different level name.' }, 400); }
+      if (await tooMany(env, 'lv:' + t.id, 6, 36e5)) return json({ error: 'You sent a few levels already. Try again later.' }, 429);
+      const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM levels WHERE user_id = ? AND status = 'pending'").bind(t.id).first();
+      if (open.n >= 3) return json({ error: 'You already have 3 levels waiting. Wait for the owner to review them.' }, 400);
+      await note(env, 'lv:' + t.id);
+      d.name = name;
+      await env.DB.prepare('INSERT INTO levels (user_id, username, name, data, status, created) VALUES (?, ?, ?, ?, ?, ?)').bind(t.id, t.name, name, JSON.stringify(d), 'pending', Date.now()).run();
+      await env.DB.prepare("DELETE FROM levels WHERE status = 'declined'").run();
+      return json({ ok: true });
+    }
     if (u.pathname === '/bug' && req.method === 'POST') {
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
       if (b.website) return json({ ok: true });
@@ -994,6 +1030,21 @@ export default {
       const t = await readToken(env, req);
       const me = await rankOf(env, t);
       if (!me) return json({ error: 'Admins only.' }, 403);
+      if (u.pathname === '/admin/levels' && req.method === 'GET') {
+        if (me !== 'owner') return json({ error: 'Only the owner can review levels.' }, 403);
+        await ensureLevels(env);
+        const rs = await env.DB.prepare("SELECT id, username, name, data FROM levels WHERE status = 'pending' ORDER BY id ASC LIMIT 30").all();
+        const items = [];
+        for (const x of rs.results) { let d = null; try { d = JSON.parse(x.data); } catch (e) {} if (d) items.push({ id: x.id, user: x.username, name: x.name, data: d }); }
+        return json({ items });
+      }
+      if (u.pathname === '/admin/levels/review' && req.method === 'POST') {
+        if (me !== 'owner') return json({ error: 'Only the owner can review levels.' }, 403);
+        await ensureLevels(env);
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        await env.DB.prepare('UPDATE levels SET status = ? WHERE id = ? AND status = ?').bind(b.ok ? 'accepted' : 'declined', Number(b.id), 'pending').run();
+        return json({ ok: true });
+      }
       if (u.pathname === '/admin/disguise') { // owner only: move one player to a secret server and join it under a fake bot name
         if (me !== 'owner') return json({ error: 'Only the owner can use this.' }, 403);
         await ensureWatch(env);
