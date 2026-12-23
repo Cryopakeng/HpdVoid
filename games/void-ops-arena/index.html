@@ -605,7 +605,7 @@ function setRows(){
  kbRows='<div class="h2" style="margin-top:18px">KEY BINDINGS</div>'+KBL.map(x=>'<div class="srow"><span>'+x[1]+'</span><button class="sm" data-kb="'+x[0]+'" style="min-width:110px">'+(rebind===x[0]?'PRESS A KEY…':kn(x[0]))+'</button></div>').join('')+'<div style="margin-top:8px"><button class="sm" data-kbreset="1">RESET KEYS TO DEFAULT</button> <span style="opacity:.6;font-size:11px">Mouse: click fire · right-click aim · middle or wheel switch</span></div>';
  return r('Choose loadout in match (offline)',ck('cim'))+r('Syringe kill animation',ck('syk'))+r('Music volume',rg('mus',0,100,1))+r('Day / night cycle (night after 24 min)',ck('dn'))+r('Mouse sensitivity',rg('sens',.3,2.5,.05))+r('Controller sensitivity (gamepad)',rg('psens',.4,2.5,.05))+r('Field of view',rg('fov',60,105,1))+r('Volume',rg('vol',0,100,1))+r('Render scale %',rg('scale',50,100,5))+r('Shadows (uses more power)',ck('shd'))
   +r('Shaders','<select data-k="shd"><option value="0"'+(SHD()==0?' selected':'')+'>Off</option><option value="1"'+(SHD()==1?' selected':'')+'>Standard (colour grade, vignette, grain)</option><option value="2"'+(SHD()==2?' selected':'')+'>Cinematic (adds bloom + lens fringe)</option></select>')+r('Invert look Y',ck('invy'))+r('Head bob and weapon sway',ck('bob'))+r('Blood physics',ck('blood'))+r('Killcam (kill footage)',ck('kcam'))+r('Choose laptop action for ally bots',ck('allyLap'))+r('Auto slide (crouch key slides instantly)',ck('aslide'))+r('Auto aim hit (aiming alone does the aim + shoot special: zombie staff summons, syringes heal, knife heavy stab)',ck('aah'))+r('Hit markers',ck('hm'))+r('Damage flash',ck('dmg'))+r('Show FPS',ck('fps'))
-  +r('Crosshair colour','<input type="color" data-k="xh" value="'+S.xh+'">')
+  +r('Crosshair colour','<input type="color" data-k="xh" value="'+S.xh+'">')+r('Custom crosshair '+(S.xcu&&S.xcu.on?'(on)':'(off)'),'<button class="sm" data-a="xedit">EDIT CROSSHAIR</button>')
   +r('Touch controls (detected: '+(autoMobile()?'mobile device':'computer')+')','<select data-k="tmode"><option value="0"'+(S.tmode==0?' selected':'')+'>Automatic</option><option value="1"'+(S.tmode==1?' selected':'')+'>Always on</option><option value="2"'+(S.tmode==2?' selected':'')+'>Off (keyboard and mouse)</option></select>')
   +r('Crosshair style','<select data-k="xs"><option value="0"'+(S.xs==0?' selected':'')+'>Cross</option><option value="1"'+(S.xs==1?' selected':'')+'>Dot</option><option value="2"'+(S.xs==2?' selected':'')+'>Circle</option></select>')+(isTouch?r('Touch look sensitivity',rg('tsens',.4,2.5,.05))+r('Auto shoot (fires by itself when your crosshair is on an enemy, never on teammates, any weapon)',ck('tauto'))+r('Aim assist when firing',ck('taa'))+r('Vibrate when hit',ck('thap'))+mobRows:kbRows+(SV.packs.autoshoot?r('Auto shoot (unlocked item: fires by itself when your crosshair is on an enemy, never on teammates, any weapon)',ck('tauto')):''))}
 function paneHTML(){
@@ -1553,7 +1553,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v591';window.__BUILD=BUILD;
+const BUILD='v592';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -1698,6 +1698,7 @@ function act1(a,v){
  if(a.slice(0,3)==='adm'&&ADM.on){admAct(a,v);return}
  if(a==='tut'){startTut();return}
  if(a==='chbtn'){btnEditor();return}
+ if(a==='xedit'){xhEditor();return}
  if(a==='chreset'){SV.tl={};save();refreshSet();return}
  if(a==='campgo'){startCamp(+v);return}
  if(a==='msclaim'){msClaim(+v);return}
@@ -4264,6 +4265,7 @@ if(pl.w[pl.cur].k==='zstaff'&&pl.dead<=0&&!g.kc){const n=pl.souls|0,tb=zsPick();
  // crosshair / scope
  const ads=mouse.right&&pl.dead<=0,sn=WPN[pl.w[pl.cur].k].len>=1.5,cx=W/2,cy=H/2;
  if(ads&&sn&&CAM.fov<30){ctx.fillStyle='#000';const R=Math.min(W,H)*.42;ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(cx,cy,R,0,TAU,true);ctx.fill('evenodd');ctx.strokeStyle='#000';ctx.beginPath();ctx.moveTo(cx-R,cy);ctx.lineTo(cx+R,cy);ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);ctx.stroke()}
+ else if(pl.dead<=0&&S.xcu&&S.xcu.on){drawXc(ctx,cx,cy,S.xcu,g.hm>0?'#ff4d4d':xc,(ads?.75:1)+(pl.mvx||pl.mvy?.1:0)+g.kick*.4)}
  else if(pl.dead<=0&&S2.melee){ctx.fillStyle=g.hm>0?'#ff4d4d':xc;ctx.beginPath();ctx.arc(cx,cy,3,0,TAU);ctx.fill()}
  else if(pl.dead<=0){ctx.strokeStyle=g.hm>0?'#ff4d4d':xc;ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5;const gp=ads?4:10+(pl.mvx||pl.mvy?5:0)+g.kick*8;
   if(S.xs==1){ctx.beginPath();ctx.arc(cx,cy,2.5,0,TAU);ctx.fill()}else if(S.xs==2){ctx.beginPath();ctx.arc(cx,cy,gp+2,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(cx,cy,1.5,0,TAU);ctx.fill()}
@@ -4316,6 +4318,37 @@ for(const b of tbtn)if(['AIM','RLD','SWAP','KS','CROUCH','SURGE','1','2','3','JU
 const tlOf=b=>SV.tl[b.l]||{x:0,y:0,s:1};
 const stkR=()=>50*((SV.tl.STICK&&SV.tl.STICK.s)||1);
 for(const b of tbtn){const x0=b.x,y0=b.y,r0=b.r||24;b.x=()=>x0()+(tlOf(b).x||0)*W;b.y=()=>y0()+(tlOf(b).y||0)*H;Object.defineProperty(b,'r',{get:()=>r0*(tlOf(b).s||1)})}
+const XC=()=>S.xcu||(S.xcu={on:0,L:[[-18,0,-6,0],[6,0,18,0],[0,-18,0,-6],[0,6,0,18]],D:[],sc:1,ox:0,oy:0,w:2,dr:2});
+function drawXc(c,cx,cy,X,col,k){const u=.6*(X.sc||1)*(k||1);c.save();c.translate(cx+(X.ox||0)*.6*(X.sc||1),cy+(X.oy||0)*.6*(X.sc||1));c.strokeStyle=col;c.fillStyle=col;c.lineWidth=X.w||2;c.lineCap='round';c.beginPath();for(const l of X.L){c.moveTo(l[0]*u,l[1]*u);c.lineTo(l[2]*u,l[3]*u)}c.stroke();for(const d of X.D){c.beginPath();c.arc(d[0]*u,d[1]*u,Math.max(.8,d[2]*u),0,TAU);c.fill()}c.restore()}
+function xhEditor(){
+ try{document.exitPointerLock()}catch(e){}
+ const X=XC(),o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:95;background:#05020f;font-family:monospace;color:#e8f0ff;display:flex;gap:18px;padding:14px;overflow:auto;flex-wrap:wrap;justify-content:center;align-content:flex-start;user-select:none';
+ const sl=(id,l,mn,mx,st,v)=>'<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:92px;font-size:12px">'+l+'</span><input type="range" id="'+id+'" min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+v+'" style="flex:1"><b id="'+id+'v" style="width:40px;text-align:right;font-size:12px">'+v+'</b></div>';
+ o.innerHTML='<div style="width:min(420px,94vw)"><div class="h2" style="margin:0 0 6px">DRAW CROSSHAIR</div><div style="font-size:11px;opacity:.7;margin-bottom:6px">LINE: drag on the grid. DOT: click. ERASE: click a line or dot.</div><canvas id="xgrid" width="400" height="400" style="position:static;display:block;width:100%;height:auto;max-width:none;background:#0b0618;border:1px solid #3a2a6b;border-radius:8px;touch-action:none;cursor:crosshair"></canvas><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="sm" data-t="L">LINE</button><button class="sm" data-t="D">DOT</button><button class="sm" data-t="E">ERASE</button><button class="sm" id="xund">UNDO</button><button class="sm" id="xclr">CLEAR</button><button class="sm" id="xdef">DEFAULT CROSS</button></div></div>'
+ +'<div style="width:min(420px,94vw)"><div class="h2" style="margin:0 0 6px">SIZE AND POSITION</div>'+sl('xsc','Scale',.3,4,.05,X.sc)+sl('xox','Move X',-40,40,1,X.ox)+sl('xoy','Move Y',-40,40,1,X.oy)+sl('xw','Line width',1,6,.5,X.w)+sl('xdr','Dot size',1,8,.5,X.dr||2)
+ +'<label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:13px"><input type="checkbox" id="xon"> Use this crosshair in matches</label>'
+ +'<div class="h2" style="margin:10px 0 6px">TEST</div><canvas id="xtest" width="420" height="260" style="position:static;display:block;width:100%;height:auto;max-width:none;background:linear-gradient(#25356b,#3b2c5c 55%,#1a1530 55%);border:1px solid #3a2a6b;border-radius:8px;cursor:none"></canvas><div style="font-size:11px;opacity:.7;margin-top:4px">Move the mouse over the box and click to fire. Shoot the moving targets.</div>'
+ +'<div style="display:flex;gap:8px;margin-top:12px"><button class="go" id="xdone">SAVE AND CLOSE</button></div></div>';
+ document.body.appendChild(o);
+ const g=o.querySelector('#xgrid'),gc=g.getContext('2d'),tc=o.querySelector('#xtest'),tx=tc.getContext('2d');let tool='L',drag=null,mx=210,my=130,kick=0,sc0=[],hit=0,score=0,tg=[{x:80,y:150,vx:70,r:14},{x:300,y:130,vx:-50,r:10}];
+ const toU=ev=>{const b=g.getBoundingClientRect();return[Math.round((ev.clientX-b.left)/b.width*100-50),Math.round((ev.clientY-b.top)/b.height*100-50)]};
+ const hist=[];
+ const drawG=()=>{gc.clearRect(0,0,400,400);gc.strokeStyle='#241a45';gc.lineWidth=1;for(let i=0;i<=100;i+=10){gc.beginPath();gc.moveTo(i*4,0);gc.lineTo(i*4,400);gc.moveTo(0,i*4);gc.lineTo(400,i*4);gc.stroke()}gc.strokeStyle='#4a3a8a';gc.beginPath();gc.moveTo(200,0);gc.lineTo(200,400);gc.moveTo(0,200);gc.lineTo(400,200);gc.stroke();
+  gc.save();gc.translate(200,200);gc.scale(4,4);gc.strokeStyle=S.xh;gc.fillStyle=S.xh;gc.lineWidth=(X.w||2)/2;gc.lineCap='round';gc.beginPath();for(const l of X.L){gc.moveTo(l[0],l[1]);gc.lineTo(l[2],l[3])}if(drag&&drag.t==='L'){gc.moveTo(drag.a[0],drag.a[1]);gc.lineTo(drag.b[0],drag.b[1])}gc.stroke();for(const d of X.D){gc.beginPath();gc.arc(d[0],d[1],d[2]/1.2,0,TAU);gc.fill()}gc.restore()};
+ const sync=()=>{for(const [id,k] of [['xsc','sc'],['xox','ox'],['xoy','oy'],['xw','w'],['xdr','dr']]){const e=o.querySelector('#'+id);e.oninput=()=>{X[k]=+e.value;o.querySelector('#'+id+'v').textContent=e.value;drawG()}}};sync();
+ const onE=o.querySelector('#xon');onE.checked=!!X.on;onE.onchange=()=>{X.on=onE.checked?1:0};
+ o.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;o.querySelectorAll('[data-t]').forEach(q=>q.style.outline=q===b?'2px solid #ffd84d':'none')});o.querySelector('[data-t="L"]').style.outline='2px solid #ffd84d';
+ g.onpointerdown=ev=>{const u=toU(ev);if(tool==='L'){drag={t:'L',a:u,b:u};g.setPointerCapture(ev.pointerId)}else if(tool==='D'){X.D.push([u[0],u[1],X.dr||2]);hist.push('D');onE.checked=true;X.on=1}else{let bi=-1,bd=5,bt='';X.L.forEach((l,i)=>{const dx=l[2]-l[0],dy=l[3]-l[1],L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((u[0]-l[0])*dx+(u[1]-l[1])*dy)/L2)),d=Math.hypot(u[0]-(l[0]+t*dx),u[1]-(l[1]+t*dy));if(d<bd){bd=d;bi=i;bt='L'}});X.D.forEach((d0,i)=>{const d=Math.hypot(u[0]-d0[0],u[1]-d0[1]);if(d<bd){bd=d;bi=i;bt='D'}});if(bi>=0)X[bt].splice(bi,1)}drawG()};
+ g.onpointermove=ev=>{if(drag){drag.b=toU(ev);drawG()}};
+ g.onpointerup=()=>{if(drag){if(drag.a[0]!==drag.b[0]||drag.a[1]!==drag.b[1]){X.L.push([drag.a[0],drag.a[1],drag.b[0],drag.b[1]]);hist.push('L');onE.checked=true;X.on=1}drag=null;drawG()}};
+ o.querySelector('#xund').onclick=()=>{const k=hist.pop();if(k)X[k].pop();drawG()};
+ o.querySelector('#xclr').onclick=()=>{X.L=[];X.D=[];hist.length=0;drawG()};
+ o.querySelector('#xdef').onclick=()=>{X.L=[[-18,0,-6,0],[6,0,18,0],[0,-18,0,-6],[0,6,0,18]];X.D=[];hist.length=0;drawG()};
+ tc.onpointermove=ev=>{const b=tc.getBoundingClientRect();mx=(ev.clientX-b.left)/b.width*420;my=(ev.clientY-b.top)/b.height*260};
+ tc.onpointerdown=ev=>{tc.onpointermove(ev);kick=1;snd(520,.05,'square',.05,-300);for(const t of tg)if(Math.hypot(mx-t.x,my-t.y)<t.r+2){t.hit=.25;score++}};
+ let raf=0,last=performance.now();const loop=()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;kick=Math.max(0,kick-dt*5);tx.clearRect(0,0,420,260);for(const t of tg){t.x+=t.vx*dt;if(t.x<30||t.x>390)t.vx*=-1;t.hit=Math.max(0,(t.hit||0)-dt);tx.fillStyle=t.hit>0?'#ffd84d':'#ff3b3b';tx.beginPath();tx.arc(t.x,t.y,t.r,0,TAU);tx.fill();tx.fillStyle='#fff';tx.beginPath();tx.arc(t.x,t.y,t.r*.45,0,TAU);tx.fill()}
+  drawXc(tx,mx,my,X,S.xh,1+kick*.5);tx.fillStyle='#fff';tx.font='11px monospace';tx.fillText('HITS '+score,8,16);raf=requestAnimationFrame(loop)};drawG();loop();
+ o.querySelector('#xdone').onclick=()=>{cancelAnimationFrame(raf);o.remove();save();renderMenu()}}
 function btnEditor(){
  try{document.exitPointerLock()}catch(e){}
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(5,2,15,.92);touch-action:none;user-select:none;font-family:monospace;color:#fff';
