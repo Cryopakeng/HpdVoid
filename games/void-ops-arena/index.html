@@ -1638,7 +1638,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v625';window.__BUILD=BUILD;
+const BUILD='v626';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -2979,7 +2979,7 @@ function useSp(p){const M=G.M;
  if(M.air){if(p.rk){rkStop(p);return true}
   if(p.fly>0){if(onFloor(p.x,p.y)){p.fly=0;p.z=0}return true}
   if(airLad(p)){rkStart(p);return true}
-  const jp=()=>{if(p.isP)ACH('jetpack');p.fly=9;p.z=.45;snd(200,.3,'sawtooth',.05,300);return true};
+  const jp=()=>{if(p.isP){ACH('jetpack');skEv('jet',1)}p.fly=9;p.z=.45;snd(200,.3,'sawtooth',.05,300);return true};
   if(dist(p.x,p.y,G.M.pad[airPad(p)<0?0:airPad(p)][0],G.M.pad[airPad(p)<0?0:airPad(p)][1])<60&&airPad(p)>=0)return jp();
   const d=airDoor(p);if(d>=0&&toggleDoor(d))return true;
   if(airPad(p)>=0)return jp();return false}
