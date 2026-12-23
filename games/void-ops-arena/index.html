@@ -1553,7 +1553,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v590';window.__BUILD=BUILD;
+const BUILD='v591';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -2250,7 +2250,11 @@ function ctrlStart(B){const g=G,pl=g.pl;if(g.ctrl||g.net||B.dead>0||pl.dead>0||p
 function ctrlEnd(t,by,k){const g=G,c=g.ctrl;if(!c)return;const B=c.b,pl=g.pl;g.ctrl=null;g.hjp=0;ctrlSwap(B,pl);B.team=c.bt;B.husk=0;pl.hj=0;
  if(t===pl){B.hp=Math.max(B.hp,1);hurt(B,99999,by||pl,k||'rifle')}else if(t===B){pl.hp=Math.max(pl.hp,1);hurt(pl,99999,by||B,k||'rifle')}
  else g.banner={t:2,txt:'CONTROL ENDED'}}
-function reload(p){const w=p.w[p.cur],S2=WPN[w.k];if((S2.melee&&!S2.eknife)||p.lodge||p.rel>0||w.ammo>=S2.mag||(w.res<=0&&!S2.sec&&!S2.eknife))return;p.rel=S2.rel*p.op.rel*(p.perk===2?.6:1);p.relM=p.rel;if(p.isP){tn(260,.05,'square',.04,-120);nz(.06,.05,2500,1200);tn(180,.07,'square',.04,-60,S2.rel*p.op.rel*.55);nz(.08,.06,1800,900,'bandpass',S2.rel*p.op.rel*.55)}}
+function reloadSnd(W,D){const c=W.cls||'',R=Math.max(.5,D),sh=/Shotgun/i.test(c),sn=/Sniper/i.test(c),pi=/Pistol|SMG/i.test(c)||W.sec;
+ const clk=(t,f,v)=>{tn(f,.035,'square',v||.05,-f*.5,t);nz(.03,(v||.05)*1.2,3200,1500,'bandpass',t)},thk=(t,f,v)=>{tn(f,.09,'triangle',v||.09,-f*.6,t);nz(.07,(v||.09)*.8,900,300,'lowpass',t)};
+ if(sh){const n=Math.min(6,Math.max(2,Math.round((W.mag||6)/2)));for(let i=0;i<n;i++){const t=.1+i*(R*.7/n);thk(t,150+Math.random()*30,.06);clk(t+.05,1400,.035)}clk(R*.88,700,.07);thk(R*.9,110,.1);nz(.12,.05,600,1800,'bandpass',R*.9)}
+ else{clk(.05,1800,.05);nz(.1,.05,1500,500,'bandpass',.04);thk(R*.45,170,.1);clk(R*.45+.04,2300,.05);if(!pi&&!sn){nz(.08,.05,700,2400,'bandpass',R*.8);clk(R*.84,950,.08);clk(R*.84+.06,1300,.06)}else if(sn){clk(R*.72,800,.08);nz(.1,.05,500,1800,'bandpass',R*.72);clk(R*.88,1100,.08);thk(R*.9,140,.07)}else{clk(R*.85,1200,.07);thk(R*.87,200,.06)}}}
+function reload(p){const w=p.w[p.cur],S2=WPN[w.k];if((S2.melee&&!S2.eknife)||p.lodge||p.rel>0||w.ammo>=S2.mag||(w.res<=0&&!S2.sec&&!S2.eknife))return;p.rel=S2.rel*p.op.rel*(p.perk===2?.6:1);p.relM=p.rel;if(p.isP)reloadSnd(S2,p.rel)}
 const ACH=id=>{try{VGAch.unlock(id)}catch(e){}};
 const ENK=['eassault','arcpistol','sparker','blaster','plasma','stormcaller','railgun','tesla','eknife','elec'];
 setTimeout(()=>{try{achMax()}catch(e){}},3000);
