@@ -1674,7 +1674,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v630';window.__BUILD=BUILD;
+const BUILD='v631';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -2438,6 +2438,7 @@ function bombShield(t){return !!(t&&(t.isP?(G.lp&&G.lp.ph==='bomb'):(t.bl&&t.bl.
 function shieldStep(g){const on=g.lp&&g.lp.ph==='bomb'&&g.pl.dead<=0;if(!g.shm&&on){g.shm=new THREE.Mesh(new THREE.SphereGeometry(1.5,20,14),new THREE.MeshBasicMaterial({color:0x37e6ff,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));MAPG.add(g.shm)}if(g.shm){g.shm.visible=!!on;if(on){g.shm.position.set(g.pl.x*K,1.0+(g.pl.z||0),g.pl.y*K);g.shm.scale.setScalar(1+Math.sin(g.t*6)*.04)}}}
 function hitMark(by,t,d,kill){if(!S.hm||!by||!by.isP||!t||t===by||t.team===by.team||!(d>0||kill))return;const hs=G.hsF;G.hsF=false;G.hmT=kill?'k':hs?'h':'n';G.hm=G.hmM=kill?.4:hs?.3:.22;snd(kill?260:hs?1500:1100,kill?.16:.05,kill?'square':'triangle',kill?.08:.05,kill?-120:-60)}
 function hurt(t,d,by,k,fn){
+ if(d>0&&by&&by!==t&&by.team===t.team)return; // friendly fire is off
  if(d>0&&G)t.lhT=G.t;
  if(t.cnt>0&&d>0&&by&&by!==t&&by.team!==t.team&&!t.net&&!t.dead&&!G.vote){ironCounter(t,by,(WPN[k]&&!WPN[k].melee&&k!=='punch')||dist(t.x,t.y,by.x,by.y)>110);return}
  if(t.isP&&isTouch&&S.thap&&d>0&&navigator.vibrate)try{navigator.vibrate(d>40?60:25)}catch(e){}
