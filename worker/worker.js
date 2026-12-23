@@ -94,6 +94,14 @@ async function ensureLevels(env) {
   LV_READY = true;
 }
 
+/* ---- Void Ops custom camos: players request their image camo, the owner accepts or declines ---- */
+let CC_READY = false;
+async function ensureCamos(env) {
+  if (CC_READY) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS camos (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, username TEXT NOT NULL, name TEXT NOT NULL, img TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created INTEGER NOT NULL)").run();
+  CC_READY = true;
+}
+
 /* ---- bug reports, player reports and the watch system ---- */
 let WATCH_READY = false;
 async function ensureWatch(env) {
@@ -311,6 +319,35 @@ export default {
       d.name = name;
       await env.DB.prepare('INSERT INTO levels (user_id, username, name, data, status, created) VALUES (?, ?, ?, ?, ?, ?)').bind(t.id, t.name, name, JSON.stringify(d), 'pending', Date.now()).run();
       await env.DB.prepare("DELETE FROM levels WHERE status = 'declined'").run();
+      return json({ ok: true });
+    }
+    if (u.pathname === '/camos' && req.method === 'GET') {   // accepted community camos
+      await ensureCamos(env);
+      const rs = await env.DB.prepare("SELECT id, username, name, img FROM camos WHERE status = 'accepted' ORDER BY id ASC LIMIT 60").all();
+      return json({ items: rs.results.map(x => ({ id: x.id, user: x.username, name: x.name, img: x.img })) });
+    }
+    if (u.pathname === '/camos/mine' && req.method === 'GET') {   // status of my own requests
+      const t = await readToken(env, req);
+      if (!t) return json({ error: 'Sign in first.' }, 401);
+      await ensureCamos(env);
+      const rs = await env.DB.prepare('SELECT id, name, status FROM camos WHERE user_id = ? ORDER BY id DESC LIMIT 10').bind(t.id).all();
+      return json({ items: rs.results });
+    }
+    if (u.pathname === '/camos' && req.method === 'POST') {  // a player asks for their custom camo to be added to the game
+      const t = await readToken(env, req);
+      if (!t) return json({ error: 'Sign in first.' }, 401);
+      await ensureCamos(env);
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+      const name = String(b.name || '').replace(/[\u0000-\u001f<>&"]/g, '').trim().slice(0, 20);
+      const img = String(b.img || '');
+      if (!name) return json({ error: 'Give your camo a name first.' }, 400);
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(img) || img.length > 90000) return json({ error: 'Bad or too big image.' }, 400);
+      { const bad = badComment(name); if (bad) return json({ error: 'Please pick a different camo name.' }, 400); }
+      if (await tooMany(env, 'cc:' + t.id, 5, 864e5)) return json({ error: 'You sent a few camos already. Try again tomorrow.' }, 429);
+      const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM camos WHERE user_id = ? AND status = 'pending'").bind(t.id).first();
+      if (open.n >= 2) return json({ error: 'You already have 2 camos waiting. Wait for the owner to review them.' }, 400);
+      await note(env, 'cc:' + t.id);
+      await env.DB.prepare('INSERT INTO camos (user_id, username, name, img, status, created) VALUES (?, ?, ?, ?, ?, ?)').bind(t.id, t.name, name, img, 'pending', Date.now()).run();
       return json({ ok: true });
     }
     if (u.pathname === '/bug' && req.method === 'POST') {
@@ -1043,6 +1080,19 @@ export default {
         await ensureLevels(env);
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
         await env.DB.prepare('UPDATE levels SET status = ? WHERE id = ? AND status = ?').bind(b.ok ? 'accepted' : 'declined', Number(b.id), 'pending').run();
+        return json({ ok: true });
+      }
+      if (u.pathname === '/admin/camos' && req.method === 'GET') {
+        if (me !== 'owner') return json({ error: 'Only the owner can review camos.' }, 403);
+        await ensureCamos(env);
+        const rs = await env.DB.prepare("SELECT id, username, name, img FROM camos WHERE status = 'pending' ORDER BY id ASC LIMIT 20").all();
+        return json({ items: rs.results.map(x => ({ id: x.id, user: x.username, name: x.name, img: x.img })) });
+      }
+      if (u.pathname === '/admin/camos/review' && req.method === 'POST') {
+        if (me !== 'owner') return json({ error: 'Only the owner can review camos.' }, 403);
+        await ensureCamos(env);
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'Bad request.' }, 400); }
+        await env.DB.prepare('UPDATE camos SET status = ? WHERE id = ? AND status = ?').bind(b.ok ? 'accepted' : 'declined', Number(b.id), 'pending').run();
         return json({ ok: true });
       }
       if (u.pathname === '/admin/disguise') { // owner only: move one player to a secret server and join it under a fake bot name
