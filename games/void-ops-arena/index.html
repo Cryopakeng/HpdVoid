@@ -1553,7 +1553,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v588';window.__BUILD=BUILD;
+const BUILD='v589';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -3190,7 +3190,7 @@ function rig(o){
   const plate=new THREE.Mesh(bx(.05,.26,.34),M(PL));plate.position.set(.215,.45,0);torso.add(plate);
   const plr=new THREE.Mesh(bx(.052,.02,.36),M('#9aa0aa'));plr.position.set(.216,.58,0);torso.add(plr);
   const bplate=new THREE.Mesh(bx(.04,.26,.3),M(PL));bplate.position.set(-.2,.45,0);torso.add(bplate);
-  for(const sz of [-1,1]){const st=new THREE.Mesh(bx(.07,.34,.045),M(GR));st.position.set(.01,.6,sz*.2);st.rotation.z=.0;torso.add(st);const pd=new THREE.Mesh(sph,M(o.vest));pd.scale.set(.13,.07,.12);pd.position.set(0,.67,sz*.3);torso.add(pd)}
+  for(const sz of [-1,1]){const st=new THREE.Mesh(bx(.07,.34,.045),M(GR));st.position.set(.01,.6,sz*.2);st.rotation.z=.0;torso.add(st);}
   const col=new THREE.Mesh(cy(.1,.12,.07,10),M(GR));col.position.y=.64;torso.add(col);
   const rd=new THREE.Mesh(bx(.05,.1,.06),M('#22222c'));rd.position.set(.225,.58,.19);torso.add(rd);const an=new THREE.Mesh(cy(.006,.006,.16,5),M('#101014'));an.position.set(.225,.7,.19);torso.add(an);
   for(const sz of [-1,1]){const gr=new THREE.Mesh(cy(.035,.035,.1,8),M('#4a5a34'));gr.position.set(.2,.1,sz*.27);torso.add(gr);const gp=new THREE.Mesh(cy(.012,.012,.03,6),M('#b9b9c4'));gp.position.set(.2,.16,sz*.27);torso.add(gp)}
@@ -3210,12 +3210,12 @@ function rig(o){
  const arms=[];
  for(const s of [-1,1]){
   const up=new THREE.Group();up.rotation.order='YZX';up.position.set(0,.56,s*.32);
-  const sp2=new THREE.Mesh(sph,M(o.vest));sp2.scale.set(.1,.085,.11);sp2.position.y=.0;up.add(sp2);
+  
   const um=new THREE.Mesh(cy(.075,.062,.3,9),M(o.body));um.position.y=-.15;up.add(um);
   const el=new THREE.Group();el.position.y=-.3;
   const ej=new THREE.Mesh(sph,M(o.body));ej.scale.setScalar(.065);el.add(ej);
   const ep=new THREE.Mesh(bx(.1,.08,.12),M(o.gear||'#1a1a22'));ep.position.set(-.03,0,0);el.add(ep);
-  {const br=new THREE.Mesh(cy(.07,.066,.1,9),M(o.gear||'#14141c'));br.position.y=-.2;el.add(br);const wb=new THREE.Mesh(cy(.054,.054,.03,9),M('#2a2a35'));wb.position.y=-.27;el.add(wb);const sp3=new THREE.Mesh(sph,M(o.gear||'#1a1a22'));sp3.scale.set(.1,.06,.11);sp3.position.set(0,.02,0);up.add(sp3)}
+  {const br=new THREE.Mesh(cy(.07,.066,.1,9),M(o.gear||'#14141c'));br.position.y=-.2;el.add(br);const wb=new THREE.Mesh(cy(.054,.054,.03,9),M('#2a2a35'));wb.position.y=-.27;el.add(wb);}
   const fm=new THREE.Mesh(cy(.062,.05,.28,9),M(o.body));fm.position.y=-.14;el.add(fm);
   const gl=new THREE.Mesh(bx(.09,.09,.1),M(o.gloves||'#15151d'));gl.position.y=-.31;el.add(gl);{const sg=new THREE.Group();for(const sx of [-.03,0,.03]){const c=new THREE.Mesh(new THREE.ConeGeometry(.014,.07,7),M('#dfe3ee'));c.rotation.x=Math.PI;c.position.set(sx,-.395,0);sg.add(c)}sg.visible=false;el.add(sg);el.userData.spk=sg}
   if(s===-1){const w=new THREE.Group(),rg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.03,14),new THREE.MeshBasicMaterial({color:0x37e6ff})),fc=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.034,14),new THREE.MeshBasicMaterial({color:0x07131c})),h1=new THREE.Mesh(bx(.008,.036,.05),new THREE.MeshBasicMaterial({color:0xffffff}));h1.position.z=-.02;w.add(rg,fc,h1);w.position.set(0,-.2,0);w.rotation.z=Math.PI/2;w.visible=false;el.add(w);el.userData.twm=w}
