@@ -265,6 +265,14 @@ const WPN={
  sparker:{n:'Sparker',cls:'Energy pistol',sec:1,burst:3,pr:1600,dmg:14,rate:.3,mag:24,rel:1.7,spr:.03,spd:1200,rng:560,pel:1,auto:0,len:.65,col:'#4a1a5a',tr:'#ff7aff'},
  tesla:{n:'Tesla Sniper',cls:'Sniper',batt:1,pr:6500,dmg:50,rate:.9,mag:5,rel:2.8,spr:.002,spd:2800,rng:1800,pel:1,auto:0,len:1.7,col:'#f2f6fa',tr:'#8fe3ff'},
  eassault:{n:'Electric Assault Rifle',cls:'Energy',arc:1,pr:4200,dmg:22,rate:.1,mag:32,rel:2,spr:.03,spd:1300,rng:820,pel:1,auto:1,len:1.2,col:'#e8f2ff',tr:'#8fe3ff'},
+ vandal:{n:'Vandal-7',cls:'Assault',pr:3400,dmg:24,rate:0.105,mag:26,rel:2.0,spr:0.035,spd:1000,rng:800,pel:1,auto:1,len:1.15,col:'#6b4a2a',tr:'#ffd27a'},
+ hornet:{n:'Hornet PDW',cls:'SMG',pr:2600,dmg:10,rate:0.058,mag:40,rel:1.4,spr:0.085,spd:780,rng:500,pel:1,auto:1,len:0.9,col:'#c77a1a',tr:'#ffe08a'},
+ mamba:{n:'Mamba SMG',cls:'SMG',pr:3200,dmg:12,rate:0.065,mag:32,rel:1.5,spr:0.07,spd:820,rng:560,pel:1,auto:1,len:0.95,col:'#1f5a3a',tr:'#9aff9a'},
+ anvilsl:{n:'Anvil Slugger',cls:'Shotgun',pr:3600,dmg:16,rate:0.55,mag:8,rel:2.6,spr:0.16,spd:780,rng:340,pel:8,auto:0,len:1.25,col:'#5a1f1f',tr:'#ffb070'},
+ auger:{n:'Auger DMR',cls:'Marksman',pr:3800,dmg:42,rate:0.32,mag:12,rel:2.2,spr:0.012,spd:1500,rng:1100,pel:1,auto:0,len:1.4,col:'#3a3f4a',tr:'#fff2a0'},
+ glacier:{n:'Glacier Sniper',cls:'Sniper',pr:4800,dmg:110,rate:1.3,mag:4,rel:2.8,spr:0.002,spd:2400,rng:1600,pel:1,auto:0,len:1.7,col:'#9ad8ee',tr:'#bfefff'},
+ titan:{n:'Titan LMG',cls:'LMG',pr:4400,dmg:19,rate:0.075,mag:100,rel:4.4,spr:0.075,spd:900,rng:740,pel:1,auto:1,len:1.5,col:'#4a4a52',tr:'#fff2a0'},
+ scorp:{n:'Scorpion Rifle',cls:'Assault',pr:2900,dmg:18,rate:0.09,mag:34,rel:1.8,spr:0.045,spd:950,rng:720,pel:1,auto:1,len:1.05,col:'#7a3a8a',tr:'#e0a0ff'},
  blaster:{n:'Energy Blaster',cls:'Energy pistol',sec:1,elec:1,pr:3200,dmg:64,rate:.5,mag:6,rel:2.3,spr:.01,spd:1500,rng:780,pel:1,auto:0,len:.8,col:'#f2f6fa',tr:'#8fe3ff'}};
 const BS=3.2; // bullet speed multiplier (range stays the same)
 const POW=k=>(WPN[k].pr||0)*1e4+(WPN[k].dmg||0)*(WPN[k].rate?1/WPN[k].rate:1),BYPOW=(a,b)=>POW(a)-POW(b);
@@ -1499,7 +1507,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v569';window.__BUILD=BUILD;
+const BUILD='v570';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
