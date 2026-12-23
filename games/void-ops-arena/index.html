@@ -1582,7 +1582,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v605';window.__BUILD=BUILD;
+const BUILD='v606';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -4409,7 +4409,7 @@ function gprevUpd(pl,kc){
  if(pl&&pl.gAim&&!on&&!(G&&G.paused)){if(!(pl.gren>0)||pl.dead>0||pl.plane)pl.gAim=false}
  if(!on){GPV.sp.forEach(m=>m.visible=false);GPV.rg.visible=false;return}
  const pts=gPath(pl);GPV.sp.forEach((m,i)=>{const q=pts[i];if(q){m.visible=true;m.position.set(q[0]*K,q[2],q[1]*K)}else m.visible=false});
- const e=pts[pts.length-1];if(e){GPV.rg.visible=true;GPV.rg.position.set(e[0]*K,Math.max(.05,e[2]),e[1]*K);const R=(pl.gt==='molo'?2.4:pl.gt==='smoke'?3.6:2.6)/1;GPV.rg.scale.setScalar(R)}}
+ const e=pts[pts.length-1];if(e){const RD={frag:120,cluster:90,impact:115,gas:105,smoke:125,molo:78,elec:70,conc:290,flash:160,lure:120},R=(RD[pl.gt||'frag']||120)*K;GPV.rg.visible=true;GPV.rg.position.set(e[0]*K,.06,e[1]*K);GPV.rg.scale.setScalar(R)}}
 let LZ=null;
 function laserUpd(pl,sn,kc){
  if(!LZ||LZ.sc!==SC){const mt=new THREE.MeshBasicMaterial({color:0xff1a1a,transparent:true,opacity:.85,depthWrite:false}),bm=new THREE.Mesh(new THREE.CylinderGeometry(.0035,.0035,1,6),mt),dt=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),new THREE.MeshBasicMaterial({color:0xff2020})),gl=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.25,depthWrite:false}));bm.renderOrder=dt.renderOrder=gl.renderOrder=20;bm.frustumCulled=dt.frustumCulled=gl.frustumCulled=false;SC.add(bm,dt,gl);LZ={sc:SC,bm,dt,gl}}
