@@ -1499,7 +1499,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v564';window.__BUILD=BUILD;
+const BUILD='v565';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -3175,6 +3175,23 @@ function rig(o){
  let shield=null;if(o.shield){shield=mkShield(.8,1.15);shield.position.set(-.3,.36,0);torso.add(shield)}
  return{g,hips,legs,torso,head,arms,gun,gun2,gc:o.gun,knife:kn,staff:stf,mst,ebx,ffx,pmx,twm,dpm,sym,slm,axm,jbm,shield,hp,hs,hk,lap,gogs:GOG}}
 const GUNU={
+eassault:h=>{const{A,Cy,Cz,rail,mag,x0,dk,md,mt}=h,wh=0xe8eef6,gy=0x3a4250,cy=0x37e6ff,bl=0x2a8cff;
+ A(.62,.11,.078,x0+.4,.005,0,wh);A(.5,.03,.082,x0+.42,.062,0,gy);A(.16,.1,.07,x0+.08,-.01,0,wh);   // receiver, top strap, stock block
+ A(.14,.075,.062,x0-.03,-.005,0,gy);A(.04,.12,.07,x0-.1,-.01,0,dk);                                // stock and butt pad
+ A(.5,.012,.07,x0+.42,.075,0,0,cy);rail(x0+.38,.36,.084);                                          // glowing spine + rail
+ A(.08,.045,.06,x0+.2,.1,0,gy);A(.012,.03,.012,x0+.2,.135,0,0,bl);                                 // optic block + lens
+ for(let i=0;i<5;i++)A(.016,.088,.082,x0+.22+i*.075,.005,0,0,i%2?bl:cy);                           // energy bands
+ A(.2,.03,.084,x0+.44,-.03,0,0,cy);                                                                  // lower glow strip
+ Cy(.042,.3,x0+.74,.012,0,0xdfe6ee,0,0,14);                                                        // barrel shroud
+ for(let i=0;i<4;i++)Cy(.05,.014,x0+.64+i*.07,.012,0,0,i%2?bl:cy,0,14);                            // coil rings
+ Cy(.016,.24,x0+.84,.012,0,0x15151a,0,0,8);                                                        // inner barrel
+ for(const z of [-.04,.04])A(.12,.012,.012,x0+.92,.012,z,0,cy);                                     // arc prongs
+ A(.012,.05,.012,x0+.98,.012,-.045,0,bl);A(.012,.05,.012,x0+.98,.012,.045,0,bl);
+ A(.06,.13,.056,x0+.12,-.1,0,md,0,-.18);A(.07,.012,.06,x0+.1,-.17,0,dk,0,-.18);                     // grip
+ A(.1,.012,.05,x0+.3,-.062,0,dk);A(.012,.045,.05,x0+.25,-.085,0,dk);A(.012,.045,.05,x0+.35,-.085,0,dk);A(.1,.012,.05,x0+.3,-.108,0,dk);
+ A(.15,.05,.056,x0+.52,-.065,0,gy);A(.012,.05,.05,x0+.58,-.095,0,mt);                             // handguard + vertical rib
+ mag(x0+.38,-.14,.07,.15,.06,0x2a6a8a);A(.05,.1,.058,x0+.38,-.14,0,0,cy).userData.mg=1}   // glowing energy cell magazine
+,
 grapple:h=>{const{A,Cy,x0,dk,md,mt}=h;A(.34,.09,.075,x0+.22,0,0,0x6b7280);A(.06,.13,.055,x0+.08,-.1,0,md,0,-.2);Cy(.045,.14,x0+.42,0,0,0x3a3f4a,0,0,10);A(.07,.05,.05,x0+.52,.0,0,mt);A(.02,.07,.02,x0+.56,.04,0,mt,0,.5);A(.02,.07,.02,x0+.56,-.04,0,mt,0,-.5);A(.2,.01,.08,x0+.2,.05,0,0xffd84d)},
 portal:h=>{const{A,Cy,x0,dk,md,mt}=h,wh=0xe8ecf4,bl=0x2a8cff,og=0xff7a1a;A(.46,.11,.09,x0+.3,0,0,wh);A(.3,.06,.1,x0+.2,.07,0,wh);A(.08,.15,.06,x0+.1,-.11,0,md,0,-.2);A(.1,.13,.05,x0+.34,-.1,0,dk);
  A(.22,.075,.075,x0+.62,0,0,mt);Cy(.04,.1,x0+.76,0,0,0xf4f4fa,0,0,12);Cy(.05,.012,x0+.8,0,0,0,bl,0,12);Cy(.05,.012,x0+.64,0,0,0,og,0,12);A(.34,.012,.1,x0+.3,.057,0,0,bl);A(.012,.07,.1,x0+.45,0,0,0,og)},
@@ -3697,10 +3714,8 @@ function render(){
  else if(g.lp&&g.lp.ph==='bomb'){const b=g.lp.b,cy=Math.cos(yaw),sy=Math.sin(yaw);CAM.position.set(b.x*K-cy*3.4,b.z+.7+2.2,b.y*K-sy*3.4);CAM.lookAt(b.x*K+cy*.8,b.z-1.2,b.y*K+sy*.8);CAM.rotation.z=0}
  else{CAM.position.set(pl.x*K+rnd(-shk,shk),EYE*(pl.gs||1)-.62*pl.cr+pl.z+(pl.rk?2.6:0)+bob*(1-pl.cr*.5)+rnd(-shk,shk),pl.y*K+rnd(-shk,shk));pl.slR=(pl.slR||0)+((pl.slide>0?Math.min(1,pl.slide/.25,1)*.09:0)-(pl.slR||0))*.2;CAM.rotation.z=pl.slR;CAM.position.y-=.18*Math.min(1,pl.slR/.09||0);CAM.rotation.y=-yaw-Math.PI/2;CAM.rotation.x=pitch;
   if(VIEW()){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),fx=cy*cp,fy=sp,fz=sy*cp,ex=pl.x*K,ey=EYE-.62*pl.cr+pl.z,ez=pl.y*K;
-   if(VIEW()===1){let d=0;const sd=.35;while(d<3.2){const t=d+.15,qx=ex-fx*t-sy*sd,qy=ey-fy*t+.25,qz=ez-fz*t+cy*sd;if(qy<.3||solidAt(qx/K,qz/K,5))break;d=t}
-    g.tpd=d;CAM.position.set(ex-fx*d-sy*sd*Math.min(1,d/1),ey-fy*d+.25*Math.min(1,d/1),ez-fz*d+cy*sd*Math.min(1,d/1))}
-   else{let d=0;while(d<3){const t=d+.15,qx=ex+fx*t,qy=ey+fy*t,qz=ez+fz*t;if(qy<.3||qy>6||solidAt(qx/K,qz/K,5))break;d=t}
-    CAM.position.set(ex+fx*d,Math.max(.3,ey+fy*d),ez+fz*d);CAM.rotation.y=-yaw+Math.PI/2;CAM.rotation.x=-pitch}}}
+   if(VIEW()===1){g.tpd=3.4;CAM.position.set(ex-cy*3.4,ey+.9,ez-sy*3.4)}
+   else{CAM.position.set(ex+cy*3.4,ey+.35,ez+sy*3.4);CAM.rotation.y=-yaw+Math.PI/2;CAM.rotation.x=-pitch*.5}}}
  if(KC&&ks0&&VM._own!==g.kc.by){VM._own=g.kc.by;skinVMFor(g.kc.by.sk)}else if(!KC&&VM._own){VM._own=null;skinVM()}
  const pv=KC&&ks0?{w:[{k:ks0.wk}],cur:0,stabT:ks0.stabT,swapT:0,rel:ks0.rel,grT:0}:pl,mr=KC?false:mouse.right,kk=KC&&ks0?ks0.fl*.8:g.kick,pw=pv.w[pv.cur].k,Wd=WPN[pw],kn=!!Wd.melee&&!Wd.shield&&!Wd.c4,c4v=!!Wd.c4,shd=!!Wd.shield,ads=mr&&!dead&&!Wd.melee,sn=Wd.len>=1.5&&!Wd.melee;
  const tf=(ads&&!VIEW()?(sn?22:S.fov*.66):S.fov)+((pl.slR||0)>.01?(pl.slR/.09)*7:0);CAM.fov+=(tf-CAM.fov)*.25;CAM.updateProjectionMatrix();
