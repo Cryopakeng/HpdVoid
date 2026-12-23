@@ -653,7 +653,7 @@ else if(TAB==='squad'){h+=frSquadHTML()+squadHTML()+rkHTML();rkLoad()}
   h+='<div class="h2">PERK</div><div class="grid">'+PERKS.map((p,i)=>p[2]&&!SV.packs[p[2]]?'':card('perk',i,C.perk===i,svgIc(PIC[i][0],PIC[i][1])+'<b>'+p[0]+'</b><i>'+p[1]+'</i>')).join('')+'</div>';
   if(C.mode==='gg')h+='<div class="help">Gun Game ignores your loadout weapons and uses the ladder.</div>';
   h+='<div style="margin:22px 0 8px"><button class="go" data-a="bestpage" style="max-width:340px">SEE BEST WEAPONS FOR YOU</button></div>'}
- else if(TAB==='best'){h+=BESTK==='all'?bestHTML():bestStatHTML(BESTK)}
+ else if(TAB==='best'){h+=bestHTML()}
  else if(TAB==='friend'){h+=friendHTML()}
  else if(TAB==='arm'){h+=armTabHTML()}
  else if(TAB==='hero'){
@@ -1636,7 +1636,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v621';window.__BUILD=BUILD;
+const BUILD='v622';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -1663,17 +1663,29 @@ function bestPicks(){
  let op=-1,os=-1;OPS.forEach((o,i)=>{if(o.pack&&!SV.packs[o.pack])return;if(o.rk&&rankOf(SV.xp).L<o.rk)return;const r=(OPRATE[o.id]||[50,''])[0];if(r>os){os=r;op=i}});
  let pk=0;for(const [i] of PRKR){if(PERKS[i]&&(!PERKS[i][2]||SV.packs[PERKS[i][2]])){pk=i;break}}
  return {pri,sec,mel,gt,op,pk}}
+function bestFor(k){
+ const P=bestPicks();if(k==='all')return P;
+ const own=x=>SV.own[x]&&WPN[x]&&!(WPN[x].pack&&!SV.packs[WPN[x].pack]);
+ const key={dmg:w=>w.dmg*(w.pel||1),mag:w=>w.mag,rel:w=>w.rel>0?-w.rel:-99,spd:w=>w.spd||0,heal:w=>w.dmg*(w.pel||1)/w.rate}[k];
+ const pick=list=>{let b=null,bs=-1e9;for(const x of list){if(!own(x)||WPN[x].dmg<=0||WPN[x].mag<=0)continue;const v=key(WPN[x]);if(v>bs){bs=v;b=x}}return b?{k:b,sc:bs}:null};
+ const R=Object.assign({},P);R.pri=pick(PRIM)||P.pri;R.sec=pick(SECS)||P.sec;
+ if(k==='dmg'){let b=null,bs=0;for(const x of MELS){if((SV.own[x]||x==='knife')&&WPN[x]&&WPN[x].dmg>bs){bs=WPN[x].dmg;b=x}}if(b)R.mel=b;R.gt='frag'}
+ if(k==='heal'){R.mel=SV.own.pmed?'pmed':SV.own.dpack?'dpack':P.mel}
+ const want={dmg:['berserker'],rel:['gunsmith','striker'],heal:['vampire','medic'],mag:['grenadier'],spd:['scout']}[k]||[];
+ for(const id of want){const i=OPS.findIndex(o=>o.id===id&&!(o.pack&&!SV.packs[o.pack])&&!(o.rk&&rankOf(SV.xp).L<o.rk));if(i>=0){R.op=i;break}}
+ const pw={dmg:4,mag:3,rel:2,spd:0,heal:6}[k];if(PERKS[pw]&&(!PERKS[pw][2]||SV.packs[PERKS[pw][2]]))R.pk=pw;
+ return R}
 function bestHTML(){
- const P=bestPicks(),row=(lab,ico,name,why)=>'<div class="card on" style="cursor:default">'+ico+'<div class="st" style="opacity:.7">'+lab+'</div><b>'+name+'</b><i>'+why+'</i></div>';
+ const P=bestFor(BESTK),CT=BESTCATS.find(c=>c[0]===BESTK)||BESTCATS[5],row=(lab,ico,name,why)=>'<div class="card on" style="cursor:default">'+ico+'<div class="st" style="opacity:.7">'+lab+'</div><b>'+name+'</b><i>'+why+'</i></div>';
  const wi=k=>'<img class="wi" src="'+wIconURL(k)+'" alt="">',wr=k=>{const w=WPN[k];return w.cls+' &middot; about '+Math.round(w.dmg*(w.pel||1)/w.rate)+' damage per second, '+w.mag+' rounds, range '+(w.rng||'?')};
- let h='<div class="h2">BEST WEAPONS FOR YOU</div><div class="help">I looked at everything you have unlocked and picked the strongest of each kind. Guns are scored on damage per second, magazine and reload, accuracy and range. The others are picked by how useful they are in a fight. Unlock more packs and weapons and this page picks from them too.</div><div class="grid">';
+ let h='<div class="h2">BEST '+(BESTK==='all'?'WEAPONS':CT[1])+' FOR YOU</div><div class="help">'+(BESTK==='all'?'':'Picked for: '+CT[2]+'. ')+'I looked at everything you have unlocked and picked the strongest of each kind. Guns are scored on damage per second, magazine and reload, accuracy and range. The others are picked by how useful they are in a fight. Unlock more packs and weapons and this page picks from them too.</div><div class="grid">';
  h+=P.op>=0?row('OPERATIVE',svgIc(OPS[P.op].id,OPS[P.op].col),OPS[P.op].name,(OPRATE[OPS[P.op].id]||[0,OPS[P.op].desc])[1]+' HP '+OPS[P.op].hp):'';
  h+=P.pri?row('PRIMARY',wi(P.pri.k),WPN[P.pri.k].n,wr(P.pri.k)):'';
  h+=P.sec?row('SECONDARY',wi(P.sec.k),WPN[P.sec.k].n,wr(P.sec.k)):'';
  h+=row('MELEE / UTILITY',wi(P.mel),(WPN[P.mel]||{n:'Combat Knife'}).n,(MELR[P.mel]||[0,''])[1]);
  h+=row('GRENADE',svgIc(P.gt,GIC[P.gt]||'#ffd84d'),GRENS[P.gt].n,(GRR[P.gt]||[0,GRENS[P.gt].d])[1]);
  h+=row('PERK',svgIc(PIC[P.pk][0],PIC[P.pk][1]),PERKS[P.pk][0],PERKS[P.pk][1]);
- h+='</div><div style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-a="bestequip" style="max-width:260px">EQUIP ALL OF THESE</button><button class="go alt" data-a="bestmore" style="max-width:260px">PICK BY STAT (DAMAGE, MAGAZINE...)</button><button class="go alt" data-a="tab" data-v="load" style="max-width:260px">BACK TO LOADOUT</button></div>';
+ h+='</div><div style="margin:18px 0;display:flex;gap:10px;flex-wrap:wrap"><button class="go" data-a="bestequip" style="max-width:260px">EQUIP ALL OF THESE</button><button class="go alt" data-a="bestmore" style="max-width:260px">PICK ANOTHER</button><button class="go alt" data-a="tab" data-v="load" style="max-width:260px">BACK TO LOADOUT</button></div>';
  if(BESTMSG)h+='<div class="help" style="color:#ffd84d">'+escH(BESTMSG)+'</div>';
  return h}
 
@@ -1763,7 +1775,7 @@ function friendHTML(){const f=SV.fr;
  h+='<div style="margin:24px 0"><button class="sm" data-a="fr_del">DELETE FRIEND</button></div>';
  return h}
 let BESTMSG='';
-function bestEquip(){const P=bestPicks();if(P.pri)C.pri=P.pri.k;if(P.sec)C.sec=P.sec.k;if(P.mel)C.mel=P.mel;if(P.gt)C.gt=P.gt;if(P.op>=0)C.op=P.op;C.perk=P.pk;try{fixCfg()}catch(e){}save();BESTMSG='Equipped your best loadout. Good luck!';renderMenu()}
+function bestEquip(){const P=bestFor(BESTK);if(P.pri)C.pri=P.pri.k;if(P.sec)C.sec=P.sec.k;if(P.mel)C.mel=P.mel;if(P.gt)C.gt=P.gt;if(P.op>=0)C.op=P.op;C.perk=P.pk;try{fixCfg()}catch(e){}save();BESTMSG='Equipped your best loadout. Good luck!';renderMenu()}
 function renderMenu(){if(TAB==='shop')TAB='load';
  hdr();$('nav').innerHTML=TABS.filter(t=>t[0]!=='hero'||SV.packs.supers).concat(ADM.on?[['adm','ADMIN'+(LVP&&LVP.length?' ('+LVP.length+')':'')]]:[]).map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(TAB===t[0]?'on':'')+'"><span class="ic">'+TABIC[t[0]]+'</span>'+t[1]+'</button>').join('');
  $('pane').innerHTML=paneHTML();applyWQ();if(TAB==='set')verChk();
@@ -1772,7 +1784,7 @@ function renderMenu(){if(TAB==='shop')TAB='load';
 function act1(a,v){
  if(a.slice(0,3)==='fr_'){frAct(a,v);return}
  if(a.slice(0,3)==='lv_'){lvAct(a,v);return}
- if(a==='bestpage'){BESTK='all';TAB='best';BESTMSG='';renderMenu();return}if(a==='bestmore'){bestAsk();return}
+ if(a==='bestpage'||a==='bestmore'){bestAsk();return}
  if(a==='bestequip'){bestEquip();return}
  if(a==='setname'){const el=$('nameIn');if(!el||!acct().t)return;const want=el.value;NMSG='Checking...';renderMenu();apiPost('/name/set',{name:want}).then(j=>{if(j&&j.ok){SV.name=cleanName(j.name);save();hdr();NMSG='Name set to '+SV.name+'.'}else NMSG=(j&&j.error)||'Could not set the name.';renderMenu()}).catch(m=>{NMSG=typeof m==='string'?m:'Could not set the name.';renderMenu()});return}
  if(a==='cloudsave'){try{window.VoidSync.syncNow().then(()=>{quitToast('SAVED','Your progress is backed up to your account.');renderMenu()}).catch(()=>quitToast('COULD NOT SAVE','Try again later.'))}catch(e){}return}
