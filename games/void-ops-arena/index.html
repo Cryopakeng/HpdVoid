@@ -1674,7 +1674,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v645';window.__BUILD=BUILD;
+const BUILD='v646';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -3017,7 +3017,11 @@ function kickDoor(i,p,rem){const D=G.kd[i];if(!D)return;const b=D.b,M=G.M;
   if(!rem)for(const q of G.ps){if(q.dead>0)continue;const cx=Math.max(b[0],Math.min(q.x,b[0]+b[2])),cy=Math.max(b[1],Math.min(q.y,b[1]+b[3]));if(dist(q.x,q.y,cx,cy)<(q.r||16)+4){if(p.isP)G.banner={t:1,txt:'SOMETHING IS IN THE WAY'};return}}
   if(D.bo){const j=M.r.indexOf(D.bo);if(j>=0)M.r.splice(j,1);D.bo=null}D.open=0;D.t=0;if(M.r.indexOf(b)<0)M.r.push(b);snd(140,.12,'square',.05,-60);if(p.isP)G.banner={t:.8,txt:'DOOR CLOSED'};if(G.net&&!rem)G.net.c.send('e',{k:'dr',i,o:0,x:Math.round(p.x),y:Math.round(p.y)});return}
  D.open=1;D.t=0;const k=M.r.indexOf(b);if(k>=0)M.r.splice(k,1);D.dir=(p.x-(b[0]+b[2]/2))*(b[2]>b[3]?0:1)+(p.y-(b[1]+b[3]/2))*(b[2]>b[3]?1:0)>0?-1:1;doorSlab(D);snd(180,.18,'triangle',.06,-90);if(p.isP)G.banner={t:.8,txt:'DOOR OPENED'};if(G.net&&!rem)G.net.c.send('e',{k:'dr',i,o:1,x:Math.round(p.x),y:Math.round(p.y)})}
-function toggleDoor(i){const D=G.dr[i],M=G.M;if(G.net)return false;if(G.bh&&G.bh.length){const c=D.b0||D.b;G.bh=G.bh.filter(h=>!(h.x>c[0]-6&&h.x<c[0]+c[2]+6&&h.y>c[1]-6&&h.y<c[1]+c[3]+6))}if(D.open){if(G.ps.some(q=>q.dead<=0&&inR(q.x,q.y,D.b0,q.r)))return false;M.r.push(D.b);D.open=0}else{const k=M.r.indexOf(D.b);if(k>=0)M.r.splice(k,1);D.open=1}if(G.dm&&G.dm[i])G.dm[i].visible=!D.open;snd(240,.12,'square',.04,-60);return true}
+function airDoorMesh(D,i){const m=G.dm&&G.dm[i];if(!m)return;const b=D.b0||D.b,hz=b[2]>b[3],L=hz?b[2]:b[3];m.visible=true;
+ if(!D.open){m.rotation.y=0;m.position.x=(b[0]+b[2]/2)*K;m.position.z=(b[1]+b[3]/2)*K;return}
+ const a=1.65,hx=hz?b[0]:b[0]+b[2]/2,hy=hz?b[1]+b[3]/2:b[1],ca=Math.cos(a),sa=Math.sin(a),lx=hz?L/2:0,lz=hz?0:L/2;
+ m.rotation.y=a;m.position.x=(hx+lx*ca+lz*sa)*K;m.position.z=(hy-lx*sa+lz*ca)*K}
+function toggleDoor(i){const D=G.dr[i],M=G.M;if(G.net)return false;if(G.bh&&G.bh.length){const c=D.b0||D.b;G.bh=G.bh.filter(h=>!(h.x>c[0]-6&&h.x<c[0]+c[2]+6&&h.y>c[1]-6&&h.y<c[1]+c[3]+6))}if(D.open){if(G.ps.some(q=>q.dead<=0&&inR(q.x,q.y,D.b0,q.r)))return false;if(D.bo){const j=M.r.indexOf(D.bo);if(j>=0)M.r.splice(j,1);D.bo=null}M.r.push(D.b);D.open=0}else{const k=M.r.indexOf(D.b);if(k>=0)M.r.splice(k,1);D.open=1;D.dir=1;D.i=i;doorSlab(D)}airDoorMesh(D,i);snd(240,.12,'square',.04,-60);return true}
 function airPad(p){for(let i=0;i<2;i++)if(dist(p.x,p.y,G.M.pad[i][0],G.M.pad[i][1])<80)return i;return -1}
 function airDoor(p){if(!G.dr)return -1;for(let i=0;i<2;i++){const m=dmid(i);if(dist(p.x,p.y,m[0],m[1])<95)return i}return -1}
 function airLad(p){const F=G.fin;return!!(F&&p.team===F.team&&!F.rk&&!F.boom&&dist(p.x,p.y,G.M.lad[F.team][0],G.M.lad[F.team][1])<90)}
