@@ -726,7 +726,7 @@ function glFrameParts(w,d,y0,y1){const L=Math.max(w,d),th=Math.min(w,d)+.05,t=.0
  P(0,y0+t/2,t,L);P(0,y1-t/2,t,L);o.push(w>=d?[t,hg,th,-(L/2-t/2),y0+hg/2,0]:[th,hg,t,0,y0+hg/2,-(L/2-t/2)]);o.push(w>=d?[t,hg,th,L/2-t/2,y0+hg/2,0]:[th,hg,t,0,y0+hg/2,L/2-t/2]);
  if(L>.9)o.push(w>=d?[t*.6,hg,th,0,y0+hg/2,0]:[th,hg,t*.6,0,y0+hg/2,0]);if(hg>.9)P(0,y0+hg/2,t*.6,L);return o}
 function glassHit(gb,d,x,y){const g=G,M=g.M;gb.ghp-=Math.max(8,d);snd(900,.05,'triangle',.05,-300);const gm=g.glm&&g.glm.get(gb);if(gb.ghp>0){if(gm)gm.material.opacity=.2;return}M.r=M.r.filter(q=>q!==gb);if(M.cu)M.cu.gl=M.cu.gl.filter(q=>q!==gb);if(gm){gm.parent&&gm.parent.remove(gm);g.glm.delete(gb)}snd(1400,.25,'square',.06,-900);for(let i=0;i<26;i++)g.fx.push({k:'bit',x:gb[0]+Math.random()*gb[2],y:gb[1]+Math.random()*gb[3],vx:rnd(-90,90),vy:rnd(-90,90),t:.6,c:'#bff3ff'})}
-function gH(x,y,z){const st=G.M.cu&&G.M.cu.st;if(!st)return 0;z=z||0;let h=0;for(const b of st)if(x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3]&&b[5]>h&&b[5]<=z+.5)h=b[5];return h}
+function gH(x,y,z){const M=G.M;if(!M.cu)return 0;z=z||0;let h=0;for(const b of M.r){if(b.length<6||b.gl||b.kd!==undefined||b.dr!==undefined)continue;if(x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3]&&b[5]>h&&b[5]<=z+.5)h=b[5]}return h}
 function lvInit(){const cu=G.M.cu;G.ch=cu.ch.map(q=>({x:q.x,y:q.y,z:q.z||0,t:q.t|0,open:0,lid:0}));for(const q of cu.pk)G.pk.push({x:q.x,y:q.y,z:q.z||0,k:q.k})}
 function lvPlay(L,te){if(LVE)lvClose(true);MAPS[LVI]=lvToMap(L);delete MAPIMG[LVI];const o=[C.mode,C.map];C.mode='tdm';C.map=LVI;try{start()}finally{C.mode=o[0];C.map=o[1]}
  const old=$('lvStop');if(old)old.remove();if(!te)return;const b=document.createElement('button');b.id='lvStop';b.textContent='■ STOP TEST';b.style.cssText='position:fixed;top:10px;right:10px;z-index:10050;font:inherit;font-size:14px;letter-spacing:2px;padding:10px 16px;background:#b81c34;color:#fff;border:2px solid #ff6a80;border-radius:8px;cursor:pointer';document.body.appendChild(b);
@@ -1721,7 +1721,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v660';window.__BUILD=BUILD;
+const BUILD='v661';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
