@@ -1721,7 +1721,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v658';window.__BUILD=BUILD;
+const BUILD='v659';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -4064,7 +4064,10 @@ function boatModel(team){const g=new THREE.Group(),col=team?0xb04a40:0x3a6aa8,m1
  const gun=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.6,8),m3);gun.rotation.z=Math.PI/2;gun.position.set(1.4,.95,0);g.add(gun);
  const mast=new THREE.Mesh(new THREE.BoxGeometry(.1,1.4,.1),m3);mast.position.set(-.4,1.9,0);g.add(mast);g.position.y=.2;return g}
 const THM=new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,depthWrite:false,fog:false});
-function thermModel(m,on){if(on){if(m.userData.th)return;m.userData.th=1;m.traverse(o=>{if(o.isMesh&&o.material&&!(o.material.transparent&&o.material.opacity<.6)){o.userData.tm0=o.material;o.userData.tr0=o.renderOrder;o.material=THM;o.renderOrder=999}})}else if(m.userData.th){m.userData.th=0;m.traverse(o=>{if(o.userData.tm0){o.material=o.userData.tm0;o.renderOrder=o.userData.tr0;o.userData.tm0=null}})}}
+let thRed=false;const THR=new THREE.MeshLambertMaterial({color:0xffa6a6});
+function rScene(){if(!thRed){R3.render(SC,CAM);return}const ac=R3.autoClear,bg=SC.background,fg=SC.fog&&SC.fog.color.getHex();SC.background=new THREE.Color(0xff9a9a);if(SC.fog)SC.fog.color.setHex(0xff9a9a);
+ CAM.layers.set(0);R3.overrideMaterial=THR;R3.render(SC,CAM);R3.overrideMaterial=null;R3.autoClear=false;R3.clearDepth();CAM.layers.set(1);R3.render(SC,CAM);R3.autoClear=ac;CAM.layers.set(0);SC.background=bg;if(SC.fog)SC.fog.color.setHex(fg)}
+function thermModel(m,on){if(on){if(m.userData.th)return;m.userData.th=1;m.traverse(o=>{if(o.isMesh&&o.material&&!(o.material.transparent&&o.material.opacity<.6)){o.layers.set(1);o.userData.tm0=o.material;o.userData.tr0=o.renderOrder;o.material=THM;o.renderOrder=999}})}else if(m.userData.th){m.userData.th=0;m.traverse(o=>{if(o.userData.tm0){o.material=o.userData.tm0;o.renderOrder=o.userData.tr0;o.userData.tm0=null;o.layers.set(0)}})}}
 function pmodel(p){if(p.plane){const w=new THREE.Group(),pm=p.boat?boatModel(p.team):planeModel(p.team);w.add(pm);w.userData={rg:null,an:{ph:0,t:0},px:0,pz:0,pm};return w}const r=rig({mask:p.sk.mask|0,pack:p.sk.pack,boots:p.sk.boots,gloves:p.sk.gloves,goggles:p.sk.goggles,gear:p.sk.gear,hair:p.sk.hair,maskc:p.sk.maskc,badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;if(G&&G.mods&&G.mods.bigh&&r.head)r.head.scale.setScalar(2.3);return g}
 function initGL(){
  if(R3||!THREE_OK)return;
@@ -4428,6 +4431,7 @@ P.c4.visible=false;P.det.visible=false;
  {const Pm=pool('msl',()=>{const gp=new THREE.Group(),b=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.4,8),new THREE.MeshLambertMaterial({color:0xe8e8e8}));b.rotation.z=Math.PI/2;gp.add(b);const fl=new THREE.Mesh(new THREE.ConeGeometry(.12,.9,8),new THREE.MeshBasicMaterial({color:0xffa030}));fl.rotation.z=Math.PI/2;fl.position.x=-1.1;gp.add(fl);return gp});for(const m of g.msl||[]){const o=Pm.get();o.position.set(m.x*K,m.own.boat?.35:m.z+1.4,m.y*K);o.rotation.y=-m.ang}Pm.end()}
  // players: position, animation
  const TH0=!KC&&mouse.right&&!VIEW()&&g.pl.dead<=0&&!g.pl.plane&&g.pl.w[g.pl.cur]&&!WPN[g.pl.w[g.pl.cur].k].melee&&!!gcA(g.pl.w[g.pl.cur].k).therm;
+ thRed=TH0;
  for(const p0 of g.ps){const m=p0.mesh;if(!m)continue;const kq=KC?KC(p0):null,p=KC?(kq||{al:0}):p0,vis=KC?!!(kq&&kq.al>0&&p0!==g.kc.by):(p0.dead<1e8&&!(p0.isP&&!p0.plane&&p0.dead<=0&&!bombV&&!(p0.jo>0)&&!(p0.camT>0)&&(!VIEW()||(VIEW()===1&&g.tpd<.7))));m.visible=vis;if(!vis)continue;thermModel(m,TH0&&p0!==g.pl);holoModel(p0,m,g);burnModel(p0,m,g);zapModel(p0,m,g);batModel(p0,m,g);lapShieldModel(p0,m,g);ekModel(p0,m,g);
   const o=KC?kq:{lt:!!(p0.bl&&(p0.bl.ph==='choose'||p0.bl.ph==='type')),x:p0.x,y:p0.y,ang:p0.ang,z:p0.z,cr:p0.cr,dead:p0.dead,sh:p0.w[2].k==='shield'&&p0.cur===2,wk:p0.w[p0.cur].k,pk:p0.w[0].k,sc:p0.w[1].k,mk:p0.w[2].k,cur:p0.cur,stabT:p0.stabT,fl:p0.fl,flinch:p0.flinch,rel:p0.rel,sl:p0.slide>0};
   const nx=o.x*K,nz=o.y*K,dx=nx-m.userData.px,dz=nz-m.userData.pz,spd=RDT>0?Math.min(8,Math.hypot(dx,dz)/RDT):0;m.userData.px=nx;m.userData.pz=nz;
@@ -4486,7 +4490,7 @@ P.c4.visible=false;P.det.visible=false;
  if(g.M.nav){const u=CAM.position.y<.05&&roomOf(pl.x,pl.y)<0;g.uw=u;SC.background.setHex(u?0x0a3a66:0x8fd0ff);SC.fog.color.setHex(u?0x0a3a66:0x8fd0ff);SC.fog.near=u?1:40;SC.fog.far=u?38:260}
  dayNight(g);
  if(SUN){const on=!!S.shd;if(R3.shadowMap.enabled!==on){R3.shadowMap.enabled=on;SC.traverse(o=>{if(o.material)o.material.needsUpdate=true})}SUN.castShadow=on;if(on){const cx=CAM.position.x,cz=CAM.position.z;SUN.position.set(cx+22,42,cz+12);SUN.target.position.set(cx,0,cz);SUN.target.updateMatrixWorld()}}
- if(SHD()>0)ppRender(g);else R3.render(SC,CAM);
+ if(SHD()>0)ppRender(g);else rScene();
  hud();if(keys.Tab&&G&&G.run&&!G.over)drawBoard(G)}
 
 /* ---------- post-processing shaders (grading, vignette, grain, bloom, chromatic aberration) ---------- */
@@ -4506,11 +4510,11 @@ function ppMake(){
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),bright);quad.frustumCulled=false;const sc=new THREE.Scene();sc.add(quad);const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   PP={mkRT,bright,blur,fin,quad,sc,cam,rt:null,b1:null,b2:null,w:0,h:0,ok:true}}catch(e){PP={ok:false}}}
 function ppRender(g){
- if(!PP)ppMake();if(!PP.ok){R3.render(SC,CAM);return}
+ if(!PP)ppMake();if(!PP.ok){rScene();return}
  const sz=R3.getDrawingBufferSize(new THREE.Vector2()),w=sz.x|0,h=sz.y|0;
  if(PP.w!==w||PP.h!==h){for(const k of ['rt','b1','b2'])if(PP[k])PP[k].dispose();PP.rt=PP.mkRT(w,h,true);const bw=Math.max(8,w>>2),bh=Math.max(8,h>>2);PP.b1=PP.mkRT(bw,bh,false);PP.b2=PP.mkRT(bw,bh,false);PP.w=w;PP.h=h}
  const hi=SHD()>=2;
- R3.setRenderTarget(PP.rt);R3.render(SC,CAM);
+ R3.setRenderTarget(PP.rt);rScene();
  if(hi){PP.quad.material=PP.bright;PP.bright.uniforms.t.value=PP.rt.texture;R3.setRenderTarget(PP.b1);R3.render(PP.sc,PP.cam);
   PP.quad.material=PP.blur;for(let i=0;i<2;i++){PP.blur.uniforms.t.value=PP.b1.texture;PP.blur.uniforms.d.value.set(1.5/PP.b1.width,0);R3.setRenderTarget(PP.b2);R3.render(PP.sc,PP.cam);PP.blur.uniforms.t.value=PP.b2.texture;PP.blur.uniforms.d.value.set(0,1.5/PP.b1.height);R3.setRenderTarget(PP.b1);R3.render(PP.sc,PP.cam)}}
  PP.quad.material=PP.fin;const u=PP.fin.uniforms;u.ts.value=PP.rt.texture;u.tb.value=hi?PP.b1.texture:PP.rt.texture;u.time.value=(g.t||0)%100;u.res.value.set(w,h);u.hi.value=hi?1:0;u.dmg.value=Math.max(0,Math.min(1,g.dmg||0));
