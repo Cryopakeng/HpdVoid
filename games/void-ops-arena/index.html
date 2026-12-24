@@ -1709,7 +1709,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v651';window.__BUILD=BUILD;
+const BUILD='v652';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -1957,10 +1957,25 @@ function aptBuild(M){const A=M.apt,H=A.H,nodes=[],adj=[],out=[];const nd=(b,f,x,
   for(let k=0;k<A.FL-1;k++){if(k%2===0)ed(F[k].SA1,F[k+1].SB1);else ed(F[k].SB2,F[k+1].SA2)}
   const o1=nd(b,0,130,462),o2=nd(b,0,520,462),e1=nd(b,0,130,412),e2=nd(b,0,520,412);ed(F[0].LS,e1);ed(e1,o1);ed(F[0].RS,e2);ed(e2,o2);ed(o1,o2);out.push([o1,o2,e1,e2])}
  M.aptG={nodes,adj,out}}
+/* outdoor routing for APARTMENTS: coarse grid + BFS, then the bot aims at the furthest cell it can see */
+function aptGridBuild(M){const C=40,nx=Math.ceil(M.w/C),ny=Math.ceil(M.h/C),b=new Uint8Array(nx*ny);for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)b[y*nx+x]=solidAt((x+.5)*C,(y+.5)*C,15,0)?1:0;M.aptN={C,nx,ny,b}}
+function aptGridWp(p,gx,gy,a){const M=G.M;if(!M.aptN)aptGridBuild(M);const {C,nx,ny,b}=M.aptN;
+ const cell=(x,y)=>[Math.max(0,Math.min(nx-1,(x/C)|0)),Math.max(0,Math.min(ny-1,(y/C)|0))];
+ const free=(cx,cy)=>{if(!b[cy*nx+cx])return[cx,cy];for(let r=1;r<5;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<nx&&y<ny&&!b[y*nx+x])return[x,y]}return[cx,cy]};
+ let G0=a.gp;const [sx,sy]=free(...cell(p.x,p.y)),[ex,ey]=free(...cell(gx,gy));
+ if(!G0||G.t-G0.t>.6||Math.abs(G0.gx-gx)>60||Math.abs(G0.gy-gy)>60){
+  const prev=new Int32Array(nx*ny).fill(-2),q=[sy*nx+sx];prev[q[0]]=-1;const goal=ey*nx+ex;
+  for(let i=0;i<q.length&&prev[goal]===-2;i++){const c=q[i],cx=c%nx,cy=(c/nx)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=nx||y>=ny)continue;const n=y*nx+x;if(prev[n]!==-2||b[n])continue;if(dx&&dy&&(b[cy*nx+x]||b[y*nx+cx]))continue;prev[n]=c;q.push(n)}}
+  const path=[];if(prev[goal]!==-2){for(let c=goal;c!==-1;c=prev[c])path.unshift([(c%nx+.5)*C,(((c/nx)|0)+.5)*C])}
+  G0=a.gp={t:G.t,gx,gy,path}}
+ const path=G0.path;if(path.length<2)return null;
+ const clr=(x0,y0,x1,y1)=>{const d=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(d/16));for(let i=1;i<=n;i++){const u=i/n;if(solidAt(x0+(x1-x0)*u,y0+(y1-y0)*u,12,0))return false}return true};
+ let best=path[1],bi=1;for(let i=2;i<path.length&&i<9;i++){if(clr(p.x,p.y,path[i][0],path[i][1])){best=path[i];bi=i}else if(i>bi+2)break}
+ return best}
 function aptRoute(g,st,en){const pr=new Map([[st,-1]]),q=[st];for(let i=0;i<q.length&&!pr.has(en);i++)for(const c of g.adj[q[i]])if(!pr.has(c)){pr.set(c,q[i]);q.push(c)}if(!pr.has(en))return[];const path=[];for(let c=en;c!==-1;c=pr.get(c))path.unshift(c);return path}
 function aptWp(p,a){const M=G.M,A=M.apt;if(!A)return null;if(!M.aptG)aptBuild(M);const g=M.aptG,N=g.nodes;
  const inB=(x,y)=>{for(let b=0;b<A.B.length;b++){const q=A.B[b];if(x>q[0]&&x<q[0]+A.W&&y>q[1]&&y<q[1]+A.D)return b}return -1};
- const bp=inB(p.x,p.y),bt=inB(a.tx,a.ty);if(bp<0&&bt<0)return null;
+ const bp=inB(p.x,p.y),bt=inB(a.tx,a.ty);if(bp<0&&bt<0)return(p.z<.5)?aptGridWp(p,a.tx,a.ty,a):null;
  const ids=b=>{if(!g.byB)g.byB={};if(!g.byB[b]){g.byB[b]=[];for(let i=0;i<N.length;i++)if(N[i].b===b)g.byB[b].push(i)}return g.byB[b]};
  const tz=a.tz||0;
  if(bp>=0&&bt>=0){const q0=A.B[bp],lx=p.x-q0[0],ly=p.y-q0[1],fr=p.z-Math.floor(p.z/A.H+.001)*A.H;
@@ -1974,8 +1989,8 @@ function aptWp(p,a){const M=G.M,A=M.apt;if(!A)return null;if(!M.aptG)aptBuild(M)
   if(bp>=0){st=near(p.x,p.y,p.z,ids(bp),true);if(st<0)st=near(p.x,p.y,p.z,ids(bp),false)}else st=near(p.x,p.y,0,g.out[bt],false);
   if(bt>=0&&bp===bt){en=near(a.tx,a.ty,tz,ids(bt),false)}else if(bt>=0&&bp<0){en=near(a.tx,a.ty,tz,ids(bt),false)}else en=near(a.tx,a.ty,0,g.out[bp],false);
   S=a.ap={t:G.t,st,en,gx:a.tx,gy:a.ty,gz:tz,bp,path:(st>=0&&en>=0)?aptRoute(g,st,en):[]}}
- const path=S.path;if(path.length<2)return null;
- const n0=N[path[0]],n1=N[path[1]],ok=Math.abs(n0.z-p.z)<1.2,nx=((ok&&Math.hypot(n0.x-p.x,n0.y-p.y)<30)||Math.hypot(n1.x-p.x,n1.y-p.y)<Math.hypot(n1.x-n0.x,n1.y-n0.y)-10)?n1:n0;return[nx.x,nx.y]}
+ const path=S.path;if(path.length<2){if(bp<0&&S.st>=0&&Math.hypot(N[S.st].x-p.x,N[S.st].y-p.y)>60)return aptGridWp(p,N[S.st].x,N[S.st].y,a);return null}
+ const n0=N[path[0]],n1=N[path[1]],ok=Math.abs(n0.z-p.z)<1.2,nx=((ok&&Math.hypot(n0.x-p.x,n0.y-p.y)<30)||Math.hypot(n1.x-p.x,n1.y-p.y)<Math.hypot(n1.x-n0.x,n1.y-n0.y)-10)?n1:n0;if(bp<0&&p.z<.5&&Math.hypot(nx.x-p.x,nx.y-p.y)>90)return aptGridWp(p,nx.x,nx.y,a)||[nx.x,nx.y];return[nx.x,nx.y]}
 function pvLoop(t){requestAnimationFrame(pvLoop);if(TAB!=='cust'||$('menu').classList.contains('hide')||!pvRig)return;pvT+=.016;if(!pvDrag){pvIdle+=.016;if(pvIdle>2.5)pvA+=.016*.7}pvRig.g.rotation.y=pvA;animRig(pvRig,{pk:C.pri,sc:C.sec,mk:(C.mel==='shield'&&SV.own.shield)?'shield':'knife',cur:1,ph:pvT*5,sp:2.2+Math.sin(pvT*.5)*2.2,t:pvT,rec:Math.max(0,Math.sin(pvT*2.6)-.9)*8,fall:0,rel:0,fl:0});pvRig.gun.visible=false;pvRig.knife.visible=false;if(pvRig.hp)pvRig.hp.visible=pvRig.hs.visible=pvRig.hk.visible=false;if(pvRig.shield)pvRig.shield.visible=false;pvRig.arms.forEach((m,i)=>{m.up.rotation.set(0,0,.12+Math.sin(pvT*1.6+i*3)*.03);m.el.rotation.z=.18});pvR.render(pvS,pvC)}
 /* ---------- game ---------- */
 const keys={},mouse={x:0,y:0,down:false,right:false},touch={crouch:false,fire:null,mv:null,aim:null,mvO:{x:0,y:0},aimO:{x:0,y:0}};
@@ -4162,7 +4177,7 @@ function build3d(){
  initGL();if(!R3)return;skinVM();
  if(MAPG)SC.remove(MAPG);MAPG=new THREE.Group();SC.add(MAPG);G.spin=[];G.dm=null;G.wtr=null;G.hel=[null,null];SC.background=new THREE.Color(0x1b1040);SC.fog=new THREE.Fog(0x1b1040,25,G.mode==='br'?650:110);
  for(const k in pools)pools[k].a.forEach(m=>SC.remove(m));pools={};
- const M=G.M,H3=WH,c=document.createElement('canvas');c.width=c.height=128;M.r=M.r.filter(b=>b.kd===undefined);G.kd=null;G.gls=[];G.glm=new Map();if(M.kdl){G.kd=M.kdl.map((d,i)=>{const b=d.slice(0,4);b.kd=i;if(d.col)b.col=d.col;if(d.z){b.push(d.z,d.z+3.4);b.dz=d.z}M.r.push(b);return{b,i,open:0,t:0}})}
+ const M=G.M,H3=WH,c=document.createElement('canvas');c.width=c.height=128;M.r=M.r.filter(b=>b.kd===undefined);G.kd=null;G.gls=[];G.glm=new Map();if(M.kdl){G.kd=M.kdl.map((d,i)=>{const b=d.slice(0,4);b.kd=i;if(d.col)b.col=d.col;if(d.z){b.push(d.z,d.z+3.1);b.dz=d.z}M.r.push(b);return{b,i,open:0,t:0}})}
 const x=c.getContext('2d');if(M.th){SC.background=new THREE.Color(M.th.bg);SC.fog=new THREE.Fog(M.th.bg,M.dog?70:25,M.dog?560:150)}x.fillStyle=M.th?M.th.f[0]:'#2a1f5c';x.fillRect(0,0,128,128);x.strokeStyle=M.th?M.th.f[1]:'#4a3a8a';x.lineWidth=3;x.strokeRect(0,0,128,128);x.fillStyle=M.th?M.th.f[1]:'#32266e';x.fillRect(8,8,50,50);x.fillRect(70,70,50,50);
  const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(M.w*K/4,M.h*K/4);tex.magFilter=THREE.NearestFilter;
  if(!M.sp2){const fl=new THREE.Mesh(new THREE.PlaneGeometry(M.w*K,M.h*K),new THREE.MeshStandardMaterial({map:tex,roughness:.6,metalness:.2}));tex.anisotropy=Math.min(8,R3.capabilities.getMaxAnisotropy());fl.receiveShadow=true;fl.rotation.x=-Math.PI/2;fl.position.set(M.w*K/2,0,M.h*K/2);MAPG.add(fl)}
