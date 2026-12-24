@@ -1721,7 +1721,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v659';window.__BUILD=BUILD;
+const BUILD='v660';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -1887,7 +1887,7 @@ function act1(a,v){
  if(a==='wsclaim'){wsClaim(+v);return}
  if(a.slice(0,3)==='cc_'){ccAct(a,v);return}
  if(a==='camo'){const [k,i]=v.split('|');if(WPN[k]&&/^@p\d+$/.test(i)&&commBy(i.slice(2))){(SV.gc[k]=SV.gc[k]||{}).camo=i;save();renderMenu();return}if(WPN[k]&&CAMOS[+i]&&(SV.wk[k]||0)>=CAMOS[+i][1]&&(!CAMOS[+i][3]||SV.packs[CAMOS[+i][3]])){(SV.gc[k]=SV.gc[k]||{}).camo=+i;save();renderMenu()}return}
- if(a==='att'){const [k,t]=v.split('|');if(WPN[k]&&attOf(k)[t]&&(SV.wk[k]||0)>=attOf(k)[t][1]){const g=SV.gc[k]=SV.gc[k]||{};if(!g[t]&&Object.keys(attOf(k)).filter(x=>g[x]).length>=5){quitToast('ATTACHMENT LIMIT','Only 5 attachments at a time. Turn one off first.');return}g[t]=!g[t];save();renderMenu()}return}
+ if(a==='att'){const [k,t]=v.split('|');if(WPN[k]&&attOf(k)[t]&&(SV.wk[k]||0)>=attOf(k)[t][1]){const g=SV.gc[k]=SV.gc[k]||{};g[t]=!g[t];save();renderMenu()}return}
  if(a==='evstart'){SV.ev=SV.ev||{};const st=SV.ev[v]=SV.ev[v]||{on:0,q:{},done:{}};st.on=1;save();quitToast('EVENT STARTED','Quests are now active.');renderMenu();return}
  if(a==='core'){C.core=v==='none'?null:v;save();renderMenu();return}
  if(a==='packbuy'){const d=PACKDEF[v];if(!d||SV.packs[v])return;const pr=PKPR[v]||d.pr;if(!confirm('Buy '+d.n+' for '+pr+' V Coins?'))return;apiPost('/packs/buy',{pack:v}).then(j=>{if(!j||!j.ok){quitToast('COULD NOT BUY',(j&&j.error)||'Try again.');return}PKCOINS=j.coins;PKPR=j.prices||PKPR;const o={};(j.owned||[]).forEach(k=>o[k]=1);SV.packs=o;try{localStorage.setItem('vg_packs',JSON.stringify(j.owned||[]))}catch(e){}fixCfg();save();quitToast('PACK UNLOCKED',d.n);renderMenu()}).catch(e=>quitToast('COULD NOT BUY',typeof e==='string'?e:'Could not reach the server.'));return}
