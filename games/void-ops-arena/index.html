@@ -702,8 +702,8 @@ function lvToMap(L){L=lvClean(L);const SZ=LVSZ[L.sz],r=[],kdl=[],cu={sp:[],pk:[]
   else if(e.t==='spawn')cu.sp.push({x:e.x,y:e.y,t:e.team,z:e.z});else if(e.t==='hp')cu.pk.push({x:e.x,y:e.y,k:'hp',z:e.z});else if(e.t==='am')cu.pk.push({x:e.x,y:e.y,k:'ammo',z:e.z});else if(e.t==='jet')cu.pk.push({x:e.x,y:e.y,k:'jet',z:e.z});else if(e.t==='chest')cu.ch.push({x:e.x,y:e.y,t:e.rar,z:e.z})}
  return{name:L.name,w:SZ[0],h:SZ[1],r,kdl,cu,rm,pack:'custom'}}
 function arcHit(t,b){const g=G;let q=null,bd=170;for(const o of g.ps){if(o===t||o.dead>0||tmSk(o,b.own)||o.inv>0)continue;const d=dist(o.x,o.y,t.x,t.y);if(d<bd&&los(t.x,t.y,o.x,o.y)){bd=d;q=o}}if(!q)return;hurt(q,b.d*.5,b.own,b.k);const n=Math.max(3,Math.round(bd/14));for(let i=0;i<=n;i++){const u=i/n;g.fx.push({k:'bit',x:t.x+(q.x-t.x)*u+rnd(-6,6),y:t.y+(q.y-t.y)*u+rnd(-6,6),vx:rnd(-20,20),vy:rnd(-20,20),t:.25,c:'#8fe3ff'})}snd(900,.05,'sawtooth',.04,-300)}
-/* ---------- day / night cycle: 24 min day, 9 min night ---------- */
-const DN={day:1440,night:540,tr:30};
+/* ---------- day / night cycle: 10 min total (7 min day, 3 min night) ---------- */
+const DN={day:420,night:180,tr:20};
 function dnLevel(t){const P=DN.day+DN.night,u=t%P;if(u<DN.day-DN.tr)return 0;if(u<DN.day)return(u-(DN.day-DN.tr))/DN.tr;if(u<P-DN.tr)return 1;return 1-(u-(P-DN.tr))/DN.tr}
 function dayNight(g){const n=S.dn===0?0:g.dnF!==undefined?g.dnF:dnLevel(g.t);g.nt=n;
  if(!g.dnL){g.dnL=[];SC.traverse(o=>{if(o.isLight)g.dnL.push([o,o.intensity])});g.dnB=SC.background&&SC.background.isColor?SC.background.getHex():null;g.dnG=SC.fog?[SC.fog.near,SC.fog.far,SC.fog.color.getHex()]:null;g.dnM=[];g.dnE=[];{const sm=new Set();if(MAPG)MAPG.traverse(o=>{const m=o.isMesh&&o.material;if(m&&!Array.isArray(m)&&m.isMeshBasicMaterial&&!sm.has(m)){sm.add(m);g.dnM.push([m,m.color.getHex()])}else if(m&&!Array.isArray(m)&&m.emissive&&m.emissive.getHex()&&!sm.has(m)){sm.add(m);g.dnE.push([m,m.emissiveIntensity])}})}g.dnN=0;g.dnS=0}
@@ -1674,7 +1674,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v647';window.__BUILD=BUILD;
+const BUILD='v648';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
