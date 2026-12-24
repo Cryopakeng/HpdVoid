@@ -1018,6 +1018,41 @@ MAPS.push((()=>{const r=[],kdl=[],roofs=[],T=16,H=3.4;
  // outside cover: crates, cars, low walls, fences
  for(const q of [[700,330,70,70],[1050,470,60,60],[1700,330,70,70],[2050,470,60,60],[700,1450,70,70],[1050,1330,60,60],[1700,1450,70,70],[2050,1330,60,60],[560,860,150,60],[1250,880,160,60],[2090,860,150,60],[900,1000,60,60],[1700,780,60,60],[130,900,70,150],[2650,900,70,150],[1000,860,24,170],[1820,900,24,170],[1380,1200,110,50],[1380,620,110,50]])r.push(q);
  return{name:'HOUSES',w:2900,h:1900,kdl,roofs,th:{bg:0x7fb4e6,f:['#4f7a3a','#5a8a44'],w:0xc9b49a,we:0x2a2218,e:0x6b4a2a},r}})());
+MAPS.push((()=>{const el=[],H=3.4,T=16,SL=.2,W=640,D=420,WC='#cdbba2',FC='#8a7a68',GL='#9fe8ff';
+ const add=(t,x0,y0,w,d,z,h,c,x)=>el.push(Object.assign({t,x:x0+w/2,y:y0+d/2,w,d,z,h,c},x||{}));
+ const wall=(hz,x,y,L,z,op)=>{op=op.slice().sort((a,b)=>a[0]-b[0]);let p=0;const seg=(a,b,z0,z1)=>{if(b-a<=1||z1-z0<=.05)return;hz?add('block',x+a,y,b-a,T,z0,z1-z0,WC):add('block',x,y+a,T,b-a,z0,z1-z0,WC)};
+  for(const [c,w,t] of op){const a=c-w/2,b=c+w/2;seg(p,a,z,z+H-SL);
+   if(t==='w'){seg(a,b,z,z+1);seg(a,b,z+2.3,z+H-SL);hz?add('win',x+a,y,b-a,T,z+1,1.3,GL):add('win',x,y+a,T,b-a,z+1,1.3,GL)}
+   else if(t==='d')hz?add('door',x+a,y,w,T,z,H,'#8a5a2a'):add('door',x,y+a,T,w,z,H,'#8a5a2a');
+   else seg(a,b,z+2.5,z+H-SL);
+   p=b}seg(p,L,z,z+H-SL)};
+ const slab=(x,y,w,d,z)=>add('plat',x,y,w,d,z,SL,FC);
+ const FL=5,building=(bx,by)=>{
+  for(let f=0;f<FL;f++){const z=f*H;
+   wall(true,bx,by,W,z,[[100,70,'w'],[220,70,'w'],[420,70,'w'],[560,70,'w']]);
+   wall(true,bx,by+D-T,W,z,f===0?[[130,72,'d'],[230,70,'w'],[410,70,'w'],[520,72,'d']]:[[130,90,'o'],[230,70,'w'],[410,70,'w'],[520,90,'o']]);
+   wall(false,bx,by,D,z,[[110,70,'w'],[310,70,'w']]);
+   wall(false,bx+W-T,by,D,z,[[110,70,'w'],[310,70,'w']]);
+   wall(false,bx+W/2-T/2,by,D,z,[[330,72,'d']]);
+   wall(true,bx+T,by+200,W/2-T*1.5,z,[[150,72,'d']]);
+   wall(true,bx+W/2+T/2,by+200,W/2-T*1.5,z,[[130,72,'d']]);
+   if(f>0){const h0=f%2?24:94,h1=h0+70;slab(bx,by,W,h0,z-SL);slab(bx,by+h1,W,D-h1,z-SL);slab(bx,by+h0,330,70,z-SL);slab(bx+520,by+h0,W-520,70,z-SL)}
+  }
+  slab(bx,by,W,D,FL*H-SL);
+  add('wall',bx,by,W,8,FL*H,1.2,'#6b5a48');add('wall',bx,by+D-8,W,8,FL*H,1.2,'#6b5a48');add('wall',bx,by,8,D,FL*H,1.2,'#6b5a48');add('wall',bx+W-8,by,8,D,FL*H,1.2,'#6b5a48');
+  for(let k=0;k<FL-1;k++)add('stairs',bx+330,by+(k%2?94:24),190,70,k*H,H,'#a08a70',{rot:k%2?0:2});
+  for(const cx of [130,520])for(let f=1;f<FL;f++){const z=f*H-SL,y0=by+D;slab(bx+cx-60,y0,120,70,z);add('wall',bx+cx-60,y0+62,120,8,f*H,1.2,'#6b5a48');add('wall',bx+cx-60,y0,8,70,f*H,1.2,'#6b5a48');add('wall',bx+cx+52,y0,8,70,f*H,1.2,'#6b5a48');
+   if(f===FL-1){add('block',bx+cx-58,y0+56,10,10,0,z,'#6b5a48');add('block',bx+cx+48,y0+56,10,10,0,z,'#6b5a48')}}
+  for(let f=0;f<FL;f++){const z=f*H;el.push({t:'hp',x:bx+80,y:by+100,z},{t:'am',x:bx+W-80,y:by+D-100,z},{t:'am',x:bx+160,y:by+320,z},{t:'hp',x:bx+470,y:by+300,z})}
+ };
+ building(250,250);building(1710,250);
+ // outside: cars, crates, hedges and low walls
+ for(const [x,y,w,d,h] of [[1000,300,110,50,1.4],[1450,560,110,50,1.4],[1250,900,50,110,1.4],[1000,1020,110,50,1.4],[1500,1200,110,50,1.4],[1250,330,60,60,1.2],[1190,1250,60,60,1.2],[560,1000,70,70,1.2],[1900,1000,70,70,1.2],[420,1180,150,16,1.2],[2030,1180,150,16,1.2],[800,1250,16,150,1.2],[1790,1250,16,150,1.2]])add(h>=1.4||w>=100||d>=100?'block':'wall',x,y,w,d,0,h,'#6b6a5a');
+ for(const [x,y,t] of [[110,300,0],[110,500,0],[110,700,0],[110,900,0],[110,1100,0],[110,1300,0],[300,1350,0],[300,150,0],[2490,300,1],[2490,500,1],[2490,700,1],[2490,900,1],[2490,1100,1],[2490,1300,1],[2300,1350,1],[2300,150,1]])el.push({t:'spawn',x,y,team:t});
+ for(const [x,y,k] of [[1250,700,'hp'],[1150,800,'am'],[1350,800,'am'],[700,1150,'hp'],[1900,1150,'hp'],[1250,1350,'am'],[1250,150,'hp']])el.push({t:k,x,y,z:0});
+ const Ms=[];for(let i=0;i<el.length;i+=380)Ms.push(lvToMap({name:'APARTMENTS',sz:0,el:el.slice(i,i+380)}));const cat=(f)=>[].concat(...Ms.map(f));
+ const M={name:'APARTMENTS',w:2600,h:1500,r:cat(m=>m.r),kdl:cat(m=>m.kdl),rm:cat(m=>m.rm||[]),cu:{sp:cat(m=>m.cu.sp),pk:cat(m=>m.cu.pk),ch:[],fd:1,st:cat(m=>m.cu.st),gl:cat(m=>m.cu.gl)},th:{bg:0x7fb4e6,f:['#4f7a3a','#5a8a44'],w:0xc9b49a,we:0x2a2218,e:0x6b4a2a}};
+ M.n_el=el.length;return M})());
 const LVI=MAPS.length;MAPS.push({name:'CUSTOM LEVEL',w:2400,h:1600,r:[],pack:'custom'});
 const campNames=m=>MAPS.find(x=>x.name===m);
 const CAMPM=[
@@ -1674,7 +1709,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v648';window.__BUILD=BUILD;
+const BUILD='v649';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
