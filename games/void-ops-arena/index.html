@@ -1674,7 +1674,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v643';window.__BUILD=BUILD;
+const BUILD='v644';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -3012,7 +3012,7 @@ function doorSlab(D){const b=D.b,M=G.M,hz=b[2]>b[3],L=hz?b[2]:b[3],hx=hz?b[0]:b[
  if(G.ps.some(q=>q.dead<=0&&inR(q.x,q.y,bo,(q.r||16)))){D.bo=null;return}
  D.bo=bo;M.r.push(bo)}
 function kickDoor(i,p,rem){const D=G.kd[i];if(!D)return;const b=D.b,M=G.M;
- if(G.bh&&G.bh.length)G.bh=G.bh.filter(h=>!(h.x>b[0]-6&&h.x<b[0]+b[2]+6&&h.y>b[1]-6&&h.y<b[1]+b[3]+6&&(b.length<5||(h.z>=b[4]-.3&&h.z<=b[5]+.3))));
+ if(G.bh&&G.bh.length)G.bh=G.bh.filter(h=>{for(const c of D.bo?[b,D.bo]:[b])if(h.x>c[0]-6&&h.x<c[0]+c[2]+6&&h.y>c[1]-6&&h.y<c[1]+c[3]+6&&(c.length<5||(h.z>=c[4]-.3&&h.z<=c[5]+.3)))return false;return true});
  if(D.open){ // close it, unless somebody is standing in the doorway
   if(!rem)for(const q of G.ps){if(q.dead>0)continue;const cx=Math.max(b[0],Math.min(q.x,b[0]+b[2])),cy=Math.max(b[1],Math.min(q.y,b[1]+b[3]));if(dist(q.x,q.y,cx,cy)<(q.r||16)+4){if(p.isP)G.banner={t:1,txt:'SOMETHING IS IN THE WAY'};return}}
   if(D.bo){const j=M.r.indexOf(D.bo);if(j>=0)M.r.splice(j,1);D.bo=null}D.open=0;D.t=0;if(M.r.indexOf(b)<0)M.r.push(b);snd(140,.12,'square',.05,-60);if(p.isP)G.banner={t:.8,txt:'DOOR CLOSED'};if(G.net&&!rem)G.net.c.send('e',{k:'dr',i,o:0,x:Math.round(p.x),y:Math.round(p.y)});return}
