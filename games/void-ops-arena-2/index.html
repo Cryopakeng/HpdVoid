@@ -141,6 +141,8 @@ details.ctl{margin-top:14px;border:1px solid #2f2158;border-radius:10px;backgrou
 <script src="../../sync.js"></script><script src="../../achievements.js"></script><script src="../../invite.js"></script><script src="../../voice.js"></script>
 <script>window.__errs=[];window.addEventListener('error',function(e){window.__errs.push((e.message||'error')+(e.lineno?' (line '+e.lineno+')':''));var p=document.getElementById('pane');if(p&&!p.innerHTML.trim()){p.innerHTML='<div style="padding:20px;color:#ff8a8a;font:13px monospace">The game failed to start.<br><br>'+window.__errs.join('<br>')+'<br><br>Try a hard refresh (Ctrl+Shift+R). If it stays blank, send me this message.</div>'}});</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),glc=$('gl');
@@ -150,6 +152,7 @@ let W=0,H=0,DPR=1,R3=null,SC=null,CAM=null,MAPG=null,VM=null,yaw=0,pitch=0,locke
 
 /* ---------- data ---------- */
 const OPS=[
+ {id:'soldier',name:'FOREST SOLDIER',hp:110,spd:1,rel:1,desc:'A fully rigged soldier model with a 60-bone skeleton.',col:'#6fa05a'},
  {id:'ghost',name:'GHOST',hp:80,spd:1.18,rel:1,desc:'Fast and fragile.',col:'#37e6ff'},
  {id:'bulwark',name:'BULWARK',hp:140,spd:.86,rel:1,desc:'Slow and tough.',col:'#ff8a3d'},
  {id:'medic',name:'MEDIC',hp:100,spd:1,rel:1,desc:'Slowly regenerates.',col:'#7dff9a',regen:2.2},
@@ -3969,7 +3972,33 @@ function mkGunModel(k,gc){
  return g}
 function setGunModel(grp,k,gc,sc){while(grp.children.length)grp.remove(grp.children[0]);const m=mkGunModel(k,gc);if(sc)m.scale.setScalar(sc);grp.add(m);grp.userData.k=k}
 const GRD=[0,.9,1.9,2.0];
-function animRig(r,a){
+function animRig(r,a){animRig0(r,a);if(r.sold)soldSync(r)}
+let SOLD=null;
+try{if(window.THREE&&THREE.GLTFLoader)new THREE.GLTFLoader().load('models/soldier_rigged.glb',gl=>{const tx=new THREE.TextureLoader().load('models/soldier_albedo.jpg');tx.flipY=false;if(THREE.sRGBEncoding)tx.encoding=THREE.sRGBEncoding;gl.scene.traverse(o=>{if(o.isMesh){o.material=new THREE.MeshLambertMaterial({map:tx,skinning:!!o.isSkinnedMesh});o.material.color.setRGB(2.2,2.2,2.2);o.frustumCulled=false;o.castShadow=true}});gl.scene.updateMatrixWorld(true);SOLD=gl.scene},undefined,()=>{})}catch(e){}
+function soldAttach(r){
+ if(!SOLD||!THREE.SkeletonUtils)return;const m=THREE.SkeletonUtils.clone(SOLD),w=new THREE.Group();m.rotation.y=Math.PI/2;w.add(m);r.g.add(w);r.g.updateMatrixWorld(true);
+ const keep=[r.gun,r.gun2,r.knife,r.staff,r.twm,r.dpm,r.sym,r.slm,r.axm,r.ktm,r.jbm,r.shield,r.ebx,r.ffx,r.pmx,r.mst].filter(Boolean),inKeep=o=>{for(let q=o;q;q=q.parent)if(keep.includes(q))return true;return false};
+ r.g.traverse(o=>{if(o.isMesh&&!inKeep(o)&&!w.children.some(c=>{for(let q=o;q;q=q.parent)if(q===c)return true;return false}))o.visible=false});
+ const B={};m.traverse(o=>{if(o.isBone)B[o.name]=o});const gq=new THREE.Quaternion(),tq=new THREE.Quaternion(),v=new THREE.Vector3(),pairs=[];r.g.getWorldQuaternion(gq);
+ const gqi=gq.clone().invert(),dirG=(o,ax)=>{o.getWorldQuaternion(tq);tq.premultiply(gqi);return new THREE.Vector3(ax[0],ax[1],ax[2]).applyQuaternion(tq)};
+ const add=(node,bn,ax)=>{const b=B[bn.replace('.','')];if(!b||!node)return;b.updateWorldMatrix(true,false);const ch=b.children.find(c=>c.isBone);const hp=new THREE.Vector3(),cp=new THREE.Vector3();b.getWorldPosition(hp);const bq=new THREE.Quaternion();b.getWorldQuaternion(bq);bq.premultiply(gqi);const d0=ch?(ch.getWorldPosition(cp),cp.sub(hp).applyQuaternion(gqi).normalize()):new THREE.Vector3(0,1,0).applyQuaternion(bq);const pr={node,b,d0,bq,ax};pairs.push(pr);return pr};
+ const side=o=>{o.getWorldPosition(v);r.g.worldToLocal(v);return v.z<0?'.R':'.L'};
+ add(r.torso,'Spine1',[0,1,0]);add(r.head,'Head',[0,1,0]);
+ r.arms.forEach(a=>{const sd=side(a.up),pu=add(a.up,'UpperArm'+sd,[0,-1,0]),pf=add(a.el,'ForeArm'+sd,[0,-1,0]);if(pu&&pf){const hb=B['Hand'+sd.replace('.','')],ps=new THREE.Vector3(),pe=new THREE.Vector3(),ph=new THREE.Vector3();pu.b.getWorldPosition(ps);pf.b.getWorldPosition(pe);hb.getWorldPosition(ph);pu.ik={a,pf,sd,lu:ps.distanceTo(pe),lf:pe.distanceTo(ph)}}});
+ r.legs.forEach(l=>{const sd=side(l.th);add(l.th,'UpperLeg'+sd,[0,-1,0]);add(l.sh,'LowerLeg'+sd,[0,-1,0])});
+ if(r.gun){r.gun.position.x-=.28;r.gun.position.y-=.05}r.sold={w,m,pairs,gqi:null}}
+function soldSync(r){
+ const S=r.sold,gq=new THREE.Quaternion(),tq=new THREE.Quaternion(),pq=new THREE.Quaternion(),nq=new THREE.Quaternion();r.g.updateMatrixWorld(true);r.g.getWorldQuaternion(gq);const gqi=gq.clone().invert();
+ S.w.position.y=Math.min(0,r.hips.position.y-.95);
+ for(const p of S.pairs){p.node.getWorldQuaternion(tq);tq.premultiply(gqi);let dt=new THREE.Vector3(p.ax[0],p.ax[1],p.ax[2]).applyQuaternion(tq);
+  if(p.ik){const k=p.ik,Sp=new THREE.Vector3(),T=new THREE.Vector3(0,-.31,0),Er=new THREE.Vector3();p.b.getWorldPosition(Sp);r.g.worldToLocal(Sp);const gh=r.gun&&r.gun.visible&&r.gun.parent&&!r.gun2.visible;if(gh){T.set(k.sd==='.R'?-.15:.05,k.sd==='.R'?-.12:-.07,0);r.gun.localToWorld(T)}else k.a.el.localToWorld(T);r.g.worldToLocal(T);k.a.el.getWorldPosition(Er);r.g.worldToLocal(Er);if(gh){Er.copy(Sp);Er.y-=.5;Er.z+=(k.sd==='.R'?-1:1)*.35}
+   const dv=T.clone().sub(Sp);let d=dv.length();const dir=dv.divideScalar(d||1),mx=k.lu+k.lf-.005,mn=Math.abs(k.lu-k.lf)+.02;d=Math.max(mn,Math.min(mx,d));const a=(k.lu*k.lu-k.lf*k.lf+d*d)/(2*d),h=Math.sqrt(Math.max(0,k.lu*k.lu-a*a));
+   const pole=Er.sub(Sp);pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<1e-6)pole.set(0,-1,0).addScaledVector(dir,dir.y);pole.normalize();
+   const E=Sp.clone().addScaledVector(dir,a).addScaledVector(pole,h);dt=E.clone().sub(Sp).normalize();k.pf.dt=T.clone().sub(E).normalize()}
+  else if(p.dt){dt=p.dt}
+  nq.setFromUnitVectors(p.d0,dt).multiply(p.bq);
+  p.b.parent.getWorldQuaternion(pq);pq.premultiply(gqi);p.b.quaternion.copy(pq.invert().multiply(nq));p.b.updateMatrixWorld(true)}}
+function animRig0(r,a){
  const sp=clamp(a.sp/6.5,0,1.3),A=.75*sp,ph=a.ph,t=a.t;
  if(a.fall>0){ // death: drop onto the knees, sway, then fall forward on the face
   const f=a.fall,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},k=sm(f/.35),tt=sm((f-.5)/.5),sway=Math.sin(f*9)*.06*k*(1-tt);
@@ -4069,7 +4098,7 @@ let thRed=false;const THR=new THREE.MeshLambertMaterial({color:0xffa6a6});
 function rScene(){if(!thRed){R3.render(SC,CAM);return}const ac=R3.autoClear,bg=SC.background,fg=SC.fog&&SC.fog.color.getHex();SC.background=new THREE.Color(0xff9a9a);if(SC.fog)SC.fog.color.setHex(0xff9a9a);
  CAM.layers.set(0);R3.overrideMaterial=THR;R3.render(SC,CAM);R3.overrideMaterial=null;R3.autoClear=false;R3.clearDepth();CAM.layers.set(1);R3.render(SC,CAM);R3.autoClear=ac;CAM.layers.set(0);SC.background=bg;if(SC.fog)SC.fog.color.setHex(fg)}
 function thermModel(m,on){if(on){if(m.userData.th)return;m.userData.th=1;m.traverse(o=>{if(o.isMesh&&o.material&&!(o.material.transparent&&o.material.opacity<.6)){o.layers.set(1);o.userData.tm0=o.material;o.userData.tr0=o.renderOrder;o.material=THM;o.renderOrder=999}})}else if(m.userData.th){m.userData.th=0;m.traverse(o=>{if(o.userData.tm0){o.material=o.userData.tm0;o.renderOrder=o.userData.tr0;o.userData.tm0=null;o.layers.set(0)}})}}
-function pmodel(p){if(p.plane){const w=new THREE.Group(),pm=p.boat?boatModel(p.team):planeModel(p.team);w.add(pm);w.userData={rg:null,an:{ph:0,t:0},px:0,pz:0,pm};return w}const r=rig({mask:p.sk.mask|0,pack:p.sk.pack,boots:p.sk.boots,gloves:p.sk.gloves,goggles:p.sk.goggles,gear:p.sk.gear,hair:p.sk.hair,maskc:p.sk.maskc,badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.rg=r;g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;if(G&&G.mods&&G.mods.bigh&&r.head)r.head.scale.setScalar(2.3);return g}
+function pmodel(p){if(p.plane){const w=new THREE.Group(),pm=p.boat?boatModel(p.team):planeModel(p.team);w.add(pm);w.userData={rg:null,an:{ph:0,t:0},px:0,pz:0,pm};return w}const r=rig({mask:p.sk.mask|0,pack:p.sk.pack,boots:p.sk.boots,gloves:p.sk.gloves,goggles:p.sk.goggles,gear:p.sk.gear,hair:p.sk.hair,maskc:p.sk.maskc,badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.rg=r;if(p.op&&p.op.id==='soldier')soldAttach(r);g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;if(G&&G.mods&&G.mods.bigh&&r.head)r.head.scale.setScalar(2.3);return g}
 function initGL(){
  if(R3||!THREE_OK)return;
  R3=new THREE.WebGLRenderer({canvas:glc,antialias:true});R3.setPixelRatio(Math.min(DPR,('ontouchstart' in window)?1.5:2)*S.scale/100);R3.setSize(W,H,false);if(THREE.sRGBEncoding!==undefined)0;
