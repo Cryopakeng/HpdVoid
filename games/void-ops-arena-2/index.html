@@ -147,6 +147,7 @@ details.ctl{margin-top:14px;border:1px solid #2f2158;border-radius:10px;backgrou
 (()=>{
 const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),glc=$('gl');
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
+const SLOOK={forest:['Forest',[2.2,2.2,2.2]],desert:['Desert',[3.3,2.7,1.8]],arctic:['Arctic',[3.8,4.0,4.4]],night:['Night',[1.2,1.5,2.6]],crimson:['Crimson',[3.4,1.5,1.5]]};
 const K=.035,EYE=1.6,WH=3.4;const THREE_OK=typeof THREE!=='undefined';
 let W=0,H=0,DPR=1,R3=null,SC=null,CAM=null,MAPG=null,VM=null,yaw=0,pitch=0,locked=false,noLock=false,G=null,RDT=.016;
 
@@ -432,7 +433,7 @@ const KBL=[['inspect','Inspect weapon'],['fwd','Move forward'],['back','Move bac
 const normCode=c=>/^(Shift|Control|Alt)Right$/.test(c)?c.replace('Right','Left'):c;
 function kn(a){const c=KB[a]||'';return c==='Space'?'SPACE':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):c.replace('Left','').replace('Arrow','').toUpperCase()}
 let rebind=null;
-function fixCfg(){if(S.real===undefined)S.real=1;if(S.sold===undefined)S.sold=1;if(!C.mods||typeof C.mods!=='object')C.mods={};if(S.kcam===undefined)S.kcam=1;if(S.ann===undefined)S.ann=1;if(S.opv===undefined)S.opv=1;if(S.hrg===undefined)S.hrg=1;if(S.syk===undefined)S.syk=1;if(S.mus===undefined)S.mus=40;if(S.dn===undefined)S.dn=1;if(S.shd===undefined)S.shd=('ontouchstart' in window)?0:1;if(SV.packs.zero){for(const k of ['portal','grapple','timew','lure'])SV.own[k]=1}if(C.mode==='fist'&&!SV.packs.fists)C.mode='tdm';SV.own.fists=1;SV.cores=SV.cores||{};if(!SV.own.staff&&C.mel==='staff')C.mel='knife';if(C.core&&!hasCore(C.core))C.core=null;for(const k of FPK){if(SV.packs.fists&&(k!=='ironfist'||SV.own.ironfist||(SV.ev&&SV.ev.fistsev&&SV.ev.fistsev.done&&SV.ev.fistsev.done.iron)))SV.own[k]=1;else{delete SV.own[k];if(C.mel===k)C.mel='fists'}}if(C.mel==='axe')C.mel='knife';if(SV.packs.af)SV.own.jetpack=1;else{delete SV.own.jetpack;if(C.mel==='jetpack')C.mel='knife'}if(C.mode==='dog'&&!SV.packs.af)C.mode='tdm';if(C.mode==='sea'&&!SV.packs.navy)C.mode='tdm';if(OPS[C.op]&&OPS[C.op].pack&&!SV.packs[OPS[C.op].pack])C.op=0;if(!PERKS[C.perk]||(PERKS[C.perk][2]&&!SV.packs[PERKS[C.perk][2]]))C.perk=0;if(GRENS[C.gt]&&GRENS[C.gt].pack&&!SV.packs[GRENS[C.gt].pack])C.gt='frag';if(C.mode==='hero'&&!SV.packs.supers)C.mode='tdm';if(C.gt==='elec'&&!SV.own.elec)C.gt='frag';if(!OPS[C.op]||(OPS[C.op].rk&&rankOf(SV.xp).L<OPS[C.op].rk))C.op=0;if(!GRENS[C.gt])C.gt='frag';SV.own.knife=1;if(!SV.own[C.mel]||MELS.indexOf(C.mel)<0)C.mel='knife';if(!SV.own[C.pri]||WPN[C.pri]===undefined||WPN[C.pri].sec||!PKW(C.pri))C.pri='rifle';if(!SV.own[C.sec]||!WPN[C.sec]||!WPN[C.sec].sec||!PKW(C.sec))C.sec='pistol';if(!MODES[C.mode])C.mode='tdm';C.tgt=clamp(C.tgt|0,0,MODES[C.mode].tg.length-1)}
+function fixCfg(){if(!SLOOK[S.look])S.look='forest';if(S.real===undefined)S.real=1;if(S.sold===undefined)S.sold=1;if(!C.mods||typeof C.mods!=='object')C.mods={};if(S.kcam===undefined)S.kcam=1;if(S.ann===undefined)S.ann=1;if(S.opv===undefined)S.opv=1;if(S.hrg===undefined)S.hrg=1;if(S.syk===undefined)S.syk=1;if(S.mus===undefined)S.mus=40;if(S.dn===undefined)S.dn=1;if(S.shd===undefined)S.shd=('ontouchstart' in window)?0:1;if(SV.packs.zero){for(const k of ['portal','grapple','timew','lure'])SV.own[k]=1}if(C.mode==='fist'&&!SV.packs.fists)C.mode='tdm';SV.own.fists=1;SV.cores=SV.cores||{};if(!SV.own.staff&&C.mel==='staff')C.mel='knife';if(C.core&&!hasCore(C.core))C.core=null;for(const k of FPK){if(SV.packs.fists&&(k!=='ironfist'||SV.own.ironfist||(SV.ev&&SV.ev.fistsev&&SV.ev.fistsev.done&&SV.ev.fistsev.done.iron)))SV.own[k]=1;else{delete SV.own[k];if(C.mel===k)C.mel='fists'}}if(C.mel==='axe')C.mel='knife';if(SV.packs.af)SV.own.jetpack=1;else{delete SV.own.jetpack;if(C.mel==='jetpack')C.mel='knife'}if(C.mode==='dog'&&!SV.packs.af)C.mode='tdm';if(C.mode==='sea'&&!SV.packs.navy)C.mode='tdm';if(OPS[C.op]&&OPS[C.op].pack&&!SV.packs[OPS[C.op].pack])C.op=0;if(!PERKS[C.perk]||(PERKS[C.perk][2]&&!SV.packs[PERKS[C.perk][2]]))C.perk=0;if(GRENS[C.gt]&&GRENS[C.gt].pack&&!SV.packs[GRENS[C.gt].pack])C.gt='frag';if(C.mode==='hero'&&!SV.packs.supers)C.mode='tdm';if(C.gt==='elec'&&!SV.own.elec)C.gt='frag';if(!OPS[C.op]||(OPS[C.op].rk&&rankOf(SV.xp).L<OPS[C.op].rk))C.op=0;if(!GRENS[C.gt])C.gt='frag';SV.own.knife=1;if(!SV.own[C.mel]||MELS.indexOf(C.mel)<0)C.mel='knife';if(!SV.own[C.pri]||WPN[C.pri]===undefined||WPN[C.pri].sec||!PKW(C.pri))C.pri='rifle';if(!SV.own[C.sec]||!WPN[C.sec]||!WPN[C.sec].sec||!PKW(C.sec))C.sec='pistol';if(!MODES[C.mode])C.mode='tdm';C.tgt=clamp(C.tgt|0,0,MODES[C.mode].tg.length-1)}
 if(!SV.skin.pants)SV.skin.pants=SKINS[0].pants;
 
 const cleanName=v=>(String(v||'').replace(/[^A-Za-z0-9_ ]/g,'').trim().slice(0,12)||'OPERATOR').toUpperCase();
@@ -670,7 +671,7 @@ else if(TAB==='squad'){h+=frSquadHTML()+squadHTML()+rkHTML();rkLoad()}
   h+=dblHTML()+'<div class="h2">BUNDLES</div><div class="help">Buy a set of weapons at a discount. You only pay for the items you do not own yet. Credits: <b>'+SV.cr+'</b></div><div class="grid">'+BUNDLES.map((b,bi)=>{const it=bItems(b),un=it.filter(k=>!SV.own[k]),cost=bCost(b),full=un.reduce((a,k)=>a+((WPN[k]||GRENS[k]).pr||0),0);return '<div class="card'+(un.length?'':' on')+'"><b>'+b.n+' <span style="color:#ffd84d">-'+Math.round(b.off*100)+'%</span></b><i>'+b.d+'</i><div class="st">'+it.map(k=>'<span style="'+(SV.own[k]?'opacity:.45;text-decoration:line-through':'')+'">'+(WPN[k]||GRENS[k]).n+'</span>').join(' · ')+'</div>'+(un.length?'<span class="pr" style="position:static;display:block;margin:8px 0 2px">'+(un.length<it.length?'REMAINING ':'')+(full>cost?'<s style="opacity:.6">'+full+'</s> ':'')+cost+' CR</span><button class="buy" data-a="buyb" data-v="'+bi+'"'+(SV.cr<cost?' disabled':'')+'>BUY BUNDLE</button>':'<span class="own">ALL OWNED</span>')+'</div>'}).join('')+'</div>'
   h+='<div class="h2">PACKS</div><div class="help">Packs unlock new content: game modes, guns, grenades, operatives and perks. They cost <b>V Coins</b> (your hub account). '+(PKCOINS!==null?'You have <b>'+PKCOINS.toLocaleString()+'</b> V Coins. ':'')+'<button class="buy" style="width:auto;padding:4px 10px" data-a="packsync">REFRESH</button></div><div class="grid">'+Object.keys(PACKDEF).filter(id=>id!=='autoshoot'||SV.shopAS||SV.packs.autoshoot).map(id=>{const d=PACKDEF[id],own=!!SV.packs[id],pr=PKPR[id]||d.pr;return '<div class="card'+(own?' on':'')+'"><div style="font-size:34px">'+d.ic+'</div><b>'+d.n+'</b><div class="st">'+d.d+'</div>'+(own?'<span class="own">OWNED</span>':'<span class="pr">'+pr+' V COINS</span><button class="buy" data-a="packbuy" data-v="'+id+'">BUY PACK</button>')+'</div>'}).join('')+'</div>'} else if(TAB==='cust'){
   const sk=SV.skin,cp=(k,l)=>'<div class="srow"><span>'+l+'</span><input type="color" data-s="'+k+'" value="'+(sk[k]||SKX[k]||'#888888')+'"></div>';
-  h+='<div class="cust"><div class="pv" id="pvBox"></div><div class="opt"><div class="h2">CALLSIGN</div><div class="srow"><span>Username</span>'+(acct().t?'<input type="text" id="nameIn" maxlength="12" value="'+escH(SV.name)+'" autocomplete="off" spellcheck="false"> <button class="sm" data-a="setname">SET NAME</button>':'<input type="text" id="nameIn" value="'+escH(SV.name)+'" disabled style="opacity:.6"> <span class="help" style="margin:0">Sign in with HPDVOID.com to choose a name.</span>')+'</div>'+(NMSG?'<div class="help" style="color:#ffd84d">'+escH(NMSG)+'</div>':'')
+  h+='<div class="cust"><div class="pv" id="pvBox"></div><div class="opt"><div class="h2">CALLSIGN</div><div class="srow"><span>Username</span>'+(acct().t?'<input type="text" id="nameIn" maxlength="12" value="'+escH(SV.name)+'" autocomplete="off" spellcheck="false"> <button class="sm" data-a="setname">SET NAME</button>':'<input type="text" id="nameIn" value="'+escH(SV.name)+'" disabled style="opacity:.6"> <span class="help" style="margin:0">Sign in with HPDVOID.com to choose a name.</span>')+'</div>'+(NMSG?'<div class="help" style="color:#ffd84d">'+escH(NMSG)+'</div>':'')+'<div class="h2">CHARACTER MODEL</div><div class="help">Use the rigged soldier model (also in first person) or the classic blocky operative.</div><div class="srow"><span>Model</span><span><button class="sm'+(S.sold?' on':'')+'" data-a="smodel" data-v="1">SOLDIER</button> <button class="sm'+(S.sold?'':' on')+'" data-a="smodel" data-v="0">CLASSIC</button></span></div><div class="srow"><span>Soldier outfit</span><span>'+Object.keys(SLOOK).map(k=>'<button class="sm'+(S.look===k?' on':'')+'" data-a="slook" data-v="'+k+'">'+SLOOK[k][0].toUpperCase()+'</button>').join(' ')+'</span></div>'
    +'<div class="h2">PRESETS</div><div class="sw">'+SKINS.map((s,i)=>(s.pk&&!SV.packs[s.pk])?'':'<span data-a="skin" data-v="'+i+'" title="'+s.n+'"><i style="background:'+s.body+'"></i><i style="background:'+s.vest+'"></i><i style="background:'+s.pants+'"></i><i style="background:'+s.gun+'"></i></span>').join('')+'</div>'
    
    +'<div class="h2">RANK BADGE</div><div class="help">Pick which rank badge you show. You can use any badge from a rank you have reached.</div><div class="grid">'+(()=>{const r=rankOf(SV.xp),cur=badgeL(r),o=[card('badge',-1,!(SV.bd>=0&&SV.bd<=r.L)&&!(SV.bd===33&&r.mx>0),'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rIc(r)+'" alt=""><b>Current rank</b><i>Always your newest badge</i>')];for(let L=0;L<33;L++)o.push(L>r.L?card('badge',L,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b><i>Locked</i>','lock'):card('badge',L,SV.bd===L,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(L)+'" alt=""><b>'+rkName(L)+'</b>'));o.push(r.mx>0?card('badge',33,SV.bd===33,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(33,r.mx)+'" alt=""><b>MAX '+r.mx+'</b>'):card('badge',33,false,'<img class="wi" style="width:48px;height:48px;object-fit:contain" src="'+rankIcon(33,1)+'" alt=""><b>MAX</b><i>Locked</i>','lock'));return o.join('')})()+'</div>'
@@ -1724,7 +1725,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v669';window.__BUILD=BUILD;
+const BUILD='v670';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -1912,6 +1913,8 @@ function act1(a,v){
  else if(a==='buy'){const w=WPN[v]||GRENS[v];if(w&&w.pack&&!SV.packs[w.pack])return;if(w&&!SV.own[v]&&SV.cr>=w.pr){SV.cr-=w.pr;SV.own[v]=1;if(GRENS[v])C.gt=v;else if(w.sec)C.sec=v;else if(w.melee)C.mel=v;else C.pri=v;snd(600,.15,'triangle',.07,400)}}
  else if(a==='buyb'){const b=BUNDLES[+v];if(b){const c=bCost(b);if(c>0&&SV.cr>=c){SV.cr-=c;for(const k of bItems(b))SV.own[k]=1;snd(600,.15,'triangle',.07,400);quitToast('BUNDLE UNLOCKED',b.n)}}}
  else if(a==='badge'){const r=rankOf(SV.xp);if(+v<=r.L||(+v===33&&r.mx>0)){SV.bd=+v;if(typeof pvSkin==='function'&&pvS)pvSkin()}}
+ else if(a==='smodel'){S.sold=+v?1:0;save();pvSkin();renderMenu()}
+ else if(a==='slook'){if(SLOOK[v]){S.look=v;save();pvSkin();renderMenu()}}
  else if(a==='mask'){SV.skin.mask=Math.max(0,Math.min(3,+v|0));pvSkin()}
  else if(a==='skin'){if(SKINS[+v]&&SKINS[+v].pk&&!SV.packs[SKINS[+v].pk])return;Object.assign(SV.skin,SKINS[+v]);pvSkin()}
  else if(a==='rand'){const h=()=>'#'+[0,0,0].map(()=>(Math.random()*200+30|0).toString(16).padStart(2,'0')).join('');SV.skin.body=h();SV.skin.vest=h();SV.skin.helm=h();SV.skin.pants=h();SV.skin.gun=h();pvSkin()}
@@ -1960,7 +1963,7 @@ function pvAttach(){
   pvS=new THREE.Scene();pvS.add(new THREE.HemisphereLight(0xcbbfff,0x3a2a6b,1.1));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(2,4,3);pvS.add(dl);
   pvC=new THREE.PerspectiveCamera(32,260/340,.1,50);pvC.position.set(0,1.0,4.6);pvC.lookAt(0,.9,0)}
  box.appendChild(pvCanvas);pvSkin()}
-function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({mask:SV.skin.mask|0,pack:SV.skin.pack,boots:SV.skin.boots,gloves:SV.skin.gloves,goggles:SV.skin.goggles,gear:SV.skin.gear,hair:SV.skin.hair,maskc:SV.skin.maskc,body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,shield:C.mel==='shield'&&!!SV.own.shield,vestGlow:SV.skin.vest,badge:badgeL(rankOf(SV.xp))});pvS.add(pvRig.g)}
+function pvSkin(){if(!pvS)return;if(pvRig)pvS.remove(pvRig.g);pvRig=rig({mask:SV.skin.mask|0,pack:SV.skin.pack,boots:SV.skin.boots,gloves:SV.skin.gloves,goggles:SV.skin.goggles,gear:SV.skin.gear,hair:SV.skin.hair,maskc:SV.skin.maskc,body:SV.skin.body,vest:SV.skin.vest,helm:SV.skin.helm,tone:SV.skin.tone,gun:SV.skin.gun,pants:SV.skin.pants,shield:C.mel==='shield'&&!!SV.own.shield,vestGlow:SV.skin.vest,badge:badgeL(rankOf(SV.xp))});if(S.sold)soldAttach(pvRig,S.look);pvS.add(pvRig.g)}
 /* ---------- APARTMENTS bot navigation: a hand-made waypoint graph (rooms, doors, stairs) ---------- */
 function aptBuild(M){const A=M.apt,H=A.H,nodes=[],adj=[],out=[];const nd=(b,f,x,y)=>{nodes.push({b,f,x:A.B[b][0]+x,y:A.B[b][1]+y,z:f*H});adj.push([]);return nodes.length-1},ed=(a,c)=>{adj[a].push(c);adj[c].push(a)};
  for(let b=0;b<A.B.length;b++){const F=[];
@@ -3972,32 +3975,75 @@ function mkGunModel(k,gc){
  return g}
 function setGunModel(grp,k,gc,sc){while(grp.children.length)grp.remove(grp.children[0]);const m=mkGunModel(k,gc);if(sc)m.scale.setScalar(sc);grp.add(m);grp.userData.k=k}
 const GRD=[0,.9,1.9,2.0];
-function animRig(r,a){animRig0(r,a);if(r.sold)soldSync(r)}
+function animRig(r,a){animRig0(r,a);if(r.sold)soldSync(r,a)}
 let SOLD=null;
 try{if(window.THREE&&THREE.GLTFLoader)new THREE.GLTFLoader().load('models/soldier_rigged.glb',gl=>{const tx=new THREE.TextureLoader().load('models/soldier_albedo.jpg');tx.flipY=false;if(THREE.sRGBEncoding)tx.encoding=THREE.sRGBEncoding;gl.scene.traverse(o=>{if(o.isMesh){o.material=new THREE.MeshLambertMaterial({map:tx,skinning:!!o.isSkinnedMesh});o.material.color.setRGB(2.2,2.2,2.2);o.frustumCulled=false;o.castShadow=true}});gl.scene.updateMatrixWorld(true);SOLD=gl.scene},undefined,()=>{})}catch(e){}
-function soldAttach(r){
- if(!SOLD||!THREE.SkeletonUtils)return;const m=THREE.SkeletonUtils.clone(SOLD),w=new THREE.Group();m.rotation.y=Math.PI/2;w.add(m);r.g.add(w);r.g.updateMatrixWorld(true);
+function soldAttach(r,look){
+ if(!SOLD||!THREE.SkeletonUtils)return;const m=THREE.SkeletonUtils.clone(SOLD),w=new THREE.Group();const lk=(SLOOK[look]||SLOOK.forest)[1];m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.setRGB(lk[0],lk[1],lk[2])}});m.rotation.y=Math.PI/2;w.add(m);r.g.add(w);r.g.updateMatrixWorld(true);
  const keep=[r.gun,r.gun2,r.knife,r.staff,r.twm,r.dpm,r.sym,r.slm,r.axm,r.ktm,r.jbm,r.shield,r.ebx,r.ffx,r.pmx,r.mst].filter(Boolean),inKeep=o=>{for(let q=o;q;q=q.parent)if(keep.includes(q))return true;return false};
  r.g.traverse(o=>{if(o.isMesh&&!inKeep(o)&&!w.children.some(c=>{for(let q=o;q;q=q.parent)if(q===c)return true;return false}))o.visible=false});
  const B={};m.traverse(o=>{if(o.isBone)B[o.name]=o});const gq=new THREE.Quaternion(),tq=new THREE.Quaternion(),v=new THREE.Vector3(),pairs=[];r.g.getWorldQuaternion(gq);
  const gqi=gq.clone().invert(),dirG=(o,ax)=>{o.getWorldQuaternion(tq);tq.premultiply(gqi);return new THREE.Vector3(ax[0],ax[1],ax[2]).applyQuaternion(tq)};
- const add=(node,bn,ax)=>{const b=B[bn.replace('.','')];if(!b||!node)return;b.updateWorldMatrix(true,false);const ch=b.children.find(c=>c.isBone);const hp=new THREE.Vector3(),cp=new THREE.Vector3();b.getWorldPosition(hp);const bq=new THREE.Quaternion();b.getWorldQuaternion(bq);bq.premultiply(gqi);const d0=ch?(ch.getWorldPosition(cp),cp.sub(hp).applyQuaternion(gqi).normalize()):new THREE.Vector3(0,1,0).applyQuaternion(bq);const pr={node,b,d0,bq,ax};pairs.push(pr);return pr};
+ const add=(node,bn,ax)=>{const b=B[bn.replace('.','')];if(!b||!node)return;b.updateWorldMatrix(true,false);const ch=b.children.find(c=>c.isBone);const hp=new THREE.Vector3(),cp=new THREE.Vector3();b.getWorldPosition(hp);const bq=new THREE.Quaternion();b.getWorldQuaternion(bq);bq.premultiply(gqi);const d0=ch?(ch.getWorldPosition(cp),cp.sub(hp).applyQuaternion(gqi).normalize()):new THREE.Vector3(0,1,0).applyQuaternion(bq);const pr={node,b,d0,bq,ax,rq:b.quaternion.clone()};pairs.push(pr);return pr};
  const side=o=>{o.getWorldPosition(v);r.g.worldToLocal(v);return v.z<0?'.R':'.L'};
+ {const ph=add(r.hips,'Hips',[0,1,0]);if(ph)ph.lean=1}
  add(r.torso,'Spine1',[0,1,0]);add(r.head,'Head',[0,1,0]);
  r.arms.forEach(a=>{const sd=side(a.up),pu=add(a.up,'UpperArm'+sd,[0,-1,0]),pf=add(a.el,'ForeArm'+sd,[0,-1,0]);if(pu&&pf){const hb=B['Hand'+sd.replace('.','')],ps=new THREE.Vector3(),pe=new THREE.Vector3(),ph=new THREE.Vector3();pu.b.getWorldPosition(ps);pf.b.getWorldPosition(pe);hb.getWorldPosition(ph);pu.ik={a,pf,sd,lu:ps.distanceTo(pe),lf:pe.distanceTo(ph)}}});
- r.legs.forEach(l=>{const sd=side(l.th);add(l.th,'UpperLeg'+sd,[0,-1,0]);add(l.sh,'LowerLeg'+sd,[0,-1,0])});
+ r.legs.forEach(l=>{const sd=side(l.th);add(l.th,'UpperLeg'+sd,[0,-1,0]);add(l.sh,'LowerLeg'+sd,[0,-1,0]);{const pf=add(l.sh,'Foot'+sd,[0,-1,0]);if(pf)pf.foot=1}});
  if(r.gun){r.gun.position.x-=.28;r.gun.position.y-=.05}r.sold={w,m,pairs,gqi:null}}
-function soldSync(r){
+function soldSync(r,a){
+ const sp=Math.max(0,Math.min(1.3,((a&&a.sp)||0)/6.5)),phs=(a&&a.ph)||0;
  const S=r.sold,gq=new THREE.Quaternion(),tq=new THREE.Quaternion(),pq=new THREE.Quaternion(),nq=new THREE.Quaternion();r.g.updateMatrixWorld(true);r.g.getWorldQuaternion(gq);const gqi=gq.clone().invert();
- S.w.position.y=Math.min(0,r.hips.position.y-.95);
+ S.w.position.y=Math.min(0,r.hips.position.y-.95)+(a&&a.air?0:Math.abs(Math.cos(phs))*.055*sp);
  for(const p of S.pairs){p.node.getWorldQuaternion(tq);tq.premultiply(gqi);let dt=new THREE.Vector3(p.ax[0],p.ax[1],p.ax[2]).applyQuaternion(tq);
   if(p.ik){const k=p.ik,Sp=new THREE.Vector3(),T=new THREE.Vector3(0,-.31,0),Er=new THREE.Vector3();p.b.getWorldPosition(Sp);r.g.worldToLocal(Sp);const gh=r.gun&&r.gun.visible&&r.gun.parent&&!r.gun2.visible;if(gh){T.set(k.sd==='.R'?-.15:.05,k.sd==='.R'?-.12:-.07,0);r.gun.localToWorld(T)}else k.a.el.localToWorld(T);r.g.worldToLocal(T);k.a.el.getWorldPosition(Er);r.g.worldToLocal(Er);if(gh){Er.copy(Sp);Er.y-=.5;Er.z+=(k.sd==='.R'?-1:1)*.35}
    const dv=T.clone().sub(Sp);let d=dv.length();const dir=dv.divideScalar(d||1),mx=k.lu+k.lf-.005,mn=Math.abs(k.lu-k.lf)+.02;d=Math.max(mn,Math.min(mx,d));const a=(k.lu*k.lu-k.lf*k.lf+d*d)/(2*d),h=Math.sqrt(Math.max(0,k.lu*k.lu-a*a));
    const pole=Er.sub(Sp);pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<1e-6)pole.set(0,-1,0).addScaledVector(dir,dir.y);pole.normalize();
    const E=Sp.clone().addScaledVector(dir,a).addScaledVector(pole,h);dt=E.clone().sub(Sp).normalize();k.pf.dt=T.clone().sub(E).normalize()}
   else if(p.dt){dt=p.dt}
+  else if(p.lean){dt=new THREE.Vector3(Math.sin(.15*sp),Math.cos(.15*sp),0)}
+  else if(p.foot){p.b.quaternion.copy(p.rq);p.b.updateMatrixWorld(true);p.b.getWorldQuaternion(tq);tq.premultiply(gqi);const cur=p.d0.clone().applyQuaternion(tq.clone().multiply(p.bq.clone().invert()));dt=cur.lerp(p.d0,.65).normalize()}
   nq.setFromUnitVectors(p.d0,dt).multiply(p.bq);
   p.b.parent.getWorldQuaternion(pq);pq.premultiply(gqi);p.b.quaternion.copy(pq.invert().multiply(nq));p.b.updateMatrixWorld(true)}}
+
+/* first person: soldier arms follow the viewmodel hands */
+let VMS=null,VMSL='';
+function vmSoldMake(){
+ if(!SOLD||!THREE.SkeletonUtils||!VM)return;const m=THREE.SkeletonUtils.clone(SOLD),w=new THREE.Group(),lk=(SLOOK[S.look]||SLOOK.forest)[1];VMSL=S.look;
+ const B={};m.traverse(o=>{if(o.isBone)B[o.name]=o});
+ const armRe=/^(UpperArm|ForeArm|Hand|Thumb|Index|Middle|Ring|Pinky)/;
+ m.traverse(o=>{if(!o.isSkinnedMesh)return;const bones=o.skeleton.bones,ok=bones.map(b=>armRe.test(b.name)),g=o.geometry.clone(),si=g.attributes.skinIndex,sw=g.attributes.skinWeight,idx=g.index?Array.from(g.index.array):null;if(!idx||!si)return;
+  const cp=(a,i,k)=>k===0?a.getX(i):k===1?a.getY(i):k===2?a.getZ(i):a.getW(i),dom=i=>{let b=0,bw=-1;for(let k=0;k<4;k++){const wt=cp(sw,i,k);if(wt>bw){bw=wt;b=cp(si,i,k)}}return b};
+  const dm=new Int32Array(g.attributes.position.count);for(let i=0;i<dm.length;i++)dm[i]=dom(i);
+  const out=[];for(let i=0;i<idx.length;i+=3){if(ok[dm[idx[i]]]&&ok[dm[idx[i+1]]]&&ok[dm[idx[i+2]]])out.push(idx[i],idx[i+1],idx[i+2])}
+  g.setIndex(out);o.geometry=g;o.material=o.material.clone();o.material.color.setRGB(lk[0],lk[1],lk[2]);o.material.depthTest=true;o.renderOrder=10;o.castShadow=false;o.frustumCulled=false});
+ m.rotation.y=0;w.add(m);w.rotation.y=Math.PI;const sc=1.9;w.scale.setScalar(sc);w.position.set(0,-2.9,.46);VM.add(w);CAM.updateMatrixWorld(true);
+ const arms={};
+ for(const sd of ['R','L']){const u=B['UpperArm'+sd],f=B['ForeArm'+sd],h=B['Hand'+sd];if(!u||!f||!h)return;
+  const pos=b=>new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(w.matrixWorld).invert());
+  const pu=pos(u),pf=pos(f),ph=pos(h),mq=new THREE.Quaternion();w.getWorldQuaternion(mq);const mi=mq.clone().invert();
+  const bq=b=>{const q=new THREE.Quaternion();b.getWorldQuaternion(q);return q.premultiply(mi)};
+  arms[sd]={u,f,h,lu:pu.distanceTo(pf),lf:pf.distanceTo(ph),du:pf.clone().sub(pu).normalize(),df:ph.clone().sub(pf).normalize(),qu:bq(u),qf:bq(f),pu,rqu:u.quaternion.clone(),rqf:f.quaternion.clone()}}
+ // place the shoulders just behind the camera, left and right
+ const mid=arms.R.pu.clone().add(arms.L.pu).multiplyScalar(.5).multiplyScalar(sc).applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
+ w.userData.sc=sc;VMS={w,m,arms,mid}}
+function vmSoldSync(){
+ const on=!!(S.sold&&SOLD&&VM&&THREE.SkeletonUtils);
+ if(!on){if(VMS){VMS.w.visible=false;if(VM){const P=VM.userData.parts;P.arm.scale.setScalar(1);P.arm2.scale.setScalar(1);P.hand.scale.setScalar(1);P.hand2.scale.setScalar(1)}}return}
+ if(VMS&&VMSL!==S.look){VM.remove(VMS.w);VMS=null}
+ if(!VMS){vmSoldMake();if(!VMS)return}
+ const P=VM.userData.parts,vis=VM.visible!==false&&(P.hand.visible||P.hand2.visible);VMS.w.visible=vis;if(!vis)return;
+ const w=VMS.w;w.position.set(0,-.08,.55).sub(VMS.mid);P.arm.scale.setScalar(.001);P.arm2.scale.setScalar(.001);P.hand.scale.setScalar(.001);P.hand2.scale.setScalar(.001);
+ CAM.updateMatrixWorld(true);const iw=new THREE.Matrix4().copy(w.matrix).invert(),mq=new THREE.Quaternion(),pq=new THREE.Quaternion(),nq=new THREE.Quaternion();w.getWorldQuaternion(mq);const mi=mq.clone().invert();
+ for(const sd of ['R','L']){const A=VMS.arms[sd],hand=sd==='R'?P.hand:P.hand2,show=hand.visible;A.u.visible=A.f.visible=A.h.visible=true;const k=show?1:.0001;A.u.scale.setScalar(k);if(!show)continue;
+  A.u.quaternion.copy(A.rqu);A.f.quaternion.copy(A.rqf);w.updateMatrixWorld(true);
+  const Sp=new THREE.Vector3().setFromMatrixPosition(A.u.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(w.matrixWorld).invert()),T=hand.position.clone().add(new THREE.Vector3(0,.02,.07)).applyMatrix4(iw);
+  const dv=T.clone().sub(Sp);let d=dv.length();const dir=dv.divideScalar(d||1),mx=A.lu+A.lf-.01,mn=Math.abs(A.lu-A.lf)+.03;d=Math.max(mn,Math.min(mx,d));const a=(A.lu*A.lu-A.lf*A.lf+d*d)/(2*d),h=Math.sqrt(Math.max(0,A.lu*A.lu-a*a));
+  const pole=new THREE.Vector3(sd==='R'?-.6:.6,-1,.3).applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI);pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+  const E=Sp.clone().addScaledVector(dir,a).addScaledVector(pole,h);
+  const dU=E.clone().sub(Sp).normalize(),dF=T.clone().sub(E).normalize();
+  nq.setFromUnitVectors(A.du,dU).multiply(A.qu);A.u.parent.getWorldQuaternion(pq);pq.premultiply(mi);A.u.quaternion.copy(pq.invert().multiply(nq));A.u.updateMatrixWorld(true);
+  nq.setFromUnitVectors(A.df,dF).multiply(A.qf);A.f.parent.getWorldQuaternion(pq);pq.premultiply(mi);A.f.quaternion.copy(pq.invert().multiply(nq));A.f.updateMatrixWorld(true)}}
 function animRig0(r,a){
  const sp=clamp(a.sp/6.5,0,1.3),A=.75*sp,ph=a.ph,t=a.t;
  if(a.fall>0){ // death: drop onto the knees, sway, then fall forward on the face
@@ -4098,7 +4144,7 @@ let thRed=false;const THR=new THREE.MeshLambertMaterial({color:0xffa6a6});
 function rScene(){if(!thRed){R3.render(SC,CAM);return}const ac=R3.autoClear,bg=SC.background,fg=SC.fog&&SC.fog.color.getHex();SC.background=new THREE.Color(0xff9a9a);if(SC.fog)SC.fog.color.setHex(0xff9a9a);
  CAM.layers.set(0);R3.overrideMaterial=THR;R3.render(SC,CAM);R3.overrideMaterial=null;R3.autoClear=false;R3.clearDepth();CAM.layers.set(1);R3.render(SC,CAM);R3.autoClear=ac;CAM.layers.set(0);SC.background=bg;if(SC.fog)SC.fog.color.setHex(fg)}
 function thermModel(m,on){if(on){if(m.userData.th)return;m.userData.th=1;m.traverse(o=>{if(o.isMesh&&o.material&&!(o.material.transparent&&o.material.opacity<.6)){o.layers.set(1);o.userData.tm0=o.material;o.userData.tr0=o.renderOrder;o.material=THM;o.renderOrder=999}})}else if(m.userData.th){m.userData.th=0;m.traverse(o=>{if(o.userData.tm0){o.material=o.userData.tm0;o.renderOrder=o.userData.tr0;o.userData.tm0=null;o.layers.set(0)}})}}
-function pmodel(p){if(p.plane){const w=new THREE.Group(),pm=p.boat?boatModel(p.team):planeModel(p.team);w.add(pm);w.userData={rg:null,an:{ph:0,t:0},px:0,pz:0,pm};return w}const r=rig({mask:p.sk.mask|0,pack:p.sk.pack,boots:p.sk.boots,gloves:p.sk.gloves,goggles:p.sk.goggles,gear:p.sk.gear,hair:p.sk.hair,maskc:p.sk.maskc,badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.rg=r;if(S.sold||(p.op&&p.op.id==='soldier'))soldAttach(r);g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;if(G&&G.mods&&G.mods.bigh&&r.head)r.head.scale.setScalar(2.3);return g}
+function pmodel(p){if(p.plane){const w=new THREE.Group(),pm=p.boat?boatModel(p.team):planeModel(p.team);w.add(pm);w.userData={rg:null,an:{ph:0,t:0},px:0,pz:0,pm};return w}const r=rig({mask:p.sk.mask|0,pack:p.sk.pack,boots:p.sk.boots,gloves:p.sk.gloves,goggles:p.sk.goggles,gear:p.sk.gear,hair:p.sk.hair,maskc:p.sk.maskc,badge:p.isP?badgeL(rankOf(SV.xp)):p.bd,body:p.sk.body,vest:p.sk.vest,helm:p.sk.helm,tone:p.sk.tone,gun:p.sk.gun,pants:p.sk.pants,shield:p.w[2].k==='shield',vestGlow:vestOf(p)});const g=r.g;g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.userData.rg=r;if(S.sold||(p.op&&p.op.id==='soldier'))soldAttach(r,p.isP?S.look:'forest');g.userData.an={ph:0,t:Math.random()*5};g.userData.px=0;g.userData.pz=0;if(G&&G.mods&&G.mods.bigh&&r.head)r.head.scale.setScalar(2.3);return g}
 function initGL(){
  if(R3||!THREE_OK)return;
  R3=new THREE.WebGLRenderer({canvas:glc,antialias:true});R3.setPixelRatio(Math.min(DPR,('ontouchstart' in window)?1.5:2)*S.scale/100);R3.setSize(W,H,false);if(THREE.sRGBEncoding!==undefined)0;
@@ -4520,6 +4566,7 @@ P.c4.visible=false;P.det.visible=false;
  if(g.M.nav){const u=CAM.position.y<.05&&roomOf(pl.x,pl.y)<0;g.uw=u;SC.background.setHex(u?0x0a3a66:0x8fd0ff);SC.fog.color.setHex(u?0x0a3a66:0x8fd0ff);SC.fog.near=u?1:40;SC.fog.far=u?38:260}
  dayNight(g);
  if(SUN){const on=!!S.shd;if(R3.shadowMap.enabled!==on){R3.shadowMap.enabled=on;SC.traverse(o=>{if(o.material)o.material.needsUpdate=true})}SUN.castShadow=on;if(on){const cx=CAM.position.x,cz=CAM.position.z;SUN.position.set(cx+22,42,cz+12);SUN.target.position.set(cx,0,cz);SUN.target.updateMatrixWorld()}}
+ try{vmSoldSync()}catch(e){if(!window.__vmse){window.__vmse=1;console.error(e)}}
  if(SHD()>0)ppRender(g);else rScene();
  hud();if(keys.Tab&&G&&G.run&&!G.over)drawBoard(G)}
 
