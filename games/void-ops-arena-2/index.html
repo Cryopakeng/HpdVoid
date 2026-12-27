@@ -422,8 +422,8 @@ function defSave(){return{dbl:{xp:0,cr:0},name:'OPERATOR',cr:1500,own:{smg:1,rif
  set:{sens:1,fov:78,vol:70,invy:0,bob:1,fps:0,scale:100,shd:('ontouchstart' in window)?0:1,xh:'#ffffff',xs:0,hm:1,dmg:1}}}
 var NMSG='';var ADM={on:false,rank:'',ban:false,q:'',pl:null,msg:'',busy:false};
 let SV=defSave();
-try{const d=JSON.parse(localStorage.getItem('vob1')||'null');if(d){for(const k in SV){if(d[k]!==undefined)SV[k]=(typeof SV[k]==='object'&&!Array.isArray(SV[k]))?Object.assign(SV[k],d[k]):d[k]}}}catch(e){}
-const save=()=>{if(ADM.on&&SV.inf)SV.cr=999999999;try{localStorage.setItem('vob1',JSON.stringify(SV))}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem('voa2')||'null');if(d){for(const k in SV){if(d[k]!==undefined)SV[k]=(typeof SV[k]==='object'&&!Array.isArray(SV[k]))?Object.assign(SV[k],d[k]):d[k]}}}catch(e){}
+const save=()=>{if(ADM.on&&SV.inf)SV.cr=999999999;try{localStorage.setItem('voa2',JSON.stringify(SV))}catch(e){}};
 const C=SV.cfg,S=SV.set,KB=SV.keys;if(KB.p1==='KeyZ'&&KB.p2==='KeyX'&&KB.p3==='KeyB'){KB.p1='Digit1';KB.p2='Digit2';KB.p3='Digit3'}if(typeof SV.xp!=='number')SV.xp=(SV.st&&SV.st.k||0)*12;if(!KB.view)KB.view='KeyV';delete KB.dash;if(!KB.use)KB.use='KeyE';if(KB.surge==='KeyE')KB.surge='KeyC';if(KB.crouch==='KeyC')KB.crouch='ShiftLeft';if(S.blood===undefined)S.blood=1;if(SV.tl&&SV.tl.ADS){SV.tl.AIM=SV.tl.ADS;delete SV.tl.ADS}if(S.tmode===undefined)S.tmode=0;if(S.psens===undefined)S.psens=1;if(S.tauto===undefined)S.tauto=/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')?1:0;if(S.tsens===undefined)S.tsens=1;if(S.thap===undefined)S.thap=1;if(S.taa===undefined)S.taa=1;if(S.kcam===undefined)S.kcam=1;if(S.allyLap===undefined)S.allyLap=1;if(S.aslide===undefined)S.aslide=0;const VIEW=()=>S.view|0;
 const KBL=[['inspect','Inspect weapon'],['fwd','Move forward'],['back','Move backward'],['left','Move left'],['right','Move right'],['jump','Jump'],['crouch','Crouch / slide'],['reload','Reload'],['view','Camera: 1st / 3rd / 2nd person'],['gren','Grenade'],['swap','Next weapon'],['s1','Primary weapon'],['s2','Secondary weapon'],['s3','Melee (knife / riot shield)'],['surge','Void Surge'],['use','Pick up dropped weapon'],['ks','Use killstreak'],['p1','Super power 1 (Super Heroes)'],['p2','Super power 2 (Super Heroes)'],['p3','Super power 3 (Super Heroes)'],['pause','Pause']];
 const normCode=c=>/^(Shift|Control|Alt)Right$/.test(c)?c.replace('Right','Left'):c;
@@ -676,7 +676,7 @@ else if(TAB==='squad'){h+=frSquadHTML()+squadHTML()+rkHTML();rkLoad()}
  return h}
 
 // ================= LEVEL CREATOR =================
-const LVSZ=[[32000,22000],[48000,32000],[64000,44000]],LVPAL=['spawn','stairs','block','plat','hp','am','chest','jet','door','wall','fwin'],LVSK='vo2_levels',LVZ=['block','wall','win','fwin','plat','stairs','spawn','door','hp','am','chest','jet'];
+const LVSZ=[[32000,22000],[48000,32000],[64000,44000]],LVPAL=['spawn','stairs','block','plat','hp','am','chest','jet','door','wall','fwin'],LVSK='vo_levels',LVZ=['block','wall','win','fwin','plat','stairs','spawn','door','hp','am','chest','jet'];
 const LVT={
  spawn:{n:'Spawn Point',i:'🚩',w:30,d:30,h:.1,c:'#37e6ff'},
  stairs:{n:'Stairs',i:'🪜',w:120,d:100,h:2,c:'#9a86e8',s:1},
@@ -1184,8 +1184,8 @@ function admAct(a,v){const V=window.VoidSync;
  if(a==='adminf'){SV.inf=SV.inf?0:1;if(SV.inf)SV.cr=999999999;save();renderMenu();return}
  if(a==='admsetrank'){const sel=(($('admRk')||{}).value||'0');ADM.rkSel=sel;let nx;if(sel==='max'){const n=Math.floor(+(($('admMx')||{}).value||0));if(!(n>=1)){ADM.msg='Type the MAX number you want (1 or more).';renderMenu();return}ADM.mx=Math.min(n,9999);nx=mxAt(ADM.mx)}else nx=xpAt(Math.max(0,Math.min(32,+sel|0)));SV.xp=nx;SV.bd=-1;save();try{achMax()}catch(e){}ADM.msg='Rank set: you are now '+rankOf(SV.xp).n+'.';renderMenu();return}
  if(a==='admranks'){SV.xp=Math.max(SV.xp,xpAt(32));SV.bd=-1;save();ADM.msg='All ranks unlocked: you are now '+rankOf(SV.xp).n+'.';renderMenu();return}
- if(a==='admreset'){if(!confirm('Reset ALL Void Ops Arena 2 data on this device (credits, weapons, ranks, campaign, settings)? This cannot be undone.'))return;
-  try{localStorage.removeItem('vob1')}catch(e){}SV=defSave();ADM.msg='';save();location.reload();return}}
+ if(a==='admreset'){if(!confirm('Reset ALL Void Ops Arena data on this device (shared with Void Ops Arena 2) (credits, weapons, ranks, campaign, settings)? This cannot be undone.'))return;
+  try{localStorage.removeItem('voa2')}catch(e){}SV=defSave();ADM.msg='';save();location.reload();return}}
 function admHTML(){const sw=(on,a,t)=>'<button class="go'+(on?'':' alt')+'" data-a="'+a+'" style="max-width:260px">'+t+': '+(on?'ON':'OFF')+'</button>';
  let h='<div class="h2">ADMIN</div><div class="help">Signed in as an admin ('+escH(ADM.rank)+'). These tools are checked by the server for bans; the rest only change this device\'s save.</div>'
  +'<div class="h2">MODERATION</div>'+sw(ADM.ban,'admban','BAN MODE')+'<div class="help">'+(ADM.ban?'Search for any player below and press BAN. '+(ADM.rank==='admin'?'As an admin your ban requests go to the owner for approval.':'Bans take effect immediately.'):'Turn on BAN MODE to be able to ban players.')+'</div>';
