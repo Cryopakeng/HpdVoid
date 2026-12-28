@@ -1725,7 +1725,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v671';window.__BUILD=BUILD;
+const BUILD='v672';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -4026,7 +4026,7 @@ function vmSoldMake(){
   arms[sd]={u,f,h,lu:pu.distanceTo(pf),lf:pf.distanceTo(ph),du:pf.clone().sub(pu).normalize(),df:ph.clone().sub(pf).normalize(),qu:bq(u),qf:bq(f),pu,rqu:u.quaternion.clone(),rqf:f.quaternion.clone()}}
  // place the shoulders just behind the camera, left and right
  const mid=arms.R.pu.clone().add(arms.L.pu).multiplyScalar(.5).multiplyScalar(sc).applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
- w.userData.sc=sc;VMS={w,m,arms,mid}}
+ w.userData.sc=sc;VMS={w,m,arms,mid,B}}
 function vmSoldSync(){
  const on=!!(S.sold&&SOLD&&VM&&THREE.SkeletonUtils);
  if(!on){if(VMS){VMS.w.visible=false;if(VM){const P=VM.userData.parts;P.arm.scale.setScalar(1);P.arm2.scale.setScalar(1);P.hand.scale.setScalar(1);P.hand2.scale.setScalar(1)}}return}
@@ -4037,7 +4037,7 @@ function vmSoldSync(){
  CAM.updateMatrixWorld(true);const iw=new THREE.Matrix4().copy(w.matrix).invert(),mq=new THREE.Quaternion(),pq=new THREE.Quaternion(),nq=new THREE.Quaternion();w.getWorldQuaternion(mq);const mi=mq.clone().invert();
  for(const sd of ['R','L']){const A=VMS.arms[sd],hand=sd==='R'?P.hand:P.hand2,show=hand.visible;A.u.visible=A.f.visible=A.h.visible=true;const k=show?1:.0001;A.u.scale.setScalar(k);if(!show)continue;
   A.u.quaternion.copy(A.rqu);A.f.quaternion.copy(A.rqf);w.updateMatrixWorld(true);
-  const Sp=new THREE.Vector3().setFromMatrixPosition(A.u.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(w.matrixWorld).invert()),T=hand.position.clone().add(new THREE.Vector3(sd==='R'?.06:-.06,sd==='R'?-.01:.0,.16)).applyMatrix4(iw);
+  const Sp=new THREE.Vector3().setFromMatrixPosition(A.u.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(w.matrixWorld).invert()),Pc=hand.position.clone().add(sd==='R'?new THREE.Vector3(.05,.015,.02):new THREE.Vector3(-.05,-.045,0)),T=Pc.clone().sub(new THREE.Vector3(sd==='R'?.35:-.45,.1,.9).normalize().multiplyScalar(.14)).applyMatrix4(iw);
   const dv=T.clone().sub(Sp);let d=dv.length();const dir=dv.divideScalar(d||1),mx=A.lu+A.lf-.01,mn=Math.abs(A.lu-A.lf)+.03;d=Math.max(mn,Math.min(mx,d));const a=(A.lu*A.lu-A.lf*A.lf+d*d)/(2*d),h=Math.sqrt(Math.max(0,A.lu*A.lu-a*a));
   const pole=new THREE.Vector3(sd==='R'?-.6:.6,-1,.3).applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI);pole.addScaledVector(dir,-pole.dot(dir)).normalize();
   const E=Sp.clone().addScaledVector(dir,a).addScaledVector(pole,h);
@@ -4045,7 +4045,14 @@ function vmSoldSync(){
   nq.setFromUnitVectors(A.du,dU).multiply(A.qu);A.u.parent.getWorldQuaternion(pq);pq.premultiply(mi);A.u.quaternion.copy(pq.invert().multiply(nq));A.u.updateMatrixWorld(true);
   nq.setFromUnitVectors(A.df,dF).multiply(A.qf);A.f.parent.getWorldQuaternion(pq);pq.premultiply(mi);A.f.quaternion.copy(pq.invert().multiply(nq));A.f.updateMatrixWorld(true);
   if(!A.fing){A.fing=[];A.h.traverse(o=>{if(o.isBone&&o!==A.h&&/^(Index|Middle|Ring|Pinky|Thumb)/.test(o.name))A.fing.push({b:o,rq:o.quaternion.clone(),th:/^Thumb/.test(o.name),meta:/Meta/.test(o.name)})})}
-  for(const f of A.fing){f.b.quaternion.copy(f.rq);if(!f.meta)f.b.rotateX((f.th?.35:1.05)*(window.__fc||1))}A.h.updateMatrixWorld(true)}}
+  // roll the hand so the thumb points the right way (right hand: thumb up, handshake grip; left hand: palm turned up-right under the gun)
+  {const wmi=new THREE.Matrix4().copy(w.matrixWorld).invert(),pos=b=>new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).applyMatrix4(wmi);
+   if(!A.th1){A.th1=VMS.B['Thumb1'+sd];A.mm=VMS.B['MiddleMeta'+sd]}
+   const hp=pos(A.h),dh=pos(A.mm).sub(hp).normalize(),tv=pos(A.th1).sub(hp);tv.addScaledVector(dh,-tv.dot(dh)).normalize();
+   const td=(sd==='R'?new THREE.Vector3(.1,1,.05):new THREE.Vector3(-.5,.85,0)).transformDirection(iw);td.addScaledVector(dh,-td.dot(dh)).normalize();
+   const ang=Math.atan2(new THREE.Vector3().crossVectors(tv,td).dot(dh),tv.dot(td));
+   const dq=new THREE.Quaternion().setFromAxisAngle(dh,ang);A.h.getWorldQuaternion(pq);pq.premultiply(mi);pq.premultiply(dq);A.h.parent.getWorldQuaternion(nq);nq.premultiply(mi);A.h.quaternion.copy(nq.invert().multiply(pq));A.h.updateMatrixWorld(true)}
+  for(const f of A.fing){f.b.quaternion.copy(f.rq);if(!f.meta)f.b.rotateX((f.th?.5:1.2)*(window.__fc||1))}A.h.updateMatrixWorld(true)}}
 function animRig0(r,a){
  const sp=clamp(a.sp/6.5,0,1.3),A=.75*sp,ph=a.ph,t=a.t;
  if(a.fall>0){ // death: drop onto the knees, sway, then fall forward on the face
