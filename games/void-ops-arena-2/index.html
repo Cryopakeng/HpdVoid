@@ -139,6 +139,12 @@ details.ctl{margin-top:14px;border:1px solid #2f2158;border-radius:10px;backgrou
 <div class="ov hide" id="res"><h2 id="resT"></h2><div id="resB"></div><div><button class="go" id="again">PLAY AGAIN</button> <button class="go alt" id="toMenu">MENU</button></div></div>
 
 <script src="../../sync.js"></script><script src="../../achievements.js"></script><script src="../../invite.js"></script><script src="../../voice.js"></script>
+<script>/*WIP gate: while WIP is true only the site owner can play*/(function(){var WIP=true;if(!WIP)return;var d=document.documentElement,st=document.createElement('style');st.textContent='body{visibility:hidden!important}';document.head.appendChild(st);
+function block(m){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#0b0618;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 18px sans-serif;text-align:center;padding:20px;visibility:visible';o.innerHTML='<div style="font-size:54px">&#128274;</div><div style="font-size:24px;font-weight:800">Void Ops Arena 2 is being worked on</div><div style="opacity:.75;max-width:420px">'+m+'</div><a href="../../index.html" style="color:#4da6ff">&larr; Back to Void Games</a>';d.appendChild(o);window.stop&&window.stop();setTimeout(function(){document.body&&(document.body.innerHTML='')},0)}
+var t='';try{t=localStorage.getItem('vg_token')||''}catch(e){}
+if(!t){block('Only the owner can play it right now.');return}
+var ok=false;fetch('https://api.hpdvoid.com/auth/me',{headers:{Authorization:'Bearer '+t}}).then(function(r){return r.ok?r.json():{}}).then(function(j){if(j&&j.rank==='owner'){ok=true;st.remove()}else block('Only the owner can play it right now.')}).catch(function(){block('Could not check your account. Try again in a moment.')});
+})();</script>
 <script>window.__errs=[];window.addEventListener('error',function(e){window.__errs.push((e.message||'error')+(e.lineno?' (line '+e.lineno+')':''));var p=document.getElementById('pane');if(p&&!p.innerHTML.trim()){p.innerHTML='<div style="padding:20px;color:#ff8a8a;font:13px monospace">The game failed to start.<br><br>'+window.__errs.join('<br>')+'<br><br>Try a hard refresh (Ctrl+Shift+R). If it stays blank, send me this message.</div>'}});</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
@@ -1725,7 +1731,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v673';window.__BUILD=BUILD;
+const BUILD='v674';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];

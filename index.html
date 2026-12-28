@@ -641,7 +641,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
       desc:'A 3D hangout. Press Play to walk around a plaza with other players, chat with them, search the player list and send friend requests. Make a private server and give the code to a friend, or invite your friends straight from the game. Your hpdvoid.com username is your name and you can customise your character the same way as in Void Ops Arena. Works with a keyboard and mouse or on a phone.',
       facts:[['Genre','Social hangout'],['Players','Public servers, or a private server with a code'],['Extras','Text and voice chat, player search, add friends, invite friends, customise'],['Controls','WASD, Space, mouse look, or touch']],
       pal:['#0b0620','#ff7ad9','#7dff9a'],kind:'orb'},
-    {id:'void-ops-arena-2',name:'Void Ops Arena 2',tag:'Shooter',url:'games/void-ops-arena-2/index.html',noIcon:true,
+    {id:'void-ops-arena-2',locked:1,ownerPlay:1,name:'Void Ops Arena 2',tag:'Shooter',url:'games/void-ops-arena-2/index.html',noIcon:true,
       short:'The sequel to Void Ops Arena. Starts as a copy of the original and shares its save.',
       desc:'Void Ops Arena 2 starts as a full copy of the 3D arena shooter with all its modes, maps, weapons and attachments, and shares your save with Void Ops Arena, so your credits, weapons, ranks and levels carry over both ways. New things for 2 are added over time.',
       facts:[['Genre','First-person shooter'],['Save','Shares your save with Void Ops Arena'],['Modes','Same as Void Ops Arena, with more coming'],['Controls','Keyboard and mouse, or touch']],
@@ -811,12 +811,13 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
   function toggleFav(id){var i=favs.indexOf(id);if(i>-1)favs.splice(i,1);else favs.unshift(id);sv('vg_fav',favs);strips();paintFav(id)}
   function played(id){recent=[id].concat(recent.filter(function(x){return x!==id})).slice(0,8);sv('vg_recent',recent)}
   // release dates (UTC). A game keeps the NEW tag for 7 days after its release date, then loses it by itself.
+  function LK(g){return !!g.locked&&!(g.ownerPlay&&window.__RANK==='owner')}
   var RELEASED={'void-ops-arena-2':'2026-12-27','void-battlegrounds':'2026-12-27','make-friends':'2026-12-21','void-sprint':'2026-12-21','void-ops-arena':'2026-12-15','void-brawl-tournament':'2026-12-15','void-brawl-2':'2026-12-13'};
   function isNew(g){var d=RELEASED[g.id];return !!d&&Date.now()<Date.parse(d+'T00:00:00Z')+7*864e5}
   function cards(el,list){
     el.innerHTML=list.map(function(g){
       var on=favs.indexOf(g.id)>-1;
-      return '<div class="cw"><a class="card'+(g.locked?' lkd':'')+'" href="#'+g.id+'">'+art(g)+(g.locked?'<div class="lkov"><span>&#128274;</span><b>Being worked on</b></div>':'')+'<div class="txt"><span class="tag">'+g.tag+(isNew(g)?' <b class="nw">NEW</b>':'')+'</span><h3>'+g.name+'</h3><p>'+g.short+'</p></div></a>'
+      return '<div class="cw"><a class="card'+(LK(g)?' lkd':'')+'" href="#'+g.id+'">'+art(g)+(LK(g)?'<div class="lkov"><span>&#128274;</span><b>Being worked on</b></div>':'')+'<div class="txt"><span class="tag">'+g.tag+(isNew(g)?' <b class="nw">NEW</b>':'')+'</span><h3>'+g.name+'</h3><p>'+g.short+'</p></div></a>'
         +'<button type="button" class="fav'+(on?' on':'')+'" data-id="'+g.id+'" aria-pressed="'+on+'" aria-label="'+(on?'Remove from favourites':'Add to favourites')+': '+g.name.replace(/"/g,'')+'">'+(on?'\u2665':'\u2661')+'</button></div>';
     }).join('');
   }
@@ -861,7 +862,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
       document.getElementById('gFacts').innerHTML=g.facts.map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('');
       var nt=document.getElementById('gNote');nt.textContent=g.note||'';nt.hidden=!g.note;var cb=document.getElementById('gCtl'),cl=CONTROLS[g.id];if(cl){cb.hidden=false;cb.innerHTML='<h3>Controls</h3><dl>'+cl.map(function(r){return '<dt>'+r[0].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</dt><dd>'+r[1].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</dd>'}).join('')+'</dl>'}else{cb.hidden=true}
       var ex=document.getElementById('gExtra');ex.hidden=!g.extra;if(g.extra){ex.textContent=g.extra.label;ex.href=g.extra.url}
-      paintFav(g.id);strips();var pl=document.getElementById('gPlay');pl.href=g.url;if(/^games\//.test(g.url)){pl.removeAttribute('target')}else{pl.target='_blank'}if(g.locked){pl.removeAttribute('href');pl.innerHTML='&#128274; Being worked on';pl.setAttribute('aria-disabled','true');pl.style.opacity='.55';pl.style.pointerEvents='none'}else{pl.innerHTML='&#9654; Play now';pl.removeAttribute('aria-disabled');pl.style.opacity='';pl.style.pointerEvents=''}
+      paintFav(g.id);strips();var pl=document.getElementById('gPlay');pl.href=g.url;if(/^games\//.test(g.url)){pl.removeAttribute('target')}else{pl.target='_blank'}if(LK(g)){pl.removeAttribute('href');pl.innerHTML='&#128274; Being worked on';pl.setAttribute('aria-disabled','true');pl.style.opacity='.55';pl.style.pointerEvents='none'}else{pl.innerHTML='&#9654; Play now';pl.removeAttribute('aria-disabled');pl.style.opacity='';pl.style.pointerEvents=''}
       cards(document.getElementById('gridMore'),GAMES.filter(function(x){return x!==g}));
       window.scrollTo(0,0);
     }else{
@@ -1120,7 +1121,7 @@ if(document.readyState==='complete')ready();else addEventListener('load',ready);
 
   function checkAdmin(){
     if(!V.signedIn()){setAdmin(false);return}
-    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;window.__HUMAN=r.ok?r.body.human!==false:true;if(window.__cmtUi)window.__cmtUi();setAdmin(!!(r.ok&&r.body.admin));window.__PENDING=r.ok?((r.body.pending||0)+(r.body.reports||0)+(r.body.inbox||0)):0;if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
+    V.req('GET','/auth/me').then(function(r){window.__BAN=r.ok&&r.body.ban?r.body.ban:null;window.__HUMAN=r.ok?r.body.human!==false:true;if(window.__cmtUi)window.__cmtUi();window.__RANK=r.ok?(r.body.rank||''):'';setAdmin(!!(r.ok&&r.body.admin));if(window.__RANK==='owner')window.dispatchEvent(new Event('hashchange'));window.__PENDING=r.ok?((r.body.pending||0)+(r.body.reports||0)+(r.body.inbox||0)):0;if(r.ok&&r.body.admin)window.dispatchEvent(new Event('vgadmin'))}).catch(function(){})
   }
   function setAdmin(on){var was=!!window.__ADMIN;window.__ADMIN=on;$('admBtn').hidden=!on;if(on&&!was)loadAdmins();if(on!==was)window.dispatchEvent(new Event('hashchange'))}
   V.onchange(checkAdmin);checkAdmin();loadAnn();
