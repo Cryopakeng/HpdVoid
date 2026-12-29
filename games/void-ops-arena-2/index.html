@@ -1731,7 +1731,7 @@ function deployChoice(){
   +'<button class="sm" data-c="x">CANCEL</button></div>';
  o.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c&&e.target!==o)return;const v=c?c.dataset.c:'x';o.remove();if(v==='off'){save();start()}else if(v==='on'){TAB='online';SRVS=null;renderMenu()}});
  document.body.appendChild(o)}
-const BUILD='v676';window.__BUILD=BUILD;
+const BUILD='v677';window.__BUILD=BUILD;
 function verChk(){const el=document.getElementById('bldLate');if(!el)return;fetch('/sw.js?'+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*'(v\d+)'/);if(!m){el.textContent='could not check';return}el.innerHTML=m[1]===BUILD?'<b style="color:#7dff9a">up to date</b>':'<b style="color:#ffd84d">newer build '+m[1]+' available: press FORCE UPDATE</b>'}).catch(()=>{el.textContent='offline'})}
 function forceUpd(){const done=()=>location.reload();try{(navigator.serviceWorker?navigator.serviceWorker.getRegistrations():Promise.resolve([])).then(rs=>Promise.all(rs.map(r=>r.unregister()))).then(()=>window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).then(done,done)}catch(e){done()}}
 let WQ='',CMPON=0,CMP=[];
@@ -4041,7 +4041,7 @@ function vmSoldSync(){
  const P=VM.userData.parts,vis=VM.visible!==false&&(P.hand.visible||P.hand2.visible);VMS.w.visible=vis;if(!vis)return;
  const w=VMS.w;w.position.set(0,-.08,.55).sub(VMS.mid);P.arm.scale.setScalar(.001);P.arm2.scale.setScalar(.001);P.hand.scale.setScalar(.001);P.hand2.scale.setScalar(.001);
  CAM.updateMatrixWorld(true);const iw=new THREE.Matrix4().copy(w.matrix).invert(),mq=new THREE.Quaternion(),pq=new THREE.Quaternion(),nq=new THREE.Quaternion();w.getWorldQuaternion(mq);const mi=mq.clone().invert();
- for(const sd of ['R','L']){const A=VMS.arms[sd],hand=sd==='R'?P.hand:P.hand2,show=hand.visible;A.u.visible=A.f.visible=A.h.visible=true;const k=show?1:.0001;A.u.scale.setScalar(k);if(!show)continue;
+ for(const bs of ['R','L']){const sd=bs==='R'?'L':'R',A=VMS.arms[bs],hand=sd==='R'?P.hand:P.hand2,show=hand.visible;A.u.visible=A.f.visible=A.h.visible=true;const k=show?1:.0001;A.u.scale.setScalar(k);if(!show)continue;
   if(!A.rh)A.rh=A.h.quaternion.clone();A.h.quaternion.copy(A.rh);A.u.quaternion.copy(A.rqu);A.f.quaternion.copy(A.rqf);w.updateMatrixWorld(true);
   const Sp=new THREE.Vector3().setFromMatrixPosition(A.u.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(w.matrixWorld).invert()),blen=(-.15-P.barrel.position.z)/.3,WD=(G&&G.pl&&WPN[G.pl.w[G.pl.cur].k])||{},wc=WD.cls,dual=!!WD.dual,pist=dual||(!WD.melee&&(WD.sec||/^(Pistol|Revolver|Energy pistol|Machine pistol)$/.test(wc))&&!/^(Launcher|Crossbow|Flamer)$/.test(wc)),lnch=wc==='Launcher',Pc=pist?(sd==='R'?hand.position.clone().add(new THREE.Vector3(.07,.0,.03)):dual?P.hand2.position.clone().add(new THREE.Vector3(-.07,.0,.03)):P.hand.position.clone().add(new THREE.Vector3(.0,-.075,.0))):lnch?(sd==='R'?hand.position.clone().add(new THREE.Vector3(.0,-.05,.0)):P.hand2.position.clone().add(new THREE.Vector3(0,-.07,0))):hand.position.clone().add(sd==='R'?new THREE.Vector3(.05,.015,.02):(blen<.75?new THREE.Vector3(-.045,-.03,.17):new THREE.Vector3(-.05,-.045,Math.max(-.2,P.barrel.position.z+.1-hand.position.z)))),T=Pc.clone().sub(new THREE.Vector3(sd==='R'?.35:-.45,.1,.9).normalize().multiplyScalar(.14)).applyMatrix4(iw);
   if(A.sT&&A.sT.distanceTo(T)<.6){A.sT.lerp(T,.45);T.copy(A.sT)}else A.sT=T.clone();
@@ -4054,7 +4054,7 @@ function vmSoldSync(){
   if(!A.fing){A.fing=[];A.h.traverse(o=>{if(o.isBone&&o!==A.h&&/^(Index|Middle|Ring|Pinky|Thumb)/.test(o.name))A.fing.push({b:o,rq:o.quaternion.clone(),th:/^Thumb/.test(o.name),meta:/Meta/.test(o.name)})})}
   // roll the hand so the thumb points the right way (right hand: thumb up, handshake grip; left hand: palm turned up-right under the gun)
   {const wmi=new THREE.Matrix4().copy(w.matrixWorld).invert(),pos=b=>new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).applyMatrix4(wmi);
-   if(!A.th1){A.th1=VMS.B['Thumb1'+sd];A.mm=VMS.B['MiddleMeta'+sd]}
+   if(!A.th1){A.th1=VMS.B['Thumb1'+bs];A.mm=VMS.B['MiddleMeta'+bs]}
    const hp=pos(A.h),dh=pos(A.mm).sub(hp).normalize(),tv=pos(A.th1).sub(hp);tv.addScaledVector(dh,-tv.dot(dh)).normalize();
    const td=(sd==='R'?new THREE.Vector3(.1,1,.05):new THREE.Vector3(-.5,.85,0)).transformDirection(iw);td.addScaledVector(dh,-td.dot(dh)).normalize();
    const ang=Math.atan2(new THREE.Vector3().crossVectors(tv,td).dot(dh),tv.dot(td));
