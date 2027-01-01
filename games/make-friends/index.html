@@ -25,7 +25,7 @@ input[type=text]{font:inherit;background:#150b33;color:#efe8ff;border:2px solid 
 .cols input{width:42px;height:26px;border:0;padding:0;background:none;cursor:pointer}
 #top{position:fixed;left:0;right:0;top:0;z-index:3;display:flex;gap:6px;align-items:center;padding:8px;flex-wrap:wrap;pointer-events:none}
 #top>*{pointer-events:auto}#top .lbl{background:rgba(11,6,32,.7);padding:7px 12px;border-radius:8px;font-size:13px}
-#chat{position:fixed;left:8px;bottom:8px;z-index:3;width:min(380px,calc(100% - 16px))}
+#chat{position:fixed;left:8px;bottom:8px;z-index:3;width:min(380px,calc(100% - 16px));pointer-events:none}#chat #cin,#chat #log.open{pointer-events:auto}
 #log{max-height:150px;overflow:hidden;font-size:13px;line-height:1.35;text-shadow:0 1px 3px #000;pointer-events:none}
 #log.open{overflow-y:auto;pointer-events:auto;max-height:220px;background:rgba(11,6,32,.75);border-radius:8px;padding:6px}
 #log div{padding:1px 4px;word-break:break-word}#log b{color:#ffd84d}#log .sys{color:#7dff9a}
@@ -34,13 +34,14 @@ input[type=text]{font:inherit;background:#150b33;color:#efe8ff;border:2px solid 
 #plp input{width:100%;text-align:left;text-transform:none;letter-spacing:0;margin-bottom:8px}
 .pr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #2a1c5a;font-size:14px}
 .pr b{overflow-wrap:anywhere}.pr span{font-size:12px;opacity:.8}
-#tj{position:fixed;left:0;bottom:0;width:45%;height:50%;z-index:2}#tl{position:fixed;right:0;top:50px;width:55%;height:60%;z-index:1}
-#stick{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid #ff7ad988;background:#ff7ad918;z-index:2;display:none}
-#knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:#ff7ad9aa}
-#jb{position:fixed;right:20px;bottom:90px;width:80px;height:80px;border-radius:50%;background:#ffd84dcc;color:#2a1a00;font-weight:800;z-index:3;display:none;align-items:center;justify-content:center}
+#tj{position:fixed;left:0;bottom:0;width:45%;height:55%;z-index:2;display:none}#tl{position:fixed;right:0;top:56px;width:55%;bottom:0;z-index:1;display:none}.tp #tj,.tp #tl{display:block}
+#stick{position:fixed;width:130px;height:130px;border-radius:50%;border:3px solid #ffffffaa;background:#ffffff26;box-shadow:0 0 14px #ff7ad9aa;z-index:2;display:none;opacity:.4;left:26px;bottom:34px;touch-action:none;pointer-events:none}.tp #stick{display:block}#stick.on{opacity:1}
+#knob{position:absolute;left:45px;top:45px;width:40px;height:40px;border-radius:50%;background:#ff7ad9}
+#jb{position:fixed;right:26px;bottom:40px;width:92px;height:92px;border-radius:50%;background:#ffd84dcc;color:#2a1a00;font-weight:800;z-index:3;display:none;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}.tp #jb{display:flex}#jb:active{background:#ffd84d}
+#zb{position:fixed;right:14px;bottom:150px;z-index:3;display:none;flex-direction:column;gap:8px}.tp #zb{display:flex}#zb button{width:48px;height:48px;padding:0;margin:0;border-radius:50%;font-size:22px;background:#2f2060cc;color:#efe8ff}
 </style></head><body>
 <canvas id="gl"></canvas>
-<div id="tl"></div><div id="tj"></div><div id="stick"><div id="knob"></div></div><div id="jb">JUMP</div>
+<div id="tl"></div><div id="tj"></div><div id="stick"><div id="knob"></div></div><div id="jb">JUMP</div><div id="zb"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button><button id="zr" aria-label="Reset camera">&#10227;</button></div>
 <div id="top" class="hide"><span class="lbl" id="room"></span><button class="sm" id="bPl">PLAYERS</button><button class="sm" id="bInv">INVITE FRIEND</button><button class="sm" id="bMic">MIC OFF</button><button class="sm" id="bChat">CHAT</button><button class="sm alt" id="bLeave">LEAVE</button></div>
 <div id="chat" class="hide"><div id="log"></div><div id="cin"><input type="text" id="cmsg" maxlength="100" placeholder="Say something..." autocomplete="off"><button class="sm" id="cgo">SEND</button></div></div>
 <div id="plp" class="hide"><input type="text" id="psr" placeholder="Search players..." autocomplete="off"><div id="plist"></div></div>
@@ -94,7 +95,7 @@ function tex(draw,w,h){const c=document.createElement('canvas');c.width=w;c.heig
 function mkTag(name){const s=tex(x=>{x.font='bold 34px monospace';x.textAlign='center';x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,8,256,48);x.fillStyle='#fff';x.fillText(String(name).slice(0,14),128,44)},256,64);s.scale.set(2.4,.6,1);s.position.y=2.6;s.renderOrder=5;return s}
 function mkBubble(text){const s=tex(x=>{x.font='bold 30px sans-serif';const L=[];let line='';for(const w of String(text).split(' ')){if(x.measureText(line+' '+w).width>440&&line){L.push(line);line=w}else line=line?line+' '+w:w}L.push(line);const lines=L.slice(0,3);x.fillStyle='rgba(255,255,255,.95)';x.fillRect(0,0,480,16+lines.length*36);x.fillStyle='#1a0f33';x.textAlign='center';lines.forEach((l,i)=>x.fillText(l.slice(0,30),240,38+i*36))},480,128);s.scale.set(4.2,1.1,1);s.position.y=3.6;s.renderOrder=6;return s}
 // ---------- state ----------
-const ME={x:0,z:20,y:0,vy:0,f:-Math.PI/2,v:0,ph:0,mesh:null};let yaw=-Math.PI/2,pitch=.35,NET=null,inGame=false,cust=false,heroMesh=null,rbT=0;
+const ME={x:0,z:20,y:0,vy:0,f:-Math.PI/2,v:0,ph:0,mesh:null};let camD=3.4,camInit=false;const CP=new THREE.Vector3(),CT=new THREE.Vector3();let yaw=-Math.PI/2,pitch=.35,NET=null,inGame=false,cust=false,heroMesh=null,rbT=0;
 function setBubble(o,text){if(o.bub){o.mesh.remove(o.bub);o.bub.material.map.dispose();o.bub=null}o.bub=mkBubble(text);o.mesh.add(o.bub);o.bt=5}
 function rebuildMe(){if(ME.mesh)scene.remove(ME.mesh);ME.mesh=man(mySkin());const t=mkTag(acct().u||'ME');ME.mesh.add(t);ME.spk=null;ME.mesh.position.set(ME.x,ME.y,ME.z);scene.add(ME.mesh);ME.bub=null}
 // ---------- screens ----------
@@ -125,7 +126,7 @@ function plUI(){const q=$('psr').value.trim().toLowerCase(),me=(acct().u||'').to
 $('bPl').onclick=()=>{plOpen=!plOpen;$('plp').classList.toggle('hide',!plOpen);if(plOpen){plUI();loadFriends().then(plUI)}};$('psr').addEventListener('input',plUI);$('psr').addEventListener('keydown',e=>e.stopPropagation());
 $('bInv').onclick=()=>{if(window.VoidInvite&&NET)VoidInvite.open('make-friends',()=>NET.code)};
 // ---------- network ----------
-function leave(quiet){if(VS){VS.stop();VS=null}if(NET){const n=NET;NET=null;n.dead=true;try{n.ws.close()}catch(e){}for(const id in n.peers){const q=n.peers[id];if(q.mesh)scene.remove(q.mesh)}}inGame=false;$('top').classList.add('hide');$('chat').classList.add('hide');$('plp').classList.add('hide');plOpen=false;openChat(false);$('stick').style.display='none';$('jb').style.display='none'}
+function leave(quiet){if(VS){VS.stop();VS=null}if(NET){const n=NET;NET=null;n.dead=true;try{n.ws.close()}catch(e){}for(const id in n.peers){const q=n.peers[id];if(q.mesh)scene.remove(q.mesh)}}inGame=false;$('top').classList.add('hide');$('chat').classList.add('hide');$('plp').classList.add('hide');plOpen=false;openChat(false);$('stick').classList.remove('on');$('jb').style.display='none'}
 function roomOf(code){code=String(code||'').toUpperCase();let m=/^PUB(\d{1,2})$/.exec(code);if(m&&+m[1]>=1&&+m[1]<=20)return{room:'mfp'+(+m[1]),code,label:'Public server '+(+m[1])};if(/^[A-Z2-9]{5}$/.test(code))return{room:'mf-'+code,code,label:'Private server '+code};return null}
 function enter(rm,msgEl,tries){const a=acct();if(!a.t){scr('gate');return}if(msgEl)msgEl.textContent='Connecting...';leave(true);let ws;try{ws=new WebSocket((window.__OPS_BASE||NETB)+rm.room+'?t='+encodeURIComponent(a.t))}catch(e){msgEl&&(msgEl.textContent='Could not connect.');return}
  const n={ws,id:null,peers:{},ok:false,code:rm.code,t:0,send(t,d,to){if(ws.readyState===1)ws.send(JSON.stringify({t,d,to}))}};NET=n;
@@ -141,7 +142,7 @@ function enter(rm,msgEl,tries){const a=acct();if(!a.t){scr('gate');return}if(msg
   else if(m.t==='e'&&m.d&&m.d.k==='c'){const q=n.peers[m.from],t=String(m.d.m||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,100);if(q&&t&&!MUTED.has(q.name.toLowerCase())){logLine(q.name,t);if(q.mesh)setBubble(q,t)}}
   else if(m.t==='kick'){main(m.msg||'Disconnected')}};
  ws.onclose=()=>{if(NET===n){if(!n.ok){NET=null;if(tries&&tries.length){const nx=tries.shift();enter(nx.rm,msgEl,tries)}else{(msgEl||$('mmsg')).textContent='Could not join (the server is full, or your sign-in expired).'}}else main('Disconnected from the server.')}};ws.onerror=()=>{}}
-function begin(rm){scr(null);inGame=true;ME.x=Math.cos(Math.random()*6.283)*14;ME.z=18+Math.random()*8;ME.y=0;rebuildMe();$('top').classList.remove('hide');$('chat').classList.remove('hide');$('log').textContent='';logLine('','Welcome! Click the game to turn with the mouse (Esc frees it). Enter or CHAT to talk. PLAYERS shows who is here.',true);$('room').textContent=rm.label;voiceStart();if(isTouch){$('jb').style.display='flex'}loadFriends()}
+function begin(rm){scr(null);inGame=true;camInit=false;camD=3.4;pitch=0;ME.x=Math.cos(Math.random()*6.283)*14;ME.z=18+Math.random()*8;ME.y=0;rebuildMe();$('top').classList.remove('hide');$('chat').classList.remove('hide');$('log').textContent='';logLine('',(isTouch?'Welcome! Left thumb moves, drag the right side to look, pinch or +/- to zoom, JUMP to jump. CHAT to talk. PLAYERS shows who is here.':'Welcome! Click the game to turn with the mouse (Esc frees it). Mouse turns you and the camera, scroll zooms, R levels the camera. Enter or CHAT to talk. PLAYERS shows who is here.'),true);$('room').textContent=rm.label;voiceStart();if(isTouch){$('jb').style.display='flex'}loadFriends()}
 function playPublic(){const msg=$('mmsg');msg.textContent='Finding a server...';fetch(APIB+'/ops/servers?p=mf').then(r=>r.json()).then(j=>{const L=(j.servers||[]).filter(s=>(s.n|0)<(s.cap||30)).sort((a,b)=>(b.n|0)-(a.n|0));const c=L.length?L:[{id:'mfp1'}];const tries=c.slice(1,4).map(s=>({rm:roomOf('PUB'+s.id.slice(3))}));const f=c[0];enter(roomOf('PUB'+f.id.slice(3)),msg,tries)}).catch(()=>{enter(roomOf('PUB1'),msg,[])})}
 $('bPlay').onclick=()=>{if(!acct().t){scr('gate');return}playPublic()};
 $('bPriv').onclick=()=>{$('pmsg').textContent='';scr('priv')};$('bBackP').onclick=()=>main();
@@ -162,14 +163,21 @@ $('bVoa').onclick=()=>{SAVE.skin=null;save();custUI();rebuildHero()};
 const keys={};addEventListener('keydown',e=>{if(!inGame){return}if(e.key==='Enter'){openChat(true);e.preventDefault();return}if(chatOpen)return;keys[e.code]=1;if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=0});
 let drag=null;const gl=$('gl');
 gl.addEventListener('pointerdown',e=>{if(!isTouch&&inGame&&!chatOpen&&e.pointerType==='mouse'){try{gl.requestPointerLock()}catch(x){}}drag={x:e.clientX,y:e.clientY};try{gl.setPointerCapture(e.pointerId)}catch(x){}});
-addEventListener('pointermove',e=>{if(document.pointerLockElement===gl){yaw+=e.movementX*.0035;pitch=Math.max(.05,Math.min(1.2,pitch+e.movementY*.0030));return}if(drag&&!tdrag){yaw+=(e.clientX-drag.x)*.006;pitch=Math.max(.05,Math.min(1.2,pitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}}});addEventListener('pointerup',()=>{drag=null});
-let st=null,tdrag=null,jmp=false;const stick=$('stick'),knob=$('knob');
-$('tj').addEventListener('touchstart',e=>{const t=e.changedTouches[0];st={id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0};stick.style.display='block';stick.style.left=(t.clientX-60)+'px';stick.style.top=(t.clientY-60)+'px';e.preventDefault()},{passive:false});
-$('tj').addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(st&&t.identifier===st.id){let dx=t.clientX-st.x,dy=t.clientY-st.y;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l}st.dx=dx/m;st.dy=dy/m;knob.style.left=(40+dx)+'px';knob.style.top=(40+dy)+'px'}e.preventDefault()},{passive:false});
-const stEnd=e=>{for(const t of e.changedTouches)if(st&&t.identifier===st.id){st=null;stick.style.display='none';knob.style.left='40px';knob.style.top='40px'}};$('tj').addEventListener('touchend',stEnd);$('tj').addEventListener('touchcancel',stEnd);
-$('tl').addEventListener('touchstart',e=>{const t=e.changedTouches[0];tdrag={id:t.identifier,x:t.clientX,y:t.clientY};e.preventDefault()},{passive:false});
-$('tl').addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(tdrag&&t.identifier===tdrag.id){yaw+=(t.clientX-tdrag.x)*.008;pitch=Math.max(.05,Math.min(1.2,pitch+(t.clientY-tdrag.y)*.005));tdrag.x=t.clientX;tdrag.y=t.clientY}e.preventDefault()},{passive:false});
-$('tl').addEventListener('touchend',()=>{tdrag=null});$('jb').addEventListener('touchstart',e=>{jmp=true;e.preventDefault()},{passive:false});
+addEventListener('pointermove',e=>{if(document.pointerLockElement===gl){yaw+=e.movementX*.0035;pitch=Math.max(-1,Math.min(1.2,pitch+e.movementY*.0030));return}if(drag&&!tdrag){yaw+=(e.clientX-drag.x)*.006;pitch=Math.max(-1,Math.min(1.2,pitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}}});addEventListener('pointerup',()=>{drag=null});
+let st=null,tdrag=null,jmp=false,pinch=null;const stick=$('stick'),knob=$('knob'),clampD=v=>Math.max(2.2,Math.min(12,v)),lookK=()=>3.8/Math.min(innerWidth,innerHeight);
+addEventListener('wheel',e=>{if(inGame&&!chatOpen){camD=clampD(camD*(e.deltaY>0?1.1:.9));e.preventDefault()}},{passive:false});
+$('zi').addEventListener('touchstart',e=>{camD=clampD(camD-1.5);e.preventDefault()},{passive:false});$('zo').addEventListener('touchstart',e=>{camD=clampD(camD+1.5);e.preventDefault()},{passive:false});
+function recentre(){pitch=0}$('zr').addEventListener('touchstart',e=>{recentre();e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if(inGame&&!chatOpen){if(e.code==='KeyR')recentre();if(e.code==='Equal'||e.code==='NumpadAdd')camD=clampD(camD-1);if(e.code==='Minus'||e.code==='NumpadSubtract')camD=clampD(camD+1)}});
+const stHome=()=>{st=null;stick.classList.remove('on');stick.style.left='26px';stick.style.top='';stick.style.bottom='34px';knob.style.left='45px';knob.style.top='45px'};
+$('tj').addEventListener('touchstart',e=>{if(st)return;const t=e.changedTouches[0];st={id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0};stick.classList.add('on');stick.style.bottom='';stick.style.left=(t.clientX-65)+'px';stick.style.top=(t.clientY-65)+'px';e.preventDefault()},{passive:false});
+$('tj').addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(st&&t.identifier===st.id){let dx=t.clientX-st.x,dy=t.clientY-st.y;const l=Math.hypot(dx,dy),m=55;if(l>m){dx*=m/l;dy*=m/l}st.dx=dx/m;st.dy=dy/m;if(Math.hypot(st.dx,st.dy)<.12){st.dx=st.dy=0}knob.style.left=(45+dx)+'px';knob.style.top=(45+dy)+'px'}e.preventDefault()},{passive:false});
+const stEnd=e=>{for(const t of e.changedTouches)if(st&&t.identifier===st.id)stHome()};$('tj').addEventListener('touchend',stEnd);$('tj').addEventListener('touchcancel',stEnd);
+const pd=ts=>Math.hypot(ts[0].clientX-ts[1].clientX,ts[0].clientY-ts[1].clientY);
+$('tl').addEventListener('touchstart',e=>{const ts=e.targetTouches;if(ts.length>=2){tdrag=null;pinch={d:pd(ts),c:camD}}else{const t=e.changedTouches[0];tdrag={id:t.identifier,x:t.clientX,y:t.clientY}}e.preventDefault()},{passive:false});
+$('tl').addEventListener('touchmove',e=>{const ts=e.targetTouches;if(pinch&&ts.length>=2){camD=clampD(pinch.c*pinch.d/Math.max(20,pd(ts)))}else if(tdrag){for(const t of e.changedTouches)if(t.identifier===tdrag.id){const k=lookK();yaw+=(t.clientX-tdrag.x)*k;pitch=Math.max(-1,Math.min(1.2,pitch+(t.clientY-tdrag.y)*k*.8));tdrag.x=t.clientX;tdrag.y=t.clientY}}e.preventDefault()},{passive:false});
+const tlEnd=e=>{if(e.targetTouches.length<2)pinch=null;if(e.targetTouches.length===1){const t=e.targetTouches[0];tdrag={id:t.identifier,x:t.clientX,y:t.clientY}}else if(!e.targetTouches.length)tdrag=null};$('tl').addEventListener('touchend',tlEnd);$('tl').addEventListener('touchcancel',tlEnd);
+$('jb').addEventListener('touchstart',e=>{jmp=true;e.preventDefault()},{passive:false});
 
 // ---------- voice chat (shared module /voice.js; settings are in the hub Settings) ----------
 let VS=null;
@@ -183,14 +191,14 @@ $('bMic').onclick=()=>{if(VS)VS.toggle()};
 // ---------- loop ----------
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;document.body.classList.toggle('tp',isTouch&&inGame&&!chatOpen);
  if(inGame&&ME.mesh){let ix=0,iz=0;if(!chatOpen){if(keys.KeyW||keys.ArrowUp)iz-=1;if(keys.KeyS||keys.ArrowDown)iz+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyD||keys.ArrowRight)ix+=1;if(keys.KeyQ)yaw-=dt*1.8;if(keys.KeyE)yaw+=dt*1.8}
   if(st){ix+=st.dx;iz+=st.dy}const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}
   // forward = away from the camera; camera sits at (cos(yaw),sin(yaw)) behind the player
   const fx=-Math.cos(yaw),fz=-Math.sin(yaw),rx=-fz,rz=fx,mx=fx*-iz+rx*ix,mz=fz*-iz+rz*ix,sp=7.5;
   let nx=ME.x+mx*sp*dt,nz=ME.z+mz*sp*dt;const rr=Math.hypot(nx,nz);if(rr>R-2){nx*=(R-2)/rr;nz*=(R-2)/rr}
   for(const c of COL){const d=Math.hypot(nx-c[0],nz-c[1]),m=c[2]+.5;if(d<m){nx=c[0]+(nx-c[0])/d*m;nz=c[1]+(nz-c[1])/d*m}}
-  ME.v=Math.hypot(nx-ME.x,nz-ME.z)/Math.max(dt,.001);ME.x=nx;ME.z=nz;if(ME.v>.5)ME.f=Math.atan2(mz,mx);
+  ME.v=Math.hypot(nx-ME.x,nz-ME.z)/Math.max(dt,.001);ME.x=nx;ME.z=nz;{const tf=yaw+Math.PI,df=Math.atan2(Math.sin(tf-ME.f),Math.cos(tf-ME.f));ME.f+=df*Math.min(1,dt*18)}
   if((keys.Space||jmp)&&ME.y<=0){ME.vy=7.5}jmp=false;ME.vy-=22*dt;ME.y=Math.max(0,ME.y+ME.vy*dt);if(ME.y===0&&ME.vy<0)ME.vy=0;
   ME.ph+=dt*(4+ME.v*.5);ME.mesh.position.set(ME.x,ME.y,ME.z);ME.mesh.rotation.y=Math.PI/2-ME.f;animMan(ME.mesh,ME.v,ME.y<=.02,ME.ph);
   if(ME.bub){ME.bt-=dt;if(ME.bt<=0){ME.mesh.remove(ME.bub);ME.bub=null}}
@@ -198,7 +206,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
    for(const id in NET.peers){const q=NET.peers[id];if(!q.mesh||!q.init)continue;const k=Math.min(1,dt*10),ox=q.x,oz=q.z;q.x+=(q.tx-q.x)*k;q.z+=(q.tz-q.z)*k;q.y+=(q.ty-q.y)*k;const sv=Math.hypot(q.x-ox,q.z-oz)/Math.max(dt,.001);q.ph+=dt*(4+sv*.5);
     q.mesh.position.set(q.x,q.y,q.z);const da=Math.atan2(Math.sin(q.f-q.rf||0),Math.cos(q.f-q.rf||0));q.rf=(q.rf||0)+da*Math.min(1,dt*10);q.mesh.rotation.y=Math.PI/2-q.rf;animMan(q.mesh,sv,q.y<=.05,q.ph);
     if(q.bub){q.bt-=dt;if(q.bt<=0){q.mesh.remove(q.bub);q.bub=null}}}}
-  const cd=7,cx=ME.x+Math.cos(yaw)*cd*Math.cos(pitch),cz=ME.z+Math.sin(yaw)*cd*Math.cos(pitch);cam.position.set(cx,2+ME.y+Math.sin(pitch)*cd,cz);cam.lookAt(ME.x,1.5+ME.y,ME.z)}
+  const cd=camD,lp=-pitch,cl=Math.cos(lp),dx=-Math.cos(yaw)*cl,dy=Math.sin(lp),dz=-Math.sin(yaw)*cl,ex=ME.x,ey=1.6+ME.y*.8,ez=ME.z;
+  cam.position.set(ex-dx*cd,Math.max(.45,ey-dy*cd+.9),ez-dz*cd);cam.lookAt(cam.position.x+dx*30,cam.position.y+dy*30-5,cam.position.z+dz*30)}
  else if(cust&&heroMesh){heroMesh.rotation.y=now/1600;animMan(heroMesh,0,true,0);heroMesh.position.set(199,0,200);cam.position.set(200,1.5,204.4);cam.lookAt(198.15,1.0,200)}
  else{const t=now/9000;cam.position.set(Math.cos(t)*40,16,Math.sin(t)*40);cam.lookAt(0,3,0)}
  renderer.render(scene,cam)}
